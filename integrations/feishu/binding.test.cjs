@@ -55,7 +55,7 @@ test('help needs no binding request and status reads never issue a binding ticke
 
 test('bound menu queries real tasks, separates account status, and requires create confirmation',async()=>{
   const f=fixture(),tag='c'.repeat(64);
-  f.setResponse(body=>body.operation==='issue'?{state:'bound'}:body.operation==='lookup'?{state:'bound'}:body.operation==='task_list'
+  f.setResponse(body=>body.operation==='issue'?{state:'bound',binding_tag:tag}:body.operation==='lookup'?{state:'bound'}:body.operation==='task_list'
     ?{items:[{id:'a'.repeat(32),display_name:'示例企业 · 2026-01-01 至 2026-01-31',status:'needs_completion',files:0,url:'https://example.test/?input_task='+ 'a'.repeat(32)+'#panel=uploadPanel'}],count:1,page:0,has_more:false,binding_tag:tag}
     :body.operation==='task_create'?{id:'a'.repeat(32),display_name:'新建任务 · 2026-11-16 10:29',url:'https://example.test/?input_task='+ 'a'.repeat(32)+'#panel=uploadPanel'}:{binding_tag:tag});
   const app=createDispatcher(f.config,f.client,{binding:f.bridge,log(){}});
@@ -64,6 +64,7 @@ test('bound menu queries real tasks, separates account status, and requires crea
     message:{message_id:id,chat_type:'p2p',message_type:'text',chat_id:'oc_test',content:JSON.stringify({text})},
   }});
   await app.dispatcher.invoke(message('唤出菜单','om_menu'),{needCheck:false});await app.drain();
+  assert.deepEqual(f.requests.map(r=>JSON.parse(r.body).operation),['issue']);
   const menu=JSON.parse(f.sends[0].data.content);
   assert.deepEqual(menu.elements[1].actions.map(item=>item.text.content),['创建任务','进行中的任务','已完成的任务']);
   assert.match(menu.header.title.content,/任务菜单/);
@@ -92,6 +93,14 @@ test('bound menu queries real tasks, separates account status, and requires crea
   f.setResponse({state:'pending',url:'https://example.test/connect/feishu#ticket=synthetic'});
   await app.dispatcher.invoke(message('唤出菜单','om_unbound'),{needCheck:false});await app.drain();
   assert.equal(JSON.parse(f.sends.at(-1).data.content).elements[1].actions[0].text.content,'绑定 TaxPearls 账户');
+});
+
+test('bound menu can still load a binding tag from an older website',async()=>{
+  const f=fixture();
+  f.setResponse(body=>body.operation==='issue'?{state:'bound'}:{binding_tag:'c'.repeat(64)});
+  const card=await f.bridge.menu('ou_test','oc_test','evt_test');
+  assert.match(card.header.title.content,/任务菜单/);
+  assert.deepEqual(f.requests.map(r=>JSON.parse(r.body).operation),['issue','task_menu']);
 });
 
 test('account unlink requires confirmation, supports keeping the binding, and rejects forwarded cards',async()=>{
@@ -137,6 +146,40 @@ test('a website-approved request sends a final confirmation to its original chat
   const card=JSON.parse(f.sends[0].data.content);
   assert.equal(card.elements[1].actions[0].value.binding_action,'confirm');
   assert.match(card.elements[0].text.content,/al\*\*\*e/);
+});
+test('web OAuth sends its success card by open ID before any conversation event',async()=>{
+  const f=fixture();
+  f.config.allowedOpenIds.add('ou_test');
+  const welcome={id:'a'.repeat(32),subject:'ou_test',expires_at:Date.now()/1000+60};
+  f.setResponse(body=>body.operation==='pending'?{items:[],welcomes:[
+    welcome,
+    {...welcome,id:'b'.repeat(32),subject:'ou_other'},
+    {...welcome,id:'c'.repeat(32),expires_at:1},
+  ]}:{state:'sent'});
+  await f.bridge.poll();
+  await f.bridge.drain();
+  assert.equal(f.sends.length,1);
+  assert.equal(f.sends[0].params.receive_id_type,'open_id');
+  assert.equal(f.sends[0].data.receive_id,'ou_test');
+  assert.equal(JSON.parse(f.sends[0].data.content).header.title.content,'TaxPearls · 绑定成功');
+  assert.deepEqual(f.requests.map(r=>JSON.parse(r.body).operation),['pending','welcome_sent']);
+  assert.equal(JSON.parse(f.requests[1].body).id,welcome.id);
+});
+
+test('failed web OAuth card delivery is not acknowledged and retries keep the same UUID',async()=>{
+  const f=fixture();
+  const welcome={id:'a'.repeat(32),subject:'ou_test',expires_at:Date.now()/1000+60};
+  f.setResponse(body=>body.operation==='pending'?{items:[],welcomes:[welcome]}:{state:'sent'});
+  const send=f.client.im.message.create;
+  f.client.im.message.create=async request=>{
+    const response=await send(request);
+    return f.sends.length===1?{code:42}:response;
+  };
+  await f.bridge.poll(); await f.bridge.drain();
+  assert.equal(f.requests.length,1);
+  await f.bridge.poll(); await f.bridge.drain();
+  assert.equal(JSON.parse(f.requests.at(-1).body).operation,'welcome_sent');
+  assert.equal(f.sends[0].data.uuid,f.sends[1].data.uuid);
 });
 test('final confirmation acknowledges promptly and only reports success after server confirmation',async()=>{
   const f=fixture();f.setResponse({state:'completed'});

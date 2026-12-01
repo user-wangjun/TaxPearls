@@ -35,6 +35,8 @@ TTL = 600
 # from user consent, so a late response can still succeed. 300s matches the code's
 # own 5-minute validity; waiting longer can no longer change the outcome.
 OAUTH_HTTP_TIMEOUT = 300
+OAUTH_WELCOME_TTL = 120
+OAUTH_WELCOME_RETRY = 15
 LIMIT = 4096
 INTERNAL_PATH = '/api/internal/feishu-binding'
 STATIC = Path(__file__).parent / 'static'
@@ -54,6 +56,10 @@ def migrate(db):
     db.execute('CREATE INDEX IF NOT EXISTS idx_feishu_binding_subject ON feishu_binding_requests(scope_key,subject_hash)')
     db.execute('CREATE TABLE IF NOT EXISTS feishu_bridge_nonces (nonce TEXT PRIMARY KEY, expires_at REAL NOT NULL)')
     db.execute('CREATE TABLE IF NOT EXISTS feishu_task_creations (operation_key TEXT PRIMARY KEY, task_id TEXT NOT NULL, created_at TEXT NOT NULL)')
+    db.execute('''CREATE TABLE IF NOT EXISTS feishu_oauth_welcomes (
+        binding_id TEXT PRIMARY KEY REFERENCES channel_bindings(id) ON DELETE CASCADE,
+        expires_at REAL NOT NULL, next_attempt_at REAL NOT NULL
+    )''')
 
 
 @dataclass(frozen=True)
@@ -280,6 +286,7 @@ def oauth_complete(store, config, session, state, code, error):
             result = bindings.insert_verified(db, actor, config.scope, subject)
             db.execute("UPDATE channel_binding_flows SET status='completed' WHERE id=?", (row['id'],))
             db.execute("UPDATE feishu_binding_requests SET state='cancelled' WHERE user_id=? AND state='web_confirmed'", (actor['id'],))
+            db.execute('INSERT INTO feishu_oauth_welcomes VALUES (?,?,0)', (result['id'], time.time() + OAUTH_WELCOME_TTL))
         return {'state': 'completed', 'binding': result, 'url': bot_url()}
     except Exception:
         with store.connect() as db:
@@ -336,10 +343,12 @@ def issue(store, config, subject, chat, event_id):
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         db.execute('DELETE FROM feishu_binding_requests WHERE expires_at<=?', (stamp,))
-        existing = db.execute('SELECT * FROM channel_bindings WHERE channel=? AND scope_key=? AND subject_key=?',
+        existing = db.execute('SELECT 1 FROM channel_bindings WHERE channel=? AND scope_key=? AND subject_key=?',
                               ('feishu', config.scope.key, bindings._digest(subject))).fetchone()
         if existing:
-            return {'state': 'bound'}
+            from webapp import feishu_tasks
+            _, tag = feishu_tasks.actor(db, config, subject)
+            return {'state': 'bound', 'binding_tag': tag}
         old = db.execute('SELECT * FROM feishu_binding_requests WHERE event_hash=?', (event_hash,)).fetchone()
         if old:
             return {'state': old['state'], 'url': config.public_base + '/connect/feishu#ticket=' + _ticket(config, old['id'])}
@@ -404,12 +413,23 @@ def claim(store, config, session, ticket, web_proof):
         return {'state': 'web_confirmed'}
 
 
-def pending_confirmations(store, config):
-    result = []
+def pending_cards(store, config):
+    items = []
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
+        stamp = time.time()
+        db.execute('DELETE FROM feishu_oauth_welcomes WHERE expires_at<=?', (stamp,))
+        welcomes = [dict(row) for row in db.execute('''SELECT w.binding_id AS id, b.recipient_key AS subject, w.expires_at
+            FROM feishu_oauth_welcomes w JOIN channel_bindings b ON b.id=w.binding_id
+            JOIN users u ON u.id=b.user_id
+            WHERE b.channel='feishu' AND b.scope_key=? AND w.next_attempt_at<=?
+            AND u.active=1 AND u.org_id=b.org_id AND u.role=b.role
+            ORDER BY w.expires_at LIMIT 10''', (config.scope.key, stamp))]
+        for welcome in welcomes:
+            db.execute('UPDATE feishu_oauth_welcomes SET next_attempt_at=? WHERE binding_id=?',
+                       (stamp + OAUTH_WELCOME_RETRY, welcome['id']))
         rows = db.execute("SELECT * FROM feishu_binding_requests WHERE scope_key=? AND state='web_confirmed' AND expires_at>? AND last_prompt_at<? LIMIT 20",
-                          (config.scope.key, time.time(), time.time() - 30)).fetchall()
+                          (config.scope.key, stamp, stamp - 30)).fetchall()
         for row in rows:
             try:
                 actor = _check_actor(db, row)
@@ -417,10 +437,10 @@ def pending_confirmations(store, config):
                 db.execute("UPDATE feishu_binding_requests SET state='cancelled' WHERE id=?", (row['id'],))
                 continue
             identity = json.loads(row['identity_json'])
-            result.append({**identity, 'id': row['id'], 'account_hint': _masked_account(db, actor),
+            items.append({**identity, 'id': row['id'], 'account_hint': _masked_account(db, actor),
                            'confirmation': _secret(config, 'confirm', row['id'] + ':' + row['session_hash'])})
-            db.execute('UPDATE feishu_binding_requests SET last_prompt_at=? WHERE id=?', (time.time(), row['id']))
-    return result
+            db.execute('UPDATE feishu_binding_requests SET last_prompt_at=? WHERE id=?', (stamp, row['id']))
+    return {'items': items, 'welcomes': welcomes}
 
 
 def finish(store, config, identity, subject, chat, confirmation, *, cancel=False):
@@ -626,7 +646,14 @@ def register(app, store_provider, cookie_name):
             actor = bindings.actor_for_subject(store, config.scope, body.subject)
             result = {'state': 'bound' if actor else 'unbound'}
         elif body.operation == 'pending':
-            result = {'items': pending_confirmations(store, config)}
+            result = pending_cards(store, config)
+        elif body.operation == 'welcome_sent':
+            if not re.fullmatch(r'[0-9a-f]{32}', body.id):
+                raise HTTPException(422, '飞书绑定卡片参数无效。')
+            with store.connect() as db:
+                db.execute('''DELETE FROM feishu_oauth_welcomes WHERE binding_id=? AND binding_id IN
+                    (SELECT id FROM channel_bindings WHERE channel='feishu' AND scope_key=?)''', (body.id, config.scope.key))
+            result = {'state': 'sent'}
         elif body.operation == 'binding_unlink':
             if not re.fullmatch(r'ou_[A-Za-z0-9]+', body.subject) or not re.fullmatch(r'[0-9a-f]{64}', body.binding_tag):
                 raise HTTPException(422, '解除绑定请求无效，请重新读取账户状态。')
