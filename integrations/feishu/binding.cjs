@@ -83,9 +83,9 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     content.elements.push({tag:'action',actions});
     return withEntryHelp(content);
   }
-  async function send(chat, content, key) {
-    const result = await client.im.message.create({params:{receive_id_type:'chat_id'},data:{
-      receive_id:chat,msg_type:'interactive',content:JSON.stringify(content),
+  async function send(recipient, content, key, recipientType = 'chat_id') {
+    const result = await client.im.message.create({params:{receive_id_type:recipientType},data:{
+      receive_id:recipient,msg_type:'interactive',content:JSON.stringify(content),
       uuid:createHash('sha256').update(config.appId + ':binding:' + key).digest('hex').slice(0,32),
     }});
     if (result?.code !== 0 || !result?.data?.message_id) throw new Error('binding_send_failed');
@@ -111,9 +111,10 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     }
     const result = await request('issue', {subject,chat,event_id:eventId});
     if (result.state === 'bound') {
-      const current=await request('task_menu',{subject});
-      if(!/^[0-9a-f]{64}$/.test(current.binding_tag||''))throw new Error('task_binding_invalid');
-      return taskMenu(subject,chat,current.binding_tag);
+      // Older website versions return only the binding state.
+      const current = Object.hasOwn(result, 'binding_tag') ? result : await request('task_menu', {subject});
+      if (!/^[0-9a-f]{64}$/.test(current.binding_tag || '')) throw new Error('task_binding_invalid');
+      return taskMenu(subject, chat, current.binding_tag);
     }
     const url = new URL(result.url);
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1','localhost','[::1]'].includes(url.hostname))) throw new Error('binding_url_invalid');
@@ -182,7 +183,22 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     if (polling || stopped) return;
     polling = true;
     try {
-      const {items} = await request('pending');
+      const {items, welcomes = []} = await request('pending');
+      for (const welcome of welcomes) {
+        if (stopped || !/^[0-9a-f]{32}$/.test(welcome.id) || !/^ou_[A-Za-z0-9]+$/.test(welcome.subject)
+          || config.allowedOpenIds.size && !config.allowedOpenIds.has(welcome.subject)) continue;
+        enqueue(async () => {
+          if (stopped || !Number.isFinite(welcome.expires_at) || welcome.expires_at * 1000 <= now()) return;
+          try {
+            const content = withEntryHelp(card('TaxPearls · 绑定成功', '此飞书账号已与 TaxPearls 连接，可以在助手中创建或查看任务。'));
+            await send(welcome.subject, content, 'oauth-welcome:' + welcome.id, 'open_id');
+            await request('welcome_sent', {id:welcome.id});
+            log('[feishu] oauth_welcome_delivered：网页绑定成功卡片已发送。');
+          } catch {
+            log('[feishu] oauth_welcome_failed：本次卡片送达未确认。');
+          }
+        });
+      }
       for (const item of items) {
         if (stopped || !/^ou_[A-Za-z0-9]+$/.test(item.subject) || !/^oc_[A-Za-z0-9]+$/.test(item.chat)
           || config.allowedOpenIds.size && !config.allowedOpenIds.has(item.subject)) continue;

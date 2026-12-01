@@ -69,7 +69,10 @@ function createProbe(config, client, { log = console.log, now = Date.now, capaci
     for (const [key, entry] of menus) if (entry.until <= now() && !entry.inFlight) menus.delete(key);
     const menuKey = JSON.stringify([chatId, openId]);
     const isMenu = !binding || command === 'menu';
-    if (automatic && menus.has(menuKey)) return {};
+    if (automatic && menus.has(menuKey)) {
+      log('[feishu] auto_menu_skipped：该会话已有近期菜单或正在发送。');
+      return {};
+    }
     if (seen.has(key)) return {};
     if (pending.size >= 100 || seen.size >= capacity || (isMenu && !menus.has(menuKey) && menus.size >= capacity)) {
       log('[feishu] busy：测试队列已满，请稍后重新发消息。');
@@ -79,9 +82,12 @@ function createProbe(config, client, { log = console.log, now = Date.now, capaci
     seen.set(key, entry);
     const menuEntry = isMenu ? { until: entry.until, inFlight: true } : null;
     if (menuEntry) menus.set(menuKey, menuEntry);
+    const started = performance.now();
+    let sendStarted;
     // Acknowledge the WebSocket event immediately; HTTP latency must not block it.
     const delivery = Promise.resolve().then(async () => {
       const content = binding ? await binding.menu(openId, chatId, key, command) : card(openId, chatId);
+      sendStarted = performance.now();
       const result = await client.im.message.create({
         params: { receive_id_type: 'chat_id' },
         data: {
@@ -91,11 +97,12 @@ function createProbe(config, client, { log = console.log, now = Date.now, capaci
         },
       });
       if (result?.code !== 0 || !result?.data?.message_id) throw new Error('delivery_failed');
-      log('[feishu] card_delivered：飞书已返回卡片消息编号。');
+      log(`[feishu] card_delivered menu_ms=${Math.round(sendStarted - started)} send_ms=${Math.round(performance.now() - sendStarted)}`);
     }).catch(() => {
       seen.delete(key);
       if (menus.get(menuKey) === menuEntry) menus.delete(menuKey);
-      log('[feishu] delivery_failed：卡片发送失败；请检查发送权限和网络后重新发消息。');
+      const stage = sendStarted === undefined ? 'menu' : 'send';
+      log(`[feishu] delivery_failed stage=${stage} elapsed_ms=${Math.round(performance.now() - started)}`);
     }).finally(() => {
       entry.inFlight = false;
       if (menuEntry) menuEntry.inFlight = false;

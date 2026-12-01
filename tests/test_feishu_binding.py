@@ -138,10 +138,23 @@ class FeishuBindingTests(unittest.TestCase):
             self.assertNotIn('provider-token', result.text)
             self.assertEqual(channel_bindings.actor_for_subject(self.store, self.config.scope, 'ou_authorized')['id'], self.user['id'])
             self.assertEqual(self.bridge('lookup', subject='ou_authorized').json()['state'], 'bound')
+            welcome, = self.bridge('pending').json()['welcomes']
+            self.assertEqual(welcome['subject'], 'ou_authorized')
+            self.assertEqual(welcome['id'], result.json()['binding']['id'])
+            self.assertEqual(self.bridge('pending').json()['welcomes'], [])
+            menu = self.bridge('issue', subject='ou_authorized', chat='oc_authorized', event_id='visit_after_oauth')
+            self.assertEqual(menu.status_code, 200, menu.text)
+            self.assertEqual(menu.json(), {
+                'state': 'bound',
+                'binding_tag': self.bridge('task_menu', subject='ou_authorized').json()['binding_tag'],
+            })
             self.assertFalse(channel_bindings.list_bindings(self.store, self.session)[0]['notifications_enabled'])
             with patch.object(linking, '_oauth_identity') as exchange:
                 self.assertEqual(self.oauth_complete(state).status_code, 409)
                 exchange.assert_not_called()
+            self.assertEqual(self.bridge('welcome_sent', id=welcome['id']).json(), {'state': 'sent'})
+            with self.store.connect() as db:
+                self.assertIsNone(db.execute('SELECT binding_id FROM feishu_oauth_welcomes').fetchone())
             with closing(sqlite3.connect(self.store.path)) as db:
                 dump = '\n'.join(db.iterdump())
             for secret in (state, 'provider-code', 'provider-token', 'server-only-secret', request['code_verifier'], self.session):
@@ -170,6 +183,7 @@ class FeishuBindingTests(unittest.TestCase):
             self.assertEqual(self.oauth_complete(state, code='', error='access_denied').json()['state'], 'cancelled')
             self.assertEqual(self.oauth_complete(state).status_code, 409)
             self.assertEqual(channel_bindings.list_bindings(self.store, self.session), [])
+            self.assertEqual(self.bridge('pending').json()['welcomes'], [])
             exchange.assert_not_called()
 
     def test_oauth_expiry_permission_and_config_changes_are_rechecked(self):
