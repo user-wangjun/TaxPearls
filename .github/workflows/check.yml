@@ -52,14 +52,44 @@ jobs:
             requirements-dev.txt
             requirements.lock
       - run: python -m pip install -r requirements-dev.txt
-      - name: Install browser and fonts (one apt index refresh, bounded network waits)
+      - name: Install Chromium and system dependencies
         timeout-minutes: 10
         run: |
-          # The Azure mirror repeatedly stalls on the 61 MB CJK font package.
-          sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
-          printf 'Acquire::Retries "2";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/80-taxpearls-ci
+          # Keep the runner's regional mirror and add alternatives for APT's failover.
+          printf '%s\tpriority:2\n' https://mirrors.kernel.org/ubuntu/ https://ftp.osuosl.org/pub/ubuntu/ \
+            | sudo tee -a /etc/apt/apt-mirrors.txt > /dev/null
+          # Move to another mirror after a timeout instead of retrying the same URI.
+          printf 'Acquire::Retries "0";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
+            | sudo tee /etc/apt/apt.conf.d/zz-taxpearls-ci > /dev/null
           python -m playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Install CJK fonts with mirror fallback
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          version=$(apt-cache policy fonts-noto-cjk | awk '$1 == "Candidate:" { print $2 }')
+          metadata=$(apt-cache show "fonts-noto-cjk=$version")
+          package_path=$(awk '$1 == "Filename:" { print $2; exit }' <<< "$metadata")
+          checksum=$(awk '$1 == "SHA256:" { print $2; exit }' <<< "$metadata")
+          if [[ "$package_path" != pool/* || ! "$checksum" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::APT metadata is missing the CJK font package path or SHA256."
+            exit 1
+          fi
+
+          package_file="$RUNNER_TEMP/fonts-noto-cjk.deb"
+          trap 'rm -f -- "$package_file"' EXIT
+          # Use the same Ubuntu package on every mirror and verify it against APT's index.
+          for mirror in https://archive.ubuntu.com/ubuntu https://mirrors.kernel.org/ubuntu https://ftp.osuosl.org/pub/ubuntu; do
+            echo "Downloading fonts-noto-cjk from $mirror"
+            if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+                --connect-timeout 10 --max-time 90 --speed-limit 16384 --speed-time 20 \
+                --output "$package_file" "$mirror/$package_path" \
+                && printf '%s  %s\n' "$checksum" "$package_file" | sha256sum --check; then
+              sudo dpkg -i "$package_file"
+              exit 0
+            fi
+          done
+          echo "::error::Could not download a verified fonts-noto-cjk package from any Ubuntu mirror."
+          exit 1
       - run: python -B -X utf8 scripts/check_project.py --tests-only --shard ${{ matrix.shard }}/4 --test-timeout 300
       - run: git diff --exit-code
   # Keep branch protection's existing required check name. Every shard must pass.
