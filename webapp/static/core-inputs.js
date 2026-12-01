@@ -643,8 +643,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     root.hidden=!progress&&!checks.length;if(root.hidden)return;
     root.append(el("h3","",progress?.error?"检查未完成":progress&&!progress.complete?"正在检查":"检查结果"));
     const message=progress?.error||progress?.message;
-    const status=el("p",progress?.error?"material-note":"muted",message||"以下为本任务已保存的检查结果。");
-    if(!message)status.classList.add("core-material-hint");
+    const statusClass=progress?.error?"material-note":"muted";
+    const status=el("p",message?statusClass:"muted core-material-hint",message||"以下为本任务已保存的检查结果。");
     status.setAttribute("role","status");root.append(status);
     if(progress?.total)root.append(el("p","muted",`本轮已完成 ${progress.done}/${progress.total} 项。未完成不等于通过。`));
     if(progress?.error&&progress.pending.length){
