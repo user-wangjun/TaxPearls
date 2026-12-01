@@ -642,7 +642,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     const pages=Math.max(1,Math.ceil(checks.length/CHECK_PAGE_SIZE));checkPage=Math.max(0,Math.min(checkPage,pages-1));
     root.hidden=!progress&&!checks.length;if(root.hidden)return;
     root.append(el("h3","",progress?.error?"检查未完成":progress&&!progress.complete?"正在检查":"检查结果"));
-    const status=el("p",progress?.error?"material-note":"muted",progress?.error||progress?.message||"以下为本任务已保存的检查结果。");
+    const message=progress?.error||progress?.message;
+    const status=el("p",progress?.error?"material-note":"muted",message||"以下为本任务已保存的检查结果。");
+    if(!message)status.classList.add("core-material-hint");
     status.setAttribute("role","status");root.append(status);
     if(progress?.total)root.append(el("p","muted",`本轮已完成 ${progress.done}/${progress.total} 项。未完成不等于通过。`));
     if(progress?.error&&progress.pending.length){
@@ -720,7 +722,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       card.append(basis,button("收起本项",close));root.append(card);
     }
     if(pages>1)root.append(pager("底部"));
-    root.append(el("p","muted","AI 分析用于辅助核查，分析完成不代表检查通过。存在失败或核实事项时，请按各项说明处理。未选择企业所在地时先匹配国家级政策；地方政策须确认地区后再核查。"));
+    root.append(el("p","muted","AI 分析仅辅助核查，分析完成不代表检查通过。地方政策需确认企业所在地后核查。"));
     if(checks.length){const evidence=button("查看知识依据图谱",()=>continueCheck(current.id));evidence.disabled=busy;root.append(evidence);}
   }
 
@@ -920,7 +922,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     const task=current.task,p=current.processing,prepared=new Map(p.records.map(r=>[r.id,r])),parsedCount=current.documents.reduce((sum,d)=>sum+d.records.length,0),scopePending=Object.keys(current.scope_errors||{}).length>0;
     const rangeLabels={month:"按月",quarter:"按季度",year:"按年度",custom:"自定义起止日"};
     root.append(el("h3","",`${task.company_name||"待识别企业"} · ${task.tax_no||"税号待填写"}`),el("p","muted",`${task.start_date||"起始日待确认"} 至 ${task.end_date||"终止日待确认"} · ${rangeLabels[task.range_kind||current.range_kind]||""}`),
-      el("p",p.status==="ready_for_analysis"?"":"material-note",states[p.status]||p.status),el("p","muted",Object.keys(current.tax_checks||{}).length?"检查结果见上方；资料更新后需重新检查。":"资料已保存。核对后点击开始检查，自动检索依据并进行 AI 辅助分析。"));
+      el("p",p.status==="ready_for_analysis"?"":"material-note",states[p.status]||p.status),el("p","muted core-material-hint",Object.keys(current.tax_checks||{}).length?"检查结果见上方；资料更新后需重新检查。":"资料已保存。核对后点击开始检查，自动检索依据并进行 AI 辅助分析。"));
     renderDedup(root);
     if(current.completion){
       const archived=current.completion;
@@ -940,12 +942,16 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     }
     const actions=el("div","core-actions");actions.append(button("重新读取任务",()=>action(()=>api(base+"/"+current.id))));
     actions.append(button("保存企业与检查区间",()=>{if(dirty){showError("请先保存资料口径核对，再保存企业与检查区间。");return;}return action(()=>saveScope(),true);}));
-    const next=button("开始检查",startCheck);actions.append(next);root.append(el("p","muted","开始检查前，请确保各资料栏上传的文件与对应资料类型一致。"),actions,el("p","muted","点击开始检查后，自动检索知识依据、整理材料上下文并调用已配置的 AI，在本页展示结果。"));
+    const next=button("开始检查",startCheck);actions.append(next);root.append(el("p","muted core-material-hint","开始检查前，请确保各资料栏上传的文件与对应资料类型一致。"),actions,el("p","muted core-material-hint","点击开始检查后，自动检索知识依据、整理材料上下文并调用已配置的 AI，在本页展示结果。"));
     if(user()?.role==="org_admin"){const remove=button("删除本次任务",removeCurrent);remove.style.color="var(--red,#b42318)";actions.append(remove);}
     const origins=task.scope_origins||{};for(const [key,origin] of Object.entries(origins))if(origin.kind==="file"&&["company_name","tax_no"].includes(key))root.append(el("p","muted",`${{company_name:"企业名称",tax_no:"税号"}[key]}已从文件读取：${(origin.sources||[]).map(s=>`${current.documents.find(d=>d.id===s.file_id)?.name||s.file_id} · ${s.position}`).join("；")}，请核对后开始检查。`));
     displayErrors(attempted?current.scope_errors||{}:Object.fromEntries(Object.entries(current.scope_errors||{}).filter(([key])=>scopeRead()[key])));
     const saved=Object.values(current.tax_checks||{});
-    if(saved.length)root.append(el("p","material-note",`已保存 ${saved.length} 项核查；${saved.filter(s=>s.stale).length} 项因资料变化待重检。结果已展示在上方，可展开查看依据。`));
+    if(saved.length){
+      const staleCount=saved.filter(slot=>slot.stale).length;
+      const staleNote=staleCount?"，"+staleCount+" 项因资料变化待重检":"";
+      root.append(el("p","material-note","已保存 "+saved.length+" 项核查"+staleNote+"。结果见上方。"));
+    }
     const slots=el("div","core-slots");
     for(const [kind,name] of Object.entries(kinds)) {
       const card=el("section","material-card");card.append(el("h4","",name+"（必传）"));
@@ -954,18 +960,18 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     }
     root.append(slots);
     const supporting=el("section","core-supporting");supporting.setAttribute("aria-label","额外材料（选传）");
-    supporting.append(el("h4","","额外材料（选传）"),el("p","muted","补充合同、凭证、业务说明等佐证材料，归入当前任务。支持 PDF、Excel、CSV/TSV 和图片，可多次追加。"),
-      uploadControl("supporting_material","额外材料"),uploadedFiles("supporting_material","额外材料"),el("p","muted","额外材料不替代上方三类核心资料；补传后请核对内容并重新检查。"));
+    supporting.append(el("h4","","额外材料（选传）"),el("p","muted core-material-hint","补充合同、凭证、业务说明等佐证材料，归入当前任务。支持 PDF、Excel、CSV/TSV 和图片，可多次追加。"),
+      uploadControl("supporting_material","额外材料"),uploadedFiles("supporting_material","额外材料"),el("p","muted core-material-hint","额外材料不替代上方三类核心资料；补传后请核对内容并重新检查。"));
     root.append(supporting);
     const excluded=(current.files||[]).filter(file=>current.source_options[file.id]?.excluded&&!file.deleted_at);
     if(excluded.length){const box=el("section","material-card");box.append(el("h4","","已排除的资料（原件保留，可恢复）"));for(const file of excluded){const options=current.source_options[file.id];box.append(el("p","muted",options.original_name),button("恢复资料："+options.original_name,()=>action(()=>api(base+"/"+current.id+"/prepare",json({expected_revision:current.revision,source_options:{[file.id]:{excluded:false,ocr:true}},mapping_mode:"ai"})))));}root.append(box);}
     const review=el("fieldset");review.disabled=busy;
     review.addEventListener("input",()=>{dirty=true;});review.addEventListener("change",()=>{dirty=true;});
-    review.append(el("legend","","资料口径核对"),el("p","muted","一致的文件识别信息会自动填入，请对照原件核对，发现错误可直接修改。表格单元格留空表示缺失，不当作零。人工修正不改写原件，原识别值保留在“查看来源”。一个文件的统一口径会应用到其所有工作表。所有材料须在所选检查区间内；区间外或日期无法识别的记录会保留原值与来源位置，但不纳入本次检查。"));
+    review.append(el("legend","","资料口径核对"),el("p","muted core-material-hint","一致的文件识别信息会自动填入，请对照原件核对，发现错误可直接修改。表格单元格留空表示缺失，不当作零。人工修正不改写原件，原识别值保留在“查看来源”。一个文件的统一口径会应用到其所有工作表。所有材料须在所选检查区间内；区间外或日期无法识别的记录会保留原值与来源位置，但不纳入本次检查。"));
     const applicable=field("本期适用附表名称（以分号分隔）","text",(task.applicable_forms||[]).join("；"));
     const scopeKnown=field("已核实本期适用附表清单（如无适用附表，也须明确确认）","checkbox","");scopeKnown.input.checked=task.applicable_forms!==null;
     const formScope=el("details","core-metadata");formScope.append(el("summary","","申报附表适用范围（核对申报表时填写）"),applicable.wrap,scopeKnown.wrap);
-    review.append(el("p","core-candidate-count",`已解析候选 ${parsedCount} 条`),el("p","muted",scopePending?"先核对下方文件候选，并补全企业与检查区间，再整理标准记录；候选条数不代表资料已齐全。":"下方按文件展示解析候选，尚需核对原件；标准记录、重复来源和检查区间以整理结果为准。"));
+    review.append(el("p","core-candidate-count",`已解析候选 ${parsedCount} 条`),el("p","muted core-material-hint",scopePending?"先核对下方文件候选，并补全企业与检查区间，再整理标准记录；候选条数不代表资料已齐全。":"下方按文件展示解析候选，尚需核对原件；标准记录、重复来源和检查区间以整理结果为准。"));
     const editors=[];
     for(const doc of current.documents){
       const card=el("details","core-document"),options=current.source_options[doc.id]||{},meta=options.confirmed_metadata||{};
@@ -978,7 +984,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       card.addEventListener("toggle",event=>{if(event.target===card&&card.isConnected)syncFold();});syncFold();
       const content=el("div","core-document-body"),download=el("a","btn re","下载原件");download.href=base+"/"+current.id+"/originals/"+doc.id;content.append(download);card.append(content);
       if(supporting){
-        content.append(el("p","muted","以下为原件文字或 OCR 候选，仅作佐证线索；请核对内容、关联企业及检查期间。"));
+        content.append(el("p","muted","文字或 OCR 候选仅作佐证，请核对内容、企业与期间。"));
         const reviewed=field(doc.name+" 已对照原件核实额外材料内容与本次任务的关联","checkbox","","已对照原件核实内容与本次任务的关联");reviewed.input.checked=!!options.source_reviewed;
         const exclude=field(doc.name+" 排除此资料（原件与历史版本保留）","checkbox","","排除此资料（原件与历史版本保留）");exclude.input.checked=!!options.excluded;
         reviewed.input.addEventListener("change",()=>{heading.children[1].textContent=`额外材料 · ${(doc.excerpts||[]).length} 处文字来源 · ${reviewed.input.checked?"已人工核对":"待核对"}`;});
@@ -987,7 +993,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
         for(const problem of doc.issues||[])content.append(el("p","material-note",[problem.message,problem.source_position].filter(Boolean).join(" · ")));
         content.append(el("p","core-checksum",`SHA-256 ${doc.sha256}`));review.append(card);editors.push({id:doc.id,exclude,reviewed,supporting:true});continue;
       }
-      const metadata=el("details","core-metadata");metadata.append(el("summary","","文件口径与排除设置（选填）"),el("p","muted","已自动填入一致的识别信息，已有人工修改优先保留，请核对。混合或未识别的字段不统一填入，留空沿用各条记录的识别值。"));
+      const metadata=el("details","core-metadata");metadata.append(el("summary","","文件口径与排除设置（选填）"),el("p","muted","识别值一致时自动填入，人工修改优先。留空沿用各条记录的识别值。"));
       const grid=el("div","material-company"+(doc.material_type==="invoice_detail"?" core-invoice-metadata":""));
       const unit=select(doc.name+" 确认单位",[["","沿用识别值"],["元","元"],["千元","千元"],["万元","万元"],["亿元","亿元"]],meta.unit,"金额单位");
       const start=field(doc.name+" 确认覆盖起始日","date",meta.period_start,"覆盖起始日"),end=field(doc.name+" 确认覆盖终止日","date",meta.period_end,"覆盖终止日");
@@ -1015,7 +1021,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       if(doc.material_type==="invoice_detail"&&doc.name.toLowerCase().endsWith(".pdf")){
         content.append(el("p","material-note","票面未记载的红蓝字、作废状态须逐票核实；留空会保留资料缺口。单张发票不能证明整期进销项齐全。"));
       }
-      content.append(el("p","muted","可直接修改表格中的项目和金额，金额保持原单位。原识别值及人工修正见“查看来源”；修改后请重新勾选核对并保存。"),recordTable(doc,options,reviewed,statuses,directions,prepared,corrections));
+      content.append(el("p","muted","金额按原单位修改，原值与修正见「查看来源」。修改后请重新勾选核对并保存。"),recordTable(doc,options,reviewed,statuses,directions,prepared,corrections));
       content.append(reviewed.wrap);
       for(const f of [unit,start,end,form])f.input.addEventListener("change",()=>{reviewed.input.checked=false;reviewed.updateState();});
       const parts=el("details"),summary=el("summary","","识别到的来源口径");parts.append(summary);
