@@ -1,0 +1,92 @@
+/* Three cubic segments per corner, fitted to the SwiftUI path measured at
+   https://cuberoot.me/dev/continuous-corners. Joins share a tangent and curvature. */
+@function --continuous-segments(
+  --top-left <length>,
+  --top-right <length>,
+  --bottom-right <length>,
+  --bottom-left <length>,
+  --inset <length>
+) {
+  --extent: 1.528665;
+  --edge-first: 1.1455536;
+  --edge-second: .8476192;
+  --join: .631494;
+  --join-inset: .0749114;
+  --inner: .3787202;
+  --inner-inset: .1625256;
+
+  /* The corner reaches 1.528665 times its nominal radius along each edge.
+     Cap that reach at half the corresponding side of the box. */
+  --near: var(--inset);
+  --far: calc(100% - var(--inset));
+  --limit: max(0px, calc((50% - var(--inset)) / var(--extent)));
+  --tl: clamp(0px, calc(var(--top-left) - var(--inset)), var(--limit));
+  --tr: clamp(0px, calc(var(--top-right) - var(--inset)), var(--limit));
+  --br: clamp(0px, calc(var(--bottom-right) - var(--inset)), var(--limit));
+  --bl: clamp(0px, calc(var(--bottom-left) - var(--inset)), var(--limit));
+
+  result: move to calc(var(--near) + var(--tl) * var(--extent)) var(--near),
+    hline to calc(var(--far) - var(--tr) * var(--extent)),
+    curve to calc(var(--far) - var(--tr) * var(--join)) calc(var(--near) + var(--tr) * var(--join-inset))
+      with calc(var(--far) - var(--tr) * var(--edge-first)) var(--near) / calc(var(--far) - var(--tr) * var(--edge-second)) var(--near),
+    curve to calc(var(--far) - var(--tr) * var(--join-inset)) calc(var(--near) + var(--tr) * var(--join))
+      with calc(var(--far) - var(--tr) * var(--inner)) calc(var(--near) + var(--tr) * var(--inner-inset))
+      / calc(var(--far) - var(--tr) * var(--inner-inset)) calc(var(--near) + var(--tr) * var(--inner)),
+    curve to var(--far) calc(var(--near) + var(--tr) * var(--extent))
+      with var(--far) calc(var(--near) + var(--tr) * var(--edge-second)) / var(--far) calc(var(--near) + var(--tr) * var(--edge-first)),
+
+    vline to calc(var(--far) - var(--br) * var(--extent)),
+    curve to calc(var(--far) - var(--br) * var(--join-inset)) calc(var(--far) - var(--br) * var(--join))
+      with var(--far) calc(var(--far) - var(--br) * var(--edge-first)) / var(--far) calc(var(--far) - var(--br) * var(--edge-second)),
+    curve to calc(var(--far) - var(--br) * var(--join)) calc(var(--far) - var(--br) * var(--join-inset))
+      with calc(var(--far) - var(--br) * var(--inner-inset)) calc(var(--far) - var(--br) * var(--inner))
+      / calc(var(--far) - var(--br) * var(--inner)) calc(var(--far) - var(--br) * var(--inner-inset)),
+    curve to calc(var(--far) - var(--br) * var(--extent)) var(--far)
+      with calc(var(--far) - var(--br) * var(--edge-second)) var(--far) / calc(var(--far) - var(--br) * var(--edge-first)) var(--far),
+
+    hline to calc(var(--near) + var(--bl) * var(--extent)),
+    curve to calc(var(--near) + var(--bl) * var(--join)) calc(var(--far) - var(--bl) * var(--join-inset))
+      with calc(var(--near) + var(--bl) * var(--edge-first)) var(--far) / calc(var(--near) + var(--bl) * var(--edge-second)) var(--far),
+    curve to calc(var(--near) + var(--bl) * var(--join-inset)) calc(var(--far) - var(--bl) * var(--join))
+      with calc(var(--near) + var(--bl) * var(--inner)) calc(var(--far) - var(--bl) * var(--inner-inset))
+      / calc(var(--near) + var(--bl) * var(--inner-inset)) calc(var(--far) - var(--bl) * var(--inner)),
+    curve to var(--near) calc(var(--far) - var(--bl) * var(--extent))
+      with var(--near) calc(var(--far) - var(--bl) * var(--edge-second)) / var(--near) calc(var(--far) - var(--bl) * var(--edge-first)),
+
+    vline to calc(var(--near) + var(--tl) * var(--extent)),
+    curve to calc(var(--near) + var(--tl) * var(--join-inset)) calc(var(--near) + var(--tl) * var(--join))
+      with var(--near) calc(var(--near) + var(--tl) * var(--edge-first)) / var(--near) calc(var(--near) + var(--tl) * var(--edge-second)),
+    curve to calc(var(--near) + var(--tl) * var(--join)) calc(var(--near) + var(--tl) * var(--join-inset))
+      with calc(var(--near) + var(--tl) * var(--inner-inset)) calc(var(--near) + var(--tl) * var(--inner))
+      / calc(var(--near) + var(--tl) * var(--inner)) calc(var(--near) + var(--tl) * var(--inner-inset)),
+    curve to calc(var(--near) + var(--tl) * var(--extent)) var(--near)
+      with calc(var(--near) + var(--tl) * var(--edge-second)) var(--near) / calc(var(--near) + var(--tl) * var(--edge-first)) var(--near),
+    close;
+}
+
+@function --continuous-corners(
+  --top-left <length>,
+  --top-right <length>: var(--top-left),
+  --bottom-right <length>: var(--top-left),
+  --bottom-left <length>: var(--top-right)
+) {
+  result: shape(from 0 0,
+    --continuous-segments(var(--top-left), var(--top-right), var(--bottom-right), var(--bottom-left), 0px)
+  ) var(--continuous-border-box,);
+}
+
+@function --continuous-rim(
+  --top-left <length>,
+  --top-right <length>: var(--top-left),
+  --bottom-right <length>: var(--top-left),
+  --bottom-left <length>: var(--top-right)
+) {
+  result: shape(evenodd from 0 0,
+    --continuous-segments(var(--top-left), var(--top-right), var(--bottom-right), var(--bottom-left), 0px),
+    --continuous-segments(var(--top-left), var(--top-right), var(--bottom-right), var(--bottom-left), 1px)
+  );
+}
+
+@supports (corner-shape: squircle) {
+  :root { --continuous-corner-scale: 1.5; }
+}
