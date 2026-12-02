@@ -194,18 +194,21 @@ html[data-theme=dark] .university-workspace .ok { color:#8bdbbe; }
   body.university-ready #appMain #appHeader .account-icon { flex:0 0 40px; width:40px; height:40px; }
   body.university-ready #appMain #appHeader .account-label { display:inline; white-space:nowrap; }
   body.university-ready #appMain #themePicker { width:100%; }
-  .university-workspace .page-head { align-items:flex-start; }
-  .university-workspace .page-head { flex-wrap:wrap; }
-  .university-workspace .page-head > div { min-width:0; flex:1 1 100%; }
-  .university-workspace .page-head > button { flex:none; white-space:nowrap; }
-  .university-workspace .sheet { padding:18px; }
-  #workbench-card .goal-workbench-item { padding:16px; }
-  .goal-workbench-top { gap:14px; }
+  #universityPanel .page-head { align-items:center; }
+  #universityPanel .page-head > div { flex:1; }
+  #universityPanel .university-load-status { margin:0 0 10px; }
+  #universityPanel .university-load-status:has(#universityStatus:empty):has(#universityRetry[hidden]) { display:none; }
+  #workbench-card .goal-workbench-heading { gap:6px 10px; margin-bottom:8px; }
+  #workbench-card:has(.goal-empty) .goal-workbench-heading > button,
+  #workbench-card:has(.goal-empty) .goal-workbench-heading p { display:none; }
+  #workbench-card .goal-empty > p { margin:0 0 8px; }
+  #workbench-card .goal-workbench-item { padding:10px; }
+  .goal-workbench-top { gap:10px; }
+  .university-workspace .university-home-actions { gap:8px; margin-top:10px; }
   .goal-workbench-title h3 { font-size:18px; }
   .goal-countdown { min-width:80px; padding-left:14px; }
   .goal-countdown strong { font-size:42px; }
   .goal-countdown:is(.is-empty,.is-past,.is-today) strong { font-size:20px; }
-  .university-workspace .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .university-workspace .row > div { min-width:100%; }
   .university-workspace h2 select { min-width:0 !important; width:100% !important; }
   .university-workspace .item, .university-workspace .goal, .university-workspace .cert { padding:12px; }

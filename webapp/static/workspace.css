@@ -1264,15 +1264,21 @@ html[data-theme=dark] #appMain .nav #navToggle {
   #appMain #navToggle, #appMain #navToggle *, #appMain #navToggle::before, #appMain #navToggle::after { transition: none !important; }
   #appMain #navToggle .nav-toggle-track { transform: none !important; }
 }
-/* Mobile navigation overlays the page instead of taking up its first screen. */
+#dashboardBody > .dashboard-empty { display:none; }
+
+/* Mobile workspace layout and navigation. */
 @media (max-width: 760px) {
-  #appMain > .wrap, #appMain > .wrap.nav-collapsed { padding:0 16px 32px; }
+  #appMain > .wrap, #appMain > .wrap.nav-collapsed {
+    --workspace-gutter:12px;
+    padding:0 var(--workspace-gutter) 24px;
+  }
   body.workspace-ready #appFooter { margin-left:0; }
   body.mobile-nav-open { overflow:hidden; }
   #appMain .mobile-workspace-bar {
     display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:40;
-    box-sizing:border-box; min-height:64px; width:calc(100% + 32px); margin:0 -16px 22px;
-    padding:10px 16px; padding-top:max(10px, env(safe-area-inset-top));
+    box-sizing:border-box; margin:0 calc(-1 * var(--workspace-gutter)) 12px;
+    padding:4px var(--workspace-gutter);
+    padding-top:max(4px, env(safe-area-inset-top));
     background:#f0f4f8ed; border-bottom:1px solid var(--line); backdrop-filter:blur(16px);
   }
   .mobile-workspace-bar img { display:block; width:112px; height:auto; }
@@ -1315,47 +1321,90 @@ html[data-theme=dark] #appMain .nav #navToggle {
   #appMain #appHeader .top-tools { gap:10px; }
   #appMain #appHeader .account-control { font-size:14px; }
   #appMain #appHeader .account-icon { flex-basis:40px; width:40px; height:40px; }
-  #appMain .page-head { align-items:flex-start; gap:12px; }
+  #appMain .page-head { align-items:flex-start; gap:10px; margin:0 0 12px; }
   #appMain .page-head > div { min-width:0; }
-  #appMain .page-head > button { flex-shrink:0; white-space:nowrap; padding:12px 14px; font-size:14px; }
-  #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector) { border-radius:18px; }
+  #appMain .page-head h2 { margin:0 0 4px; font-size:23px; letter-spacing:-.4px; }
+  #appMain .page-head .muted { margin:0; }
+  #appMain .page-head > button { flex-shrink:0; white-space:nowrap; min-height:44px; margin:0; padding:8px 10px; font-size:13px; }
+  #appMain .eyebrow { margin:0 0 4px; font-size:11px; letter-spacing:1px; }
+  #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector) { border-radius:14px; }
+  #appMain .sheet { min-width:0; padding:12px; margin-bottom:12px; }
+  #appMain .sheet h2 { font-size:18px; }
+  #appMain .muted { font-size:13px; line-height:1.6; }
+  #appMain .source-note { font-size:12px; }
+  #appMain .empty { padding:16px 8px; font-size:14px; line-height:1.6; }
+  #appMain .data-item { gap:6px 10px; padding:8px 0; font-size:14px; overflow-wrap:anywhere; }
+  #appMain .data-item > div { min-width:0; }
+  #appMain .data-item .muted { margin:2px 0 0; }
+  #appMain .data-item button { min-height:44px; padding:6px 10px; font-size:13px; }
+  #appMain .field :is(input:not([type=checkbox],[type=radio]),select) { min-height:44px; font-size:16px; padding:8px 10px; }
+  #appMain .field label { margin:0 0 4px; font-size:13px; }
+  #appMain #dashboardPanel .page-head .eyebrow { display:none; }
   html[data-theme=dark] #appMain .mobile-workspace-bar { background:#14191eed; }
   html[data-theme=dark] #appMain .nav { background:linear-gradient(150deg, #1c2229, #12171c); }
-  /* Filters and the first-use message flow directly on the mobile page. */
-  html[data-theme] #appMain #dashboardFilters,
-  html[data-theme] #appMain #dashboardBody > .dashboard-empty {
-    padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+  html[data-theme] #appMain #dashboardFilters {
+    gap:4px 12px; padding:0; margin:0 0 10px; border:0; border-radius:0; background:none; box-shadow:none;
     -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  html[data-theme] #appMain #dashboardFilters::before,
-  html[data-theme] #appMain #dashboardBody > .dashboard-empty::before { content:none; }
-  #appMain #dashboardFilters { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:10px 16px; margin:0 0 24px; }
+  html[data-theme] #appMain #dashboardFilters::before { content:none; }
   #appMain #dashboardFilters .field { min-width:0; margin:0; }
-  #appMain #dashboardFilters label { margin:0; font-size:12px; color:var(--ink-3); }
+  #appMain #dashboardFilters label { margin:0; font-size:12px; color:var(--ink-2); }
+  html[data-theme] #appMain #dashboardFilters :is(.dropdown-toggle,.core-range-trigger) {
+    width:100%; min-height:44px; padding:4px 0; border:0; border-bottom:1px solid var(--line);
+    border-radius:0; background:none; box-shadow:none; font-size:13px; text-align:left;
+  }
   html[data-theme] #appMain #dashboardFilters .dropdown-toggle {
-    width:100%; min-height:44px; padding:8px 22px 8px 0; border:0; border-bottom:1px solid var(--line);
-    border-radius:0; background:none; box-shadow:none; font-size:14px; text-align:left;
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    padding-right:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
   #appMain #dashboardFilters .dropdown-toggle::after { right:4px; }
-  html[data-theme] #appMain #dashboardFilters .dropdown-toggle:focus-visible { outline:2px solid var(--ink-2); outline-offset:3px; }
-  #appMain #dashboardUpdated { grid-column:1/-1; margin:0; font-size:12px; }
-  #appMain #dashboardUpdated:empty { display:none; }
-  #appMain #dashboardPanel .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 20px; margin-bottom:20px; }
-  html[data-theme] #appMain #dashboardPanel .kpi {
-    min-height:0; padding:12px 0; border:0; border-bottom:1px solid var(--line); border-radius:0;
+  #appMain #dashboardFilters .core-range-trigger { gap:4px; }
+  #appMain #dashboardFilters .core-range-trigger > span { min-width:0; overflow-wrap:anywhere; }
+  html[data-theme] #appMain #dashboardFilters :is(.dropdown-toggle,.core-range-trigger):focus-visible {
+    outline:2px solid var(--ink-2); outline-offset:2px;
+  }
+  #appMain :is(#dashboardPanel,#universityOverview) .kpi-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; margin:0 0 12px;
+  }
+  html[data-theme] #appMain :is(#dashboardPanel,#universityOverview) .kpi {
+    min-height:0; padding:8px 0; border:0; border-bottom:1px solid var(--line); border-radius:0;
     background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  html[data-theme] #appMain #dashboardPanel .kpi::before { content:none; }
-  #appMain #dashboardPanel .kpi > .muted { margin:0; font-size:13px; }
-  #appMain #dashboardPanel .kpi .value { margin:8px 0 0; font-size:clamp(17px,4.6vw,24px); line-height:1.5; letter-spacing:-.5px; }
-  #appMain #dashboardPanel .kpi .unit { display:inline-block; margin-left:4px; font-size:12px; }
-  #appMain #dashboardPanel > .page-head { margin-bottom:18px; }
-  #appMain #dashboardBody > .dashboard-empty { margin:0 0 28px; }
-  #appMain #dashboardBody > .dashboard-empty h2 { margin:0 0 12px; font-size:21px; line-height:1.5; }
-  #appMain #dashboardBody > .dashboard-empty .empty { margin:0 0 20px; padding:0; font-size:15px; line-height:1.8; text-align:left; }
-  #appMain #dashboardBody > .dashboard-empty > .btn { margin:0; }
-  #dashboardPanel:has(.dashboard-empty) #dashboardUpload { display:none; }
+  html[data-theme] #appMain :is(#dashboardPanel,#universityOverview) .kpi::before { content:none; }
+  #appMain :is(#dashboardPanel,#universityOverview) .kpi > :first-child { margin:0; font-size:13px; }
+  #appMain :is(#dashboardPanel,#universityOverview) .kpi .value {
+    margin:4px 0 0; font-size:22px; line-height:1.25; letter-spacing:-.3px;
+  }
+  #appMain :is(#dashboardPanel,#universityOverview) .kpi .unit { margin-left:4px; font-size:12px; }
+  #appMain #dashboardPanel .summary-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:8px 0; }
+  #appMain #dashboardPanel .summary-grid strong { font-size:21px; margin-bottom:2px; }
+  #appMain #dashboardPanel .summary-grid span { font-size:12px; }
+  #dashboardPanel .dash-grid { gap:12px; margin-bottom:12px; }
+  #dashboardPanel .dash-grid > .sheet { margin-bottom:0; }
+  #dashboardPanel .dash-grid > .sheet > :is(h2,p) { margin:0 0 4px; }
+  #dashboardPanel .dash-grid .chart { margin:6px 0; }
+  #dashboardPanel .dash-grid .legend { gap:4px 10px; font-size:12px; }
+  #dashboardPanel .risk-distribution { margin:8px 0 12px; }
+  #dashboardPanel .risk-donut { width:min(100%,104px); }
+  #appMain #dashboardPanel :is(.risk-level,.risk-overview-actions > .btn) { min-height:44px; }
+  #dashboardBody > .dashboard-empty {
+    display:block; padding:14px 0; border-top:1px solid var(--line);
+  }
+  #dashboardBody > .dashboard-empty h2 { margin:0 0 4px; font-size:18px; }
+  #dashboardBody > .dashboard-empty p { margin:0 0 10px; }
+  #dashboardBody > .dashboard-empty > .btn { min-height:44px; margin:0; }
+  #appMain #dashboardPanel:has(.dashboard-empty) :is(#dashboardUpload,#dashboardUpdated),
+  #dashboardBody:has(> .dashboard-empty) > :not(.dashboard-empty) { display:none; }
+
+  #appMain #historySearch > .row { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  #appMain #historySearch > .row > * { grid-column:span 2; }
+  #appMain #historySearch .field:nth-child(-n+4) { grid-column:span 3; }
+  #appMain #historySearch button { min-height:44px; margin:0; padding-inline:4px; }
+  #appMain #reportVerification :is(.verify-fields,.verify-actions) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  }
+  #appMain :is(#historySearch,#reportVerification) .field { min-width:0; margin:0; }
+  #appMain #reportVerification .field:last-child { grid-column:1/-1; }
+  #appMain #reportVerification :is(#verificationStatus,#verificationDetails):empty { display:none; }
 }
 @media (min-width:600px) and (max-width:760px) {
   #appMain #dashboardFilters:has(#dashboardUpdated:not(:empty)) { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr); align-items:end; }
@@ -1579,6 +1628,10 @@ html[data-theme=dark] #appMain #userAdmin .quota-editor input:disabled { color:#
 #coreInputs .core-check { display:flex; align-items:flex-start; gap:10px; line-height:1.7; font-size:13px; color:var(--ink-2); margin:14px 0; }
 #coreInputs .core-check input[type=checkbox] { flex:0 0 18px; width:18px; height:18px; min-height:0; margin:2px 0 0; padding:0; accent-color:var(--navy); }
 #coreInputs .core-candidate-count { font-weight:600; margin-top:22px; }
+@media (max-width:760px) {
+  #coreInputs .core-material-hint { display:none; }
+  #coreInputs .core-candidate-count { margin:10px 0 8px; }
+}
 #coreInputs .core-document { border:1px solid var(--line); border-radius:12px; min-width:0; }
 #coreInputs .core-document-heading { padding:16px; cursor:pointer; overflow-wrap:anywhere; }
 #coreInputs .core-file-name { font-size:15px; font-weight:600; }
@@ -1666,9 +1719,6 @@ html[data-theme] #appMain #dashboardFilters .core-calendar-days .selected,
 html[data-theme] #appMain #dashboardFilters .core-calendar-days .selected:hover {
   background:var(--blue,#34566d); color:#fff; text-shadow:none; box-shadow:none;
 }
-@media (max-width:760px) {
-  #appMain #dashboardFilters #dashboardDateRangeField { grid-column:1/-1; }
-}
 
 /* Vuelendar: one quiet month, flat controls and a continuous range band. */
 html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) :is(#dashboardRangeCalendar, #coreRangeCalendar) {
@@ -1755,8 +1805,15 @@ html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) .dashboard-calenda
   #appMain #dashboardPanel #dashboardUpdated { min-height: 3.5em; }
 }
 @media (max-width: 760px) {
-  #appMain #dashboardPanel #dashboardFilters { grid-template-columns: minmax(0, 1fr); }
-  #appMain #dashboardPanel #dashboardFilters > .field { grid-column: 1; }
+  #appMain #dashboardPanel #dashboardFilters { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+  #appMain #dashboardPanel #dashboardUpdated { min-height:0; line-height:1.45; }
+  #appMain #dashboardPanel #dashboardUpdated:empty { display:none; }
+  #appMain #dashboardPanel .kpi .value {
+    flex-wrap:wrap; gap:2px 4px;
+    font-size:clamp(16px, calc(100cqi / (var(--value-length, 12) * .62 + 1.8)), 23px);
+  }
+  #appMain #dashboardPanel .kpi .value > span:first-child { min-width:0; white-space:normal; }
+  #appMain #dashboardPanel .kpi .unit { margin:0; }
 }
 @media (max-height: 560px) {
   html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) :is(#dashboardRangeCalendar, #coreRangeCalendar) { padding: 12px; }
@@ -1785,9 +1842,23 @@ html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) .dashboard-calenda
 @media(max-width:600px) { #coreInputs .material-company { grid-template-columns:1fr; } }
 @media(max-width:600px) {
   #coreInputs .core-metadata .material-company { grid-template-columns:1fr; }
-  #coreInputs .core-task-fields { grid-template-columns:1fr; gap:24px; }
-  #coreInputs .core-task-footer { flex-direction:column; gap:16px; }
-  #coreInputs #coreCreateTask { width:100%; }
+  #coreInputs > .muted { margin:4px 0 10px; }
+  #coreInputs #coreTaskForm { padding:8px; margin:8px 0; }
+  #coreInputs #coreTaskForm legend { font-size:14px; }
+  #coreInputs .core-client-field { gap:4px; margin-bottom:10px; }
+  #coreInputs .core-task-fields { grid-template-columns:minmax(0,1fr); gap:12px; }
+  #coreInputs .core-task-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 8px; }
+  #coreInputs .core-task-group > :is(.core-task-heading,.core-range-field,.field:has(#coreRegion)) { grid-column:1/-1; }
+  #coreInputs .core-task-heading { min-height:0; margin:0; gap:4px; }
+  #coreInputs .core-task-group .field { min-width:0; gap:3px; margin:0; }
+  #coreInputs .core-task-group .field > :is(.core-identity-field-heading,.core-field-label) { min-height:18px; }
+  #coreInputs .core-task-group .core-identity-field-heading { gap:2px 6px; }
+  #coreInputs .core-task-group .core-identity-field-heading > label { margin:0; }
+  #coreInputs .core-task-group select { width:100%; min-width:0; }
+  #coreInputs .core-range-trigger { min-height:44px; padding:6px 10px; }
+  #coreInputs .core-task-footer { flex-direction:column; gap:8px; margin-top:10px; padding-top:8px; }
+  #coreInputs .core-task-footer details { margin:2px 0 0; }
+  #coreInputs #coreCreateTask { width:100%; min-height:44px; }
   #coreInputs .core-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; }
   #coreInputs .core-actions .btn { min-width:0; white-space:normal; }
   #coreTaskResult > fieldset > .btn { width:100%; margin:12px 0 0; }

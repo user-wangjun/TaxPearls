@@ -1638,10 +1638,11 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
 {
   const source=fs.readFileSync("webapp/static/workspace.js","utf8");
   const nodes=new Map();let requests=0,callbacks,mounts=0;const opens=[];
+  const mobileNavQuery={matches:false};
   const node=()=>({textContent:"",value:"",hidden:true,listeners:{},setAttribute(name,value){this[name]=value;},
-    addEventListener(type,fn){this.listeners[type]=fn;},focus(){}});
+    addEventListener(type,fn){this.listeners[type]=fn;},focusCount:0,focus(){this.focusCount++;}});
   const get=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
-  const context={$:get,document:{addEventListener(){}},loadDashboard(){requests++;},
+  const context={$:get,document:{addEventListener(){}},mobileNavQuery,loadDashboard(){requests++;},
     TaxPearlsLendar:{mount(target,options){callbacks=options;mounts++;return{open(start,end){opens.push([start,end]);}};}}};
   vm.createContext(context);
   vm.runInContext(source.slice(source.indexOf("function setupDashboardRange(){"),source.indexOf("async function loadDashboard(")),context);
@@ -1657,5 +1658,13 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   assert.equal(requests,2);assert.equal(mounts,1);assert.equal(get("dashboardStart").value,"");assert.equal(get("dashboardEnd").value,"");
   assert.equal(get("dashboardRangeCalendar").hidden,false);
   get("dashboardRangeCalendar").listeners.keydown({key:"Escape",preventDefault(){}});assert.equal(get("dashboardRangeCalendar").hidden,true);
-  console.log("Vuelendar integration: lazy mounting, local drafts, range persistence, cancellation and clearing passed.");
+  mobileNavQuery.matches=true;
+  const trigger=get("dashboardDateRange"),calendar=get("dashboardRangeCalendar"),focusCount=trigger.focusCount;
+  trigger.onclick();
+  callbacks.onComplete("2027-01-01","2027-01-31");
+  assert.equal(requests,3);
+  assert.equal(calendar.hidden,true);
+  assert.equal(trigger["aria-expanded"],"false");
+  assert.equal(trigger.focusCount,focusCount+1);
+  console.log("Vuelendar integration: lazy mounting, local drafts, range persistence, cancellation, clearing and mobile dismissal passed.");
 }

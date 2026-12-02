@@ -184,7 +184,7 @@ function setupDashboardRange(){
   let picker;
   function updateRangeDisplay(){
     const start=$("dashboardStart").value,end=$("dashboardEnd").value;
-    $("dashboardDateRangeText").textContent=start&&end?`${start} 至 ${end}`:"全部期间 · 选择起止日期";
+    $("dashboardDateRangeText").textContent=start&&end?`${start} 至 ${end}`:"全部期间";
   }
   function closeCalendar(focus=false){
     picker?.close?.();
@@ -195,6 +195,7 @@ function setupDashboardRange(){
     $("dashboardStart").value=start;$("dashboardEnd").value=end;
     updateRangeDisplay();
     $("dashboardCalendarHint").textContent=start?`已选 ${start} 至 ${end}，可继续调整`:"先选择开始日期，再选择结束日期";
+    if (start && mobileNavQuery.matches) closeCalendar(true);
     void loadDashboard();
   }
   rangeTrigger.onclick=()=>{
@@ -245,6 +246,16 @@ function renderDashboard(){
   const r=rows[0];
   $("dashboardUpdated").textContent=r?"指标与风险："+r.period+" · 最近更新 "+r.audited_at:
     $("dashboardStart").value?"所选区间暂无检测记录，可调整或清空日期。":"暂无检测记录，请上传材料并完成检测。";
+  if (!r) {
+    const filtered = Boolean($("dashboardStart").value);
+    const empty = el("div", "dashboard-empty");
+    empty.append(
+      el("h2", null, filtered ? "所选区间暂无检测记录" : "暂无检测记录"),
+      el("p", "muted", filtered ? "清空筛选可查看其他期间。" : "上传材料并完成检测后，这里会显示经营指标和风险分布。"),
+      filtered ? action("清空日期筛选", () => $("dashboardCalendarClear").click()) : action("上传材料", startClientUpload)
+    );
+    box.append(empty);
+  }
   const kpis=el("div","kpi-grid");
   metricSpecs.forEach(([label,key],i)=>{
     const m=r?metricOf(r,key):null,c=el("div","kpi");c.append(el("p","muted",label));
