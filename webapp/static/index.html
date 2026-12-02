@@ -198,11 +198,14 @@
   .field { margin:12px 0; }
   #coreInputs .core-task-group .field[hidden] { display:none; }
   .field label { display:block; font-size:12px; color:var(--ink-2); margin-bottom:6px; }
-  .field input,.field select,.field textarea { width:100%; border:1px solid var(--line); border-radius:calc(6px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(6px); padding:10px 12px; font:inherit; background:#fff; transition:border-color .16s,box-shadow .16s,background .16s; }
+  .field input,.field select,.field textarea { width:100%; border:1px solid var(--line); border-radius:calc(6px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(6px); padding:10px 12px; font:inherit; background:var(--select-arrow-layer,) #fff; transition:border-color .16s,box-shadow .16s,background .16s; }
   /* 自绘下拉组件：原生 select 弹层无法控制可见条数，改用按钮 + 列表面板 */
   .dropdown { position:relative; }
-  .dropdown-toggle { width:100%; border:1px solid var(--line); border-radius:calc(6px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(6px); padding:10px 34px 10px 12px; font:inherit; background:#fff; text-align:left; cursor:pointer; position:relative; transition:border-color .16s,box-shadow .16s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .dropdown-toggle::after { content:"▾"; position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--ink-3); font-size:12px; pointer-events:none; }
+  .dropdown-toggle { width:100%; border:1px solid var(--line); border-radius:calc(6px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(6px); padding:10px 12px; padding-inline-end:calc(var(--select-arrow-inset) + 20px); font:inherit; background:#fff; text-align:left; cursor:pointer; position:relative; transition:border-color .16s,box-shadow .16s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dropdown-toggle::after { content:""; position:absolute; inset-inline-end:var(--select-arrow-inset); inset-block-start:50%; width:12px; height:8px; transform:translateY(-50%); background:var(--select-chevron) center / contain no-repeat; pointer-events:none; }
+  @media (forced-colors:active) {
+    .dropdown-toggle::after { content:"▾"; width:auto; height:auto; background:none; color:ButtonText; }
+  }
   .dropdown-toggle:focus-visible { outline:none; border-color:#c3942d; box-shadow:0 0 0 3px #d4a01720; }
   .dropdown.open .dropdown-toggle { border-color:#c3942d; box-shadow:0 0 0 3px #d4a01720; }
   .dropdown-menu { position:absolute; z-index:80; top:calc(100% + 4px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:calc(8px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(8px); box-shadow:0 14px 34px #15233d26; padding:4px; display:none; /* 最多 10 项：约 10×40px 面板高，超出滚动 */ max-height:408px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#c9d2e0 transparent; }
@@ -392,7 +395,7 @@
     .auth-signup-card:hover .auth-signup-arrow { transform:none; }
   }
 
-  .material-review { margin:18px 0; padding:20px; background:white; border:1px solid var(--line); border-radius:calc(12px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(12px); }
+  .material-review { --glass-corner-radius:12px; margin:18px 0; padding:20px; background:white; border:1px solid var(--line); border-radius:calc(var(--glass-corner-radius) * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(var(--glass-corner-radius)); }
   .material-review h2 { font-size:19px; margin-bottom:12px; }
   .material-review p, .material-review summary { line-height:1.7; margin:8px 0; }
   .material-review button { padding:8px 14px; margin:6px 8px 6px 0; cursor:pointer; border:1px solid #c4cadb; border-radius:calc(6px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(6px); background:#f5f6fa; color:var(--navy); }
@@ -468,8 +471,9 @@
 
 </style>
 <link rel="stylesheet" href="/continuous-corners.css?v=20261202-3">
-<link rel="stylesheet" href="/university.css?v=bezier-corners-20261202-2">
-<link rel="stylesheet" href="/workspace.css?v=bezier-risk-corners-20261202">
+<link rel="stylesheet" href="/select-controls.css?v=20261203">
+<link rel="stylesheet" href="/university.css?v=20261203-select-spacing">
+<link rel="stylesheet" href="/workspace.css?v=20261203-rounded-edges">
 <link rel="preload" as="image" href="/auth-ocean-poster-desktop.webp?v=20261006-shape-1" media="(min-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" href="/auth-ocean-poster-mobile.webp?v=20261006-shape-1" media="(max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="stylesheet" href="/auth-glass.css?v=bezier-corners-20261202-2">
@@ -568,6 +572,7 @@
     </div>
     <button type="button" class="nav-backdrop" id="navBackdrop" aria-label="关闭导航菜单" tabindex="-1" hidden></button>
     <div class="nav" id="nav" role="navigation" aria-label="企业工作空间">
+      <div class="nav-selection" aria-hidden="true" hidden></div>
       <div class="nav-brand"><img class="nav-brand-logo" src="/logo" alt="税海拾珠" draggable="false"><img class="nav-brand-wordmark" src="/auth-wordmark.png?v=fd28e86dfa65" alt="" draggable="false"></div>
       <div class="nav-heading"><div class="nav-caption">企业工作空间</div><button type="button" id="navToggle" aria-controls="nav" aria-expanded="false" aria-label="展开侧边栏" title="展开侧边栏"><span class="nav-toggle-direction" aria-hidden="true"><span class="nav-toggle-track"><span class="nav-toggle-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="nav-toggle-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span></span></span></button></div>
       <button data-panel="notificationPanel" aria-label="通知订阅" title="通知订阅"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6v5l-2 4h16l-2-4V8a6 6 0 0 0-6-6Zm-3 17h6a3 3 0 0 1-6 0Z"/></svg><span class="nav-label">通知订阅</span></button>
@@ -1130,7 +1135,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261202-risk-audit-mobile"></script>
+<script defer src="/auth.js?v=20261203-nav-selection"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>

@@ -64,7 +64,7 @@ main>.wrap.nav-collapsed{padding-left:calc(var(--sidebar-width) + 32px)}
 .graph-title-tag{font-size:10px;letter-spacing:0;font-weight:500;color:#6788b9;border:1px solid #d6e3f5;border-radius:calc(6px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(6px);padding:4px 7px}
 .graph-summary{display:flex;gap:30px;flex-shrink:0}.graph-summary>div{display:flex;align-items:baseline;gap:8px}.graph-summary strong{font-size:25px;font-weight:650;color:#345379;letter-spacing:-1px}.graph-summary span{font-size:11px;color:#8695a9}
 .graph-filterbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:16px 20px;background:#fff;border:1px solid #e2e9f3;border-radius:calc(16px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(16px);box-shadow:0 3px 12px #243f6503}
-.graph-filterbar .field{min-width:0}.graph-filterbar label{font-size:10px;letter-spacing:.5px;color:#8292a8}.graph-filterbar select,.graph-filterbar input{background:#f8fafd;border:1px solid #edf1f6;font-size:12px;padding:10px 12px;color:#405573;min-width:0}
+.graph-filterbar .field{min-width:0}.graph-filterbar label{font-size:10px;letter-spacing:.5px;color:#8292a8}.graph-filterbar select,.graph-filterbar input{background:var(--select-arrow-layer,) #f8fafd;border:1px solid #edf1f6;font-size:12px;padding:10px 12px;color:#405573;min-width:0}
 .graph-scope #graphAuditField{margin-top:10px}.graph-scope .graph-identity{margin:6px 0;font-size:10px;overflow-wrap:anywhere}
 #knowledgePanel .graph-workspace{grid-template-columns:minmax(0,1fr) 310px;gap:18px;margin-top:18px}
 #knowledgePanel .graph-stage{background:radial-gradient(ellipse at 50% 48%,#eaf2ff80,transparent 60%),radial-gradient(circle,#b9cce54d .8px,transparent .8px) 0 0/19px 19px,#fbfcff;border-radius:calc(18px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(18px);box-shadow:0 12px 36px #213b5d04}
@@ -284,10 +284,17 @@ body.workspace-ready {
   --gold: #806840;
   --platinum-face: linear-gradient(#fdfdfd, #f4f4f4);
   --platinum-rim: linear-gradient(135deg, #fafafa, #c8c8c8, #f0e6cc, #9a9a9a, #e8e2d2, #ffffff);
+  --platinum-border: #b4b7bb;
   --platinum-shadow: 0 1px 0 #ffffff inset, 0 -1px 0 #8195a326 inset, 0 2px 3px #32485b12, 0 8px 16px #32485b0a;
   background: var(--bg);
   color: var(--ink);
   font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+@supports (background-clip: border-area) {
+  body.workspace-ready {
+    --platinum-rim-layer: var(--platinum-rim) border-box border-area,;
+    --platinum-border: transparent;
+  }
 }
 #appMain > .wrap,
 #appMain > .wrap.nav-collapsed {
@@ -296,28 +303,28 @@ body.workspace-ready {
 }
 #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector) {
   --glass-corner-radius: 24px;
-  border: 3px solid transparent;
+  border: 3px solid var(--platinum-border);
   border-radius: calc(var(--glass-corner-radius) * var(--continuous-corner-scale, 1));
   corner-shape: squircle;
   border-shape: --continuous-corners(var(--glass-corner-radius));
-  background: var(--platinum-face) padding-box, var(--platinum-rim) border-box;
+  background: var(--platinum-rim-layer,) var(--platinum-face);
   box-shadow: var(--platinum-shadow);
 }
 #appMain .dropzone:hover,
 #appMain .dropzone.drag {
-  border-color: transparent;
-  background: linear-gradient(#ffffff, #f5f3ed) padding-box, var(--platinum-rim) border-box;
+  border-color: var(--platinum-border);
+  background: var(--platinum-rim-layer,) linear-gradient(#ffffff, #f5f3ed);
 }
 #appMain .nav {
   --nav-corner-radius: 36px;
   top: 0;
   bottom: 0;
   padding: 16px 14px;
-  border: 3px solid transparent;
+  border: 3px solid var(--platinum-border);
   border-radius: 0 calc(var(--nav-corner-radius) * var(--continuous-corner-scale, 1)) calc(var(--nav-corner-radius) * var(--continuous-corner-scale, 1)) 0;
   corner-shape: squircle;
   border-shape: --continuous-corners(0px, var(--nav-corner-radius), var(--nav-corner-radius), 0px);
-  background: var(--platinum-face) padding-box, var(--platinum-rim) border-box;
+  background: var(--platinum-rim-layer,) var(--platinum-face);
   box-shadow: var(--platinum-shadow);
   scrollbar-width: none;
   scrollbar-color: #a7b7c6 transparent;
@@ -335,9 +342,19 @@ body.workspace-ready {
 
 #appMain .nav-heading { border-color: #d9e1e8;  min-height: 32px; padding-bottom: 8px; margin-bottom: 8px; flex-shrink: 0;}
 #appMain .nav-caption { color: var(--ink-2); letter-spacing: 1px; }
+#appMain .nav > .nav-selection {
+  position: absolute;
+  top: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  pointer-events: none;
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+}
 #appMain .nav button:is([data-panel], [data-university-view]) { border: 1px solid transparent; border-radius: 999px; corner-shape: round; border-shape: none; color: var(--ink-2);  min-height: 44px; padding: 10px; font-size: 16px; line-height: 20px;}
 #appMain .nav button:is([data-panel], [data-university-view]):hover { background: #e9eef2; }
-#appMain .nav button:is([data-panel], [data-university-view]).active {
+#appMain .nav :is(.nav-selection, button:is([data-panel], [data-university-view]).active) {
   color: #ffffff;
   border-color: #a8bac8;
   border-top-color: #d0dce6;
@@ -401,7 +418,7 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
 }
 
 /* Native workspace forms share the confirmed metal controls. */
-#appMain .field :is(input:not([type=checkbox]):not([type=radio]), select, textarea),
+#appMain .field :is(input:not([type=checkbox]):not([type=radio]), select, textarea, .core-range-trigger),
 #appMain .dropdown-toggle,
 #appMain .material-company input {
   min-width: 0;
@@ -409,7 +426,7 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
   border-radius: calc(12px * var(--continuous-corner-scale, 1));
   corner-shape: squircle;
   border-shape: --continuous-corners(12px);
-  background: linear-gradient(#ffffff, #f5f7f9);
+  background: var(--select-arrow-layer,) linear-gradient(#ffffff, #f5f7f9);
   color: var(--ink);
   box-shadow: 0 1px 2px #32485b12 inset, 0 1px 0 #ffffff;
 }
@@ -418,7 +435,7 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
 #appMain .field textarea { min-height: 90px; resize: vertical; }
 #appMain .field input::placeholder,
 #appMain .field textarea::placeholder { color: #778896; }
-#appMain .field :is(input, select, textarea):focus-visible,
+#appMain .field :is(input, select, textarea, .core-range-trigger):focus-visible,
 #appMain .dropdown-toggle:focus-visible { outline: 2px solid #688aa6; outline-offset: 2px; }
 #appMain .btn { border-radius: calc(12px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(12px); min-height: 44px; }
 #appMain .btn.pdf,
@@ -433,7 +450,7 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
 #appMain .btn.pdf:hover,
 #appMain .dropzone .pick:hover { background: linear-gradient(155deg, #607b8f, #405d73 40%, #324c60); }
 #appMain .btn.re,
-#appMain .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)) {
+#appMain .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .core-range-trigger, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)) {
   border: 1px solid #bac8d4;
   border-top-color: #ffffff;
   border-bottom-color: #a5b6c4;
@@ -442,7 +459,7 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
   box-shadow: 0 1px 0 #ffffff inset, 0 2px 3px #32485b14;
 }
 #appMain .btn.re:hover,
-#appMain .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)):hover:not(:disabled):not([aria-disabled=true]) { background: linear-gradient(#ffffff, #f0f4f7); }
+#appMain .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .core-range-trigger, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)):hover:not(:disabled):not([aria-disabled=true]) { background: linear-gradient(#ffffff, #f0f4f7); }
 #appMain .panel button { font-family: inherit; }
 #appMain .btn:active { box-shadow: 0 1px 2px #32485b26 inset; }
 #appMain .btn:disabled,
@@ -669,7 +686,7 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
   box-sizing: border-box;
   padding: 8px;
   color: var(--ink);
-  background: var(--card);
+  background: var(--select-arrow-layer,) var(--card);
   border: 1px solid var(--line);
   border-radius: calc(8px * var(--continuous-corner-scale, 1));
   corner-shape: squircle;
@@ -684,32 +701,10 @@ html[data-theme=dark] #appMain .trend-area-start { stop-opacity: .22; }
 #riskChangesList .risk-change-card > .btn { margin-top: 12px; }
 #auditPanel .audit-page-controls { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
 #auditPanel .audit-company-field { width: clamp(250px, 30vw, 400px); min-width: 0; }
-#auditPanel .audit-select {
-  position: relative;
-  display: block;
-}
+#auditPanel .audit-select { display: block; }
 #auditPanel .audit-select > select {
   display: block;
   width: 100%;
-  appearance: none;
-  padding-inline-end: 38px;
-}
-#auditPanel .audit-select::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 16px;
-  inset-block-start: 50%;
-  width: 10px;
-  height: 6px;
-  background: var(--ink-2);
-  clip-path: polygon(0 0, 50% 68%, 100% 0, 100% 30%, 50% 100%, 0 30%);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-#auditPanel .audit-select:has(> select:disabled)::after { opacity: .55; }
-@media (forced-colors: active) {
-  #auditPanel .audit-select > select { appearance: auto; padding-inline-end: 14px; }
-  #auditPanel .audit-select::after { content: none; }
 }
 #auditPanel #auditCompanyRetry { margin-top: 6px; }
 #auditPanel .audit-page-controls [hidden] { display: none; }
@@ -870,26 +865,23 @@ html[data-theme=dark] #appMain .chart line[stroke="#edf0f6"] { stroke: var(--lin
 html[data-theme=dark] #appMain .risk-ring-track { stroke: #ffffff0d; }
 html[data-theme=dark] #appMain .nav-heading { border-color: var(--line); }
 html[data-theme=dark] #appMain .nav button:is([data-panel], [data-university-view]):hover { background: #2a2c2e; }
-html[data-theme=dark] #appMain :is(.field input:not([type=checkbox]):not([type=radio]), .field select, .field textarea, .dropdown-toggle, .material-company input, .dropdown-menu, .dropdown-list, #graphQuestion) { background: var(--control-field-face); border-color: #696d72; color: var(--ink); box-shadow: 0 1px 2px #00000030 inset; }
+html[data-theme=dark] #appMain :is(.field input:not([type=checkbox]):not([type=radio]), .field select, .field textarea, .field .core-range-trigger, .dropdown-toggle, .material-company input, .dropdown-menu, .dropdown-list, #graphQuestion) { background: var(--select-arrow-layer,) var(--control-field-face); border-color: #696d72; color: var(--ink); box-shadow: 0 1px 2px #00000030 inset; }
 html[data-theme=dark] #appMain :is(input, textarea)::placeholder { color: var(--ink-3); }
-html[data-theme=dark] #appMain :is(.btn.re, .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)), .account-control, .account-icon, .fold-btn, :where(#uploadScope) summary, .dropdown-item:hover, .dropdown-item.selected) { background: var(--control-face) padding-box, var(--control-rim) border-box; color: var(--control-text); border-color: transparent; box-shadow: 0 1px 0 #ffffff0e inset, 0 2px 3px #00000025; }
+html[data-theme=dark] #appMain :is(.btn.re, .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .core-range-trigger, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)), .account-control, .account-icon, .fold-btn, :where(#uploadScope) summary, .dropdown-item:hover, .dropdown-item.selected) { background: var(--control-background); color: var(--control-text); border-color: var(--control-border); box-shadow: 0 1px 0 #ffffff0e inset, 0 2px 3px #00000025; }
 html[data-theme=dark] #appMain :is(.btn.re, .account-control):hover,
-html[data-theme=dark] #appMain .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)):hover:not(:disabled):not([aria-disabled=true]) { background: var(--control-face) padding-box, var(--control-active-rim) border-box; }
+html[data-theme=dark] #appMain .panel button:where(:not(.pdf, .re, .primary, .knowledge-rule, .dropdown-toggle, .dropdown-item, .core-range-trigger, .fold-btn, .graph-node button, .graph-toolbar button, .inspector-tabs button)):hover:not(:disabled):not([aria-disabled=true]) { background: var(--control-active-background); border-color: var(--control-active-border); }
 html[data-theme=dark] #appMain :is(.btn.pdf, .dropzone .pick, :where(.nav) button:is([data-panel], [data-university-view]).active) {
-  background: var(--control-face) padding-box, var(--control-active-rim) border-box;
+  background: var(--control-active-background);
   color: #f0f3f6;
-  border-color: #a0a3a6;
-  border-top-color: #c4c6c7;
-  border-bottom-color: #74777a;
+  border-color: var(--control-active-border);
   box-shadow: 0 1px 0 #ffffff20 inset, 0 2px 3px #00000030;
 }
-html[data-theme=dark] #appMain :is(.btn.pdf, .dropzone .pick, :where(.nav) button:is([data-panel], [data-university-view]).active):hover { background: var(--control-face) padding-box, var(--control-active-rim) border-box; }
+html[data-theme=dark] #appMain :is(.btn.pdf, .dropzone .pick, :where(.nav) button:is([data-panel], [data-university-view]).active):hover { background: var(--control-active-background); border-color: var(--control-active-border); }
 html[data-theme=dark] #appMain :is(.risk-hover-card, .trend-tooltip, .rule-editor, .rule-trial-result, .knowledge-rule, .graph-node, .graph-toolbar, .graph-tools, .inspector-heading, .inspector-tabs, .table-wrap thead) { background: #232527; border-color: var(--line); color: var(--ink); }
 html[data-theme=dark] #appMain :is(.graph-node.rule, .knowledge-rule.active) { background: #303235; color: #eeefed; }
 html[data-theme=dark] #appMain :is(.graph-node.law, .graph-node.trade) { background: #35324b; color: #dfd9f6; }
 html[data-theme=dark] #appMain :is(.table-wrap, .data-item, .settings-export-entry) { border-color: var(--line); }
-html[data-theme=dark] #appMain .dropzone:hover, html[data-theme=dark] #appMain .dropzone.drag { background: linear-gradient(#292b2d, #202224) padding-box, var(--platinum-rim) border-box; }
-html[data-theme=dark] #appMain input[type=file]::file-selector-button { background: var(--control-face) padding-box, var(--control-rim) border-box; border-color: #a0a3a6; color: var(--ink); }
+html[data-theme=dark] #appMain .dropzone:hover, html[data-theme=dark] #appMain .dropzone.drag { background: var(--platinum-rim-layer,) linear-gradient(#292b2d, #202224); }
 
 html[data-theme=dark] #appMain .dropdown-item:hover, html[data-theme=dark] #appMain .dropdown-item.selected { background: #303235; }
 html[data-theme=dark] #appMain :is(.inspector-heading strong, #knowledgeDetail h3, #knowledgeDetail .kv, .graph-summary strong, .graph-toolbar button, .ai-question, .node-label) { color: var(--ink); fill: var(--ink); }
@@ -903,8 +895,8 @@ html[data-theme=dark] #appMain #graphCanvas text[fill="#8a9ab0"] { fill: var(--i
 html[data-theme=dark] #appMain #graphCanvas circle[fill=white] { fill: #242628; }
 html[data-theme=dark] #appMain .network-node .node-label { fill: var(--ink); }
 
-html[data-theme=dark] #appMain #appHeader .account-control { background: var(--control-face) padding-box, var(--control-rim) border-box; color: var(--navy); border-color: #a0a3a6; box-shadow: 0 1px 0 #ffffff0e inset, 0 2px 3px #00000025; }
-html[data-theme=dark] #appMain #appHeader .account-control:hover { background: var(--control-face) padding-box, var(--control-active-rim) border-box; }
+html[data-theme=dark] #appMain #appHeader .account-control { background: var(--control-background); color: var(--navy); border-color: var(--control-border); box-shadow: 0 1px 0 #ffffff0e inset, 0 2px 3px #00000025; }
+html[data-theme=dark] #appMain #appHeader .account-control:hover { background: var(--control-active-background); border-color: var(--control-active-border); }
 
 /* Settings cards share one grid row; only their controls lift on interaction. */
 #userSettingsPanel .settings-grid > .sheet { display: flex; flex-direction: column; margin: 0; transform: none; }
@@ -915,7 +907,7 @@ html[data-theme=dark] #appMain #appHeader .account-control:hover { background: v
 /* Theme-aware small labels and list actions retain readable foregrounds. */
 #appMain .role-chip { flex-shrink: 0; white-space: nowrap; line-height: 1.5; font-weight: 600; color: var(--navy); background: #e8eef3; border: 1px solid #c5d0da; }
 html[data-theme=dark] #appMain .role-chip { color: #e4e5e3; background: #292b2e; border-color: #a0a3a6; }
-html[data-theme=dark] #appMain .data-item button:not(.pdf) { color: var(--ink); background: var(--control-face) padding-box, var(--control-rim) border-box; border-color: #a0a3a6; }
+html[data-theme=dark] #appMain .data-item button:not(.pdf) { color: var(--ink); background: var(--control-background); border-color: var(--control-border); }
 html[data-theme=dark] #userSettingsPanel :is(dt, .settings-choice small, .settings-note) { color: var(--ink-2); }
 html[data-theme=dark] #appMain .data-list { scrollbar-color: #74777c var(--bg); }
 
@@ -930,7 +922,7 @@ html[data-theme=dark] #appMain :is(.material-review, .finding-ai-panel, .audit-n
 }
 html[data-theme=dark] #appMain #uploadScope :is(.material-company label, summary) { color: var(--ink); }
 html[data-theme=dark] #appMain #uploadScope summary::before { color: var(--navy-2); }
-html[data-theme=dark] #appMain #uploadScope summary:hover { background: var(--control-face) padding-box, var(--control-active-rim) border-box; }
+html[data-theme=dark] #appMain #uploadScope summary:hover { background: var(--control-active-background); border-color: var(--control-active-border); }
 html[data-theme=dark] #appMain #graphAIStatus,
 html[data-theme=dark] #appMain :is(.calc-box, .enterprise-feedback, .graph-legend, .graph-mode) {
   background: #202224;
@@ -945,13 +937,13 @@ html[data-theme=dark] #appMain .card-head:hover { background: #2a2c2e; }
 html[data-theme=dark] #appMain #trainingPanel button:not(.btn),
 html[data-theme=dark] #appMain #reportVerification input[type=file]::file-selector-button,
 html[data-theme=dark] #appMain :is(.material-review button, .finding-ai-btn, .ai-prompts button) {
-  background: var(--control-face) padding-box, var(--control-rim) border-box;
-  border-color: #74777c;
+  background: var(--control-background);
+  border-color: var(--control-border);
   color: var(--ink);
 }
-html[data-theme=dark] #appMain .material-review button.primary { background: var(--control-face) padding-box, var(--control-active-rim) border-box; color: var(--ink); border-color: #a0a3a6; }
+html[data-theme=dark] #appMain .material-review button.primary { background: var(--control-active-background); color: var(--ink); border-color: var(--control-active-border); }
 html[data-theme=dark] #appMain .material-review :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
-  background: var(--control-field-face);
+  background: var(--select-arrow-layer,) var(--control-field-face);
   color: var(--ink);
   border-color: #696d72;
 }
@@ -1042,7 +1034,7 @@ html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .g
 html[data-theme] #appMain :is(.dropzone:hover, .dropzone.drag) { background: var(--glass-face); }
 /* Use the same path on both sides of the one-pixel highlight. */
 @supports (clip-path: shape(from 0 0, hline to 100%, close)) and (clip-path: --continuous-rim(1px)) and (border-shape: shape(from 0 0, hline to 100%, close)) {
-  html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector, .nav)::before {
+  html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector, .material-review, .nav, .quota-confirm-dialog)::before {
     -webkit-mask: none;
     mask: none;
     clip-path: --continuous-rim(var(--glass-corner-radius));
@@ -1064,27 +1056,27 @@ html[data-theme] #appMain :is(#riskChangesList, #historyList) .sheet {
 /* Small hover/focus lift and press feedback without moving the surrounding layout. */
 body.workspace-ready { --button-bevel: #ffffff80; --button-lift-shadow: 0 5px 12px #243b4e24; --button-press-shadow: inset 0 2px 3px #243b4e26; }
 html[data-theme=dark] body.workspace-ready { --button-bevel: #ffffff20; --button-lift-shadow: 0 6px 14px #00000050; --button-press-shadow: inset 0 2px 3px #00000045; }
-#appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle):not(.dropdown-item):not(.tb-filters > button):not(.nav button) {
+#appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle, .core-range-trigger):not(.dropdown-item):not(.tb-filters > button):not(.nav button) {
   transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s ease, border-color .2s ease, filter .2s ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  #appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle):not(.dropdown-item):not(.tb-filters > button):not(:disabled):not([aria-disabled=true]):hover {
+  #appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle, .core-range-trigger):not(.dropdown-item):not(.tb-filters > button):not(:where(.nav > button[data-panel], #universityNav button)):not(:disabled):not([aria-disabled=true]):hover {
     transform: translateY(-2px);
     box-shadow: inset 0 1px 0 var(--button-bevel), var(--button-lift-shadow);
   }
 }
-#appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle):not(.dropdown-item):not(.tb-filters > button):not(:disabled):not([aria-disabled=true]):focus-visible {
+#appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle, .core-range-trigger):not(.dropdown-item):not(.tb-filters > button):not(:where(.nav > button[data-panel], #universityNav button)):not(:disabled):not([aria-disabled=true]):focus-visible {
   transform: translateY(-2px);
   box-shadow: inset 0 1px 0 var(--button-bevel), var(--button-lift-shadow);
 }
-#appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle):not(.dropdown-item):not(.tb-filters > button):not(:disabled):not([aria-disabled=true]):active {
+#appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle, .core-range-trigger):not(.dropdown-item):not(.tb-filters > button):not(:where(.nav > button[data-panel], #universityNav button)):not(:disabled):not([aria-disabled=true]):active {
   transform: translateY(0) scale(.985);
   box-shadow: var(--button-press-shadow);
   transition-duration: .08s;
 }
 @media (prefers-reduced-motion: reduce) {
-  #appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle):not(.dropdown-item):not(.tb-filters > button),
-  #appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle):not(.dropdown-item):not(.tb-filters > button):not(:disabled):not([aria-disabled=true]):is(:hover, :focus-visible, :active) {
+  #appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle, .core-range-trigger):not(.dropdown-item):not(.tb-filters > button),
+  #appMain :is(button, a.btn, .dropzone .pick):not(#navToggle):not([data-theme-choice]):not(.dropdown-toggle, .core-range-trigger):not(.dropdown-item):not(.tb-filters > button):not(:disabled):not([aria-disabled=true]):is(:hover, :focus-visible, :active) {
     transform: none;
     transition: none;
   }
@@ -1147,49 +1139,62 @@ html[data-theme=light] #appMain .material-review button.primary:disabled { opaci
 /* Graphite controls with a soft silver rim, matching the selected button reference. */
 html[data-theme=dark] body.workspace-ready {
   --control-face: linear-gradient(150deg, #1c1d1e, #121314 70%, #171819);
-  --control-rim: linear-gradient(120deg, #ffffff22, #747779 32%, #c4c6c7 72%, #8f9294);
-  --control-active-rim: linear-gradient(120deg, #797c7e, #d1d3d4 72%, #9a9d9f);
+  --control-background: var(--control-face);
+  --control-active-background: var(--control-face);
+  --control-border: #777b80;
+  --control-active-border: #a0a3a6;
   --control-text: #f0f0ee;
   --control-field-face: linear-gradient(150deg, #202224, #181a1c);
   --control-shadow: inset 0 1px 0 #ffffff08, inset 0 -1px 0 #00000055, 0 3px 8px #00000030;
+}
+/* Overlay the gradient on the border stroke so it follows the same curve as the control. */
+@supports (background-clip: border-area) {
+  @media (forced-colors: none) {
+    html[data-theme=dark] body.workspace-ready {
+      --control-background: linear-gradient(120deg, #ffffff47, #747779 32%, #c4c6c7 72%, #8f9294) border-box border-area, var(--control-face);
+      --control-active-background: linear-gradient(120deg, #797c7e, #d1d3d4 72%, #9a9d9f) border-box border-area, var(--control-face);
+      --control-border: transparent;
+      --control-active-border: transparent;
+    }
+  }
 }
 html[data-theme=dark] #appMain :is(.btn, .dropzone .pick, .data-item button, .material-review button, .finding-ai-btn, .ai-prompts button, .graph-toolbar button, .inspector-tabs button),
 html[data-theme=dark] #appMain #trainingPanel button:not(.btn),
 html[data-theme=dark] #appMain #knowledgeDetail > .btn,
 html[data-theme=dark] #appMain #appHeader :is(.account-control, .account-icon) {
-  background: var(--control-face) padding-box, var(--control-rim) border-box;
+  background: var(--control-background);
   color: var(--control-text);
-  border: 1px solid transparent;
+  border: 1px solid var(--control-border);
   box-shadow: var(--control-shadow);
 }
 html[data-theme=dark] #appMain :is(.btn.pdf, .dropzone .pick, .material-review button.primary, .graph-toolbar button.selected, .inspector-tabs button.active),
 html[data-theme=dark] #appMain #appHeader .account-control.active,
-html[data-theme=dark] #appMain .nav button:is([data-panel], [data-university-view]).active {
-  background: var(--control-face) padding-box, var(--control-active-rim) border-box;
+html[data-theme=dark] #appMain .nav :is(.nav-selection, button:is([data-panel], [data-university-view]).active) {
+  background: var(--control-active-background);
   color: #fafaf8;
-  border: 1px solid transparent;
+  border: 1px solid var(--control-active-border);
   box-shadow: var(--control-shadow);
 }
 html[data-theme=dark] #appMain .nav button:is([data-panel], [data-university-view]).active .nav-icon { color: #f0f0ee; }
 html[data-theme=dark] #appMain .nav button:is([data-panel], [data-university-view]):not(.active):hover { background: #ffffff0a; }
 html[data-theme=dark] #appMain #reportVerification input[type=file]::file-selector-button,
 html[data-theme=dark] #appMain input[type=file]::file-selector-button {
-  background: var(--control-face) padding-box, var(--control-rim) border-box;
+  background: var(--control-face);
   color: var(--control-text);
-  border: 1px solid transparent;
+  border: 1px solid #a0a3a6;
   box-shadow: var(--control-shadow);
 }
 html[data-theme=dark] #appMain :is(#themePicker, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) {
   --metal-face: linear-gradient(145deg, #212223, #18191a);
   --metal-border: #84878966;
-  --metal-selected: var(--control-face) padding-box, var(--control-active-rim) border-box;
+  --metal-selected: var(--control-active-background);
   --metal-shadow: var(--control-shadow);
   --metal-fallback: #18191a;
 }
 html[data-theme=dark] #appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before,
 html[data-theme=dark] #appMain #appHeader #themeCycle,
 html[data-theme=dark] #appMain #appHeader #themeCycle .account-icon {
-  border-color: transparent;
+  border-color: var(--control-active-border);
   color: var(--control-text);
 }
 html[data-theme=dark] #appMain #filterSeverity { --severity-selection-border: #c1c8cf; }
@@ -1205,50 +1210,24 @@ html[data-theme=dark] #appMain #appHeader .account-control:focus-visible {
   html[data-theme=dark] #appMain #trainingPanel button:not(.btn):not(:disabled):hover,
   html[data-theme=dark] #appMain #knowledgeDetail > .btn:hover,
   html[data-theme=dark] #appMain #appHeader .account-control:hover,
-  html[data-theme=dark] #appMain .nav button:is([data-panel], [data-university-view]).active:hover,
+  html[data-theme=dark] #appMain .nav button:is([data-panel], [data-university-view]).active:hover {
+    background: var(--control-active-background);
+    border-color: var(--control-active-border);
+    filter: brightness(1.14);
+  }
   html[data-theme=dark] #appMain input[type=file]::file-selector-button:hover,
   html[data-theme=dark] #appMain #reportVerification input[type=file]::file-selector-button:hover {
-    background: var(--control-face) padding-box, var(--control-active-rim) border-box;
+    border-color: #c4c6c7;
     filter: brightness(1.14);
   }
 }
-
-
-/* Paint the face separately so the gradient rim follows the fitted path. */
-@supports (border-shape: shape(from 0 0, hline to 100%, close)) and (border-shape: --continuous-corners(1px)) {
-  html[data-theme=dark] #appMain :is(button.btn.re, button.btn.pdf, a.btn.re, a.btn.pdf, .dropzone .pick):where(:not(#aiKeysPanel *)) {
-    --continuous-border-box: border-box;
-    position: relative;
-    isolation: isolate;
-    background: var(--control-rim) border-box;
-  }
-  html[data-theme=dark] #appMain :is(button.btn.pdf, a.btn.pdf, .dropzone .pick):where(:not(#aiKeysPanel *)),
-  html[data-theme=dark] #appMain :is(button.btn.re, button.btn.pdf, a.btn.re, a.btn.pdf, .dropzone .pick):where(:not(#aiKeysPanel *)):not(:disabled):not([aria-disabled=true]):is(:hover, :focus-visible) {
-    background: var(--control-active-rim) border-box;
-  }
-  html[data-theme=dark] #appMain :is(button.btn.re, button.btn.pdf, a.btn.re, a.btn.pdf, .dropzone .pick):where(:not(#aiKeysPanel *))::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--control-face);
-    border-shape: inherit;
-  }
-  /* The native file button cannot host a separate face layer. Stroke its path directly. */
-  html[data-theme=dark] #appMain input[type=file]::file-selector-button,
-  html[data-theme=dark] #appMain #reportVerification input[type=file]::file-selector-button {
-    background: var(--control-face);
-    border-color: #a0a3a6;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    html[data-theme=dark] #appMain input[type=file]::file-selector-button:hover,
-    html[data-theme=dark] #appMain #reportVerification input[type=file]::file-selector-button:hover {
-      background: var(--control-face);
-      border-color: #c4c6c7;
-    }
-  }
+html #appMain .nav:has(> .nav-selection:not([hidden])) button:is([data-panel], [data-university-view]).active:where(:not(.account-control)) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
 }
+
 
 /* Form and disclosure states share the same neutral palette, including dynamic review controls. */
 html[data-theme=dark] #appMain :is(.dropdown-menu, .dropdown-list) {
@@ -1256,7 +1235,7 @@ html[data-theme=dark] #appMain :is(.dropdown-menu, .dropdown-list) {
   border-color: #696d72;
   scrollbar-color: #74777c #1b1d1f;
 }
-html[data-theme=dark] #appMain :is(.field input:not([type=checkbox]):not([type=radio]), .field select, .field textarea, .dropdown-toggle, .material-company input, .material-review input:not([type=checkbox]):not([type=radio]), .material-review select, .material-review textarea, #graphQuestion):focus-visible,
+html[data-theme=dark] #appMain :is(.field input:not([type=checkbox]):not([type=radio]), .field select, .field textarea, .field .core-range-trigger, .dropdown-toggle, .material-company input, .material-review input:not([type=checkbox]):not([type=radio]), .material-review select, .material-review textarea, #graphQuestion):focus-visible,
 html[data-theme=dark] #appMain :is(.fold-btn, .risk-level):focus-visible,
 html[data-theme=dark] #appMain #uploadScope summary:focus-visible {
   outline: 2px solid #c4c6c7;
@@ -1420,9 +1399,9 @@ html[data-theme=dark] #appMain .nav #navToggle {
     border-radius:0; border-shape: none; background:none; box-shadow:none; font-size:13px; text-align:left;
   }
   html[data-theme] #appMain #dashboardFilters .dropdown-toggle {
-    padding-right:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    --select-arrow-inset:12px;
+    padding-inline-end:calc(var(--select-arrow-inset) + 20px);
   }
-  #appMain #dashboardFilters .dropdown-toggle::after { right:4px; }
   #appMain #dashboardFilters .core-range-trigger { gap:4px; }
   #appMain #dashboardFilters .core-range-trigger > span { min-width:0; overflow-wrap:anywhere; }
   html[data-theme] #appMain #dashboardFilters :is(.dropdown-toggle,.core-range-trigger):focus-visible {
@@ -1477,9 +1456,9 @@ html[data-theme=dark] #appMain .nav #navToggle {
   #appMain #dashboardFilters #dashboardUpdated { grid-column:auto; padding:0 0 10px; white-space:normal; }
 }
 /* Platform administrator single-key diagnostics. */
-#aiKeysPanel { --probe-control-face:linear-gradient(#ffffff,#edf3f7); --probe-control-rim:linear-gradient(#c1cdd7,#b8c8d4); --probe-control-text:#405d74; --probe-control-shadow:inset 0 1px 0 #ffffffb3,0 2px 3px #32485b14; }
-html[data-theme=dark] #aiKeysPanel { --probe-control-face:var(--control-face); --probe-control-rim:var(--control-rim); --probe-control-text:var(--control-text); --probe-control-shadow:inset 0 1px 0 #ffffff0e,0 2px 3px #00000025; }
-#appMain #aiKeysPanel :is(.btn,input:not([type=checkbox]),select) { border:1px solid transparent; background:var(--probe-control-face) padding-box,var(--probe-control-rim) border-box; color:var(--probe-control-text); box-shadow:var(--probe-control-shadow); }
+#aiKeysPanel { --probe-control-face:linear-gradient(#ffffff,#edf3f7); --probe-control-border:#bdcad5; --probe-control-text:#405d74; --probe-control-shadow:inset 0 1px 0 #ffffffb3,0 2px 3px #32485b14; }
+html[data-theme=dark] #aiKeysPanel { --probe-control-face:var(--control-background); --probe-control-border:var(--control-border); --probe-control-text:var(--control-text); --probe-control-shadow:inset 0 1px 0 #ffffff0e,0 2px 3px #00000025; }
+#appMain #aiKeysPanel :is(.btn,input:not([type=checkbox]),select) { border:1px solid var(--probe-control-border); background:var(--select-arrow-layer,) var(--probe-control-face); color:var(--probe-control-text); box-shadow:var(--probe-control-shadow); }
 #appMain #aiKeysPanel .btn:not(:disabled):hover { filter:brightness(.97); }
 html[data-theme=dark] #appMain #aiKeysPanel .btn:not(:disabled):hover { filter:brightness(1.12); }
 #appMain #aiKeysPanel :is(.btn,input:not([type=checkbox]),select):focus-visible { outline:2px solid #7292ac; outline-offset:3px; }
@@ -1519,7 +1498,7 @@ html[data-theme=dark] #appMain #aiKeysPanel .btn:not(:disabled):hover { filter:b
 .probe-only-detection { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
 #appMain #aiKeysPanel :is(.probe-usage-choices,.probe-only-detection) input { width:16px; height:16px; min-height:0; margin:0; padding:0; flex:none; accent-color:var(--ink-2); }
 .probe-usage-popover .probe-usage-choices { grid-template-columns:1fr; }
-.probe-purpose select { width:100%; min-width:0; box-sizing:border-box; padding:10px 12px; border:1px solid var(--line); border-radius:calc(10px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(10px); background:var(--card); color:var(--ink); font:inherit; font-size:13px; }
+.probe-purpose select { width:100%; min-width:0; box-sizing:border-box; padding:10px 12px; border:1px solid var(--line); border-radius:calc(10px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(10px); background:var(--select-arrow-layer,) var(--card); color:var(--ink); font:inherit; font-size:13px; }
 .probe-card .probe-actions { display:grid; grid-template-columns:repeat(2,auto); gap:8px; margin:0; }
 .probe-card .probe-actions .btn { padding:8px 12px; font-size:13px; white-space:nowrap; }
 .probe-details,.probe-config-problem { grid-column:1 / -1; }
@@ -1527,7 +1506,7 @@ html[data-theme=dark] #appMain #aiKeysPanel .btn:not(:disabled):hover { filter:b
 .probe-detail-body { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
 html[data-theme=dark] #aiKeysPanel .probe-endpoint { color:#73b7f3; }
 .probe-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:16px 0; }
-.probe-actions select { width:auto; max-width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:calc(10px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(10px); background:var(--card); color:var(--ink); font:inherit; }
+.probe-actions select { width:auto; max-width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:calc(10px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(10px); background:var(--select-arrow-layer,) var(--card); color:var(--ink); font:inherit; }
 .probe-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .probe-form input,.probe-form select { width:100%; min-width:0; box-sizing:border-box; }
 .probe-endpoint,.probe-result { overflow-wrap:anywhere; }
@@ -1542,7 +1521,7 @@ html[data-theme=dark] .probe-failed { color:#ff9b9b; }
 html[data-theme=dark] .probe-delete { color:#ff9b9b!important; }
 .probe-add-dialog { width:min(800px,calc(100vw - 40px)); max-height:calc(100dvh - 40px); box-sizing:border-box; margin:auto; padding:0; border:1px solid var(--line); border-radius:calc(20px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(20px); background:var(--card,#fff); color:var(--ink,#253340); overflow:hidden; }
 .probe-add-dialog::backdrop { background:#0008; }
-.core-delete-dialog { width:min(520px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); box-sizing:border-box; margin:auto; padding:0; border:1px solid var(--line); border-radius:calc(18px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(18px); background:var(--card,#fff); color:var(--ink,#253340); box-shadow:0 18px 64px #0004; overflow:auto; }
+.core-delete-dialog { --glass-corner-radius:18px; width:min(520px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); box-sizing:border-box; margin:auto; padding:0; border:1px solid var(--line); border-radius:calc(var(--glass-corner-radius) * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(var(--glass-corner-radius)); background:var(--card,#fff); color:var(--ink,#253340); box-shadow:0 18px 64px #0004; overflow:auto; }
 .core-delete-dialog::backdrop { background:#14243180; backdrop-filter:blur(3px); }
 .core-delete-body { padding:26px 26px 12px; }
 #coreInputs .core-delete-body h2 { margin:0 0 18px; font-size:22px; }
@@ -1716,8 +1695,8 @@ html[data-theme=dark] #appMain #userAdmin .quota-editor input:disabled { color:#
 #coreInputs .core-record-table .core-number { text-align:center; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; min-width:90px; }
 #coreInputs .core-record-table td .field { margin:0; }
 #coreInputs .core-record-table select { min-width:92px; }
-#appMain #coreInputs .core-record-table select.core-direction-select { width:116px; min-width:0; max-width:100%; min-height:32px; height:32px; padding:4px 20px 4px 8px; border:1px solid transparent; border-radius:calc(7px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(7px); background:transparent; box-shadow:none; color:var(--ink); font-size:12px; cursor:pointer; }
-#appMain #coreInputs .core-record-table select.core-direction-select:is(:hover,:focus-visible) { border-color:var(--line); background:var(--card); }
+#appMain #coreInputs .core-record-table select.core-direction-select { --select-arrow-inset:10px; width:116px; min-width:0; max-width:100%; min-height:32px; height:32px; padding:4px 8px; border:1px solid transparent; border-radius:calc(7px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(7px); background:var(--select-arrow-layer,) transparent; box-shadow:none; color:var(--ink); font-size:12px; cursor:pointer; }
+#appMain #coreInputs .core-record-table select.core-direction-select:is(:hover,:focus-visible) { border-color:var(--line); background:var(--select-arrow-layer,) var(--card); }
 #coreInputs .core-record-source { margin:6px 0 0; font-size:11px; }
 #coreInputs .core-record-source p { line-height:1.6; }
 #appMain #coreInputs .core-record-table input.core-cell-input { width:100%; min-width:0; height:32px; min-height:32px; padding:4px 6px; box-sizing:border-box; border:1px solid transparent; border-radius:calc(5px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(5px); background:transparent; box-shadow:none; color:var(--ink); font:inherit; }
@@ -1760,10 +1739,9 @@ html[data-theme=dark] #appMain #userAdmin .quota-editor input:disabled { color:#
 #coreInputs .core-task-group .field:last-child { margin-bottom:0; }
 #coreInputs .core-task-group input { width:100%; min-width:0; box-sizing:border-box; padding:10px 12px; font:inherit; font-size:14px; }
 :is(#coreInputs, #dashboardFilters) .core-range-field { position:relative; }
-:is(#coreInputs, #dashboardFilters) .core-range-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; padding:10px 12px; border:1px solid var(--line); border-radius:calc(10px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(10px); background:var(--control-field-face,var(--card,#fff)); color:var(--ink); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+:is(#coreInputs, #dashboardFilters) .core-range-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; padding:10px 12px; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
 :is(#coreInputs, #dashboardFilters) .core-range-trigger svg { flex-shrink:0; }
 :is(#coreInputs, #dashboardFilters) .core-range-trigger[aria-readonly=true] { cursor:default; }
-:is(#coreInputs, #dashboardFilters) .core-range-trigger[aria-invalid=true] { border-color:var(--red,#c53b39); }
 :is(#coreInputs, #dashboardFilters) .core-range-calendar { position:absolute; top:100%; right:0; z-index:60; width:100%; max-width:360px; box-sizing:border-box; padding:12px; border:1px solid var(--line); border-radius:calc(12px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(12px); background:var(--card,#fff); color:var(--ink); box-shadow:0 8px 28px #18304426; }
 :is(#coreInputs, #dashboardFilters) .core-range-calendar[hidden] { display:none; }
 :is(#coreInputs, #dashboardFilters) .core-range-calendar p { margin:0 0 10px; font-size:12px; }
@@ -1939,7 +1917,7 @@ html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) .dashboard-calenda
 #kgVATReview{display:grid;gap:12px;min-width:0;max-width:100%;margin:18px 0;padding:16px;border:1px solid var(--line,#dce4ee);border-radius:calc(12px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(12px)}
 #kgVATReview[hidden]{display:none}
 #kgVATReview>label{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
-#kgVATReview input,#kgVATReview select,#kgVATReview textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:9px;border:1px solid var(--line,#dce4ee);border-radius:calc(7px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(7px);background:var(--surface,#fff);color:inherit;font:inherit}
+#kgVATReview input,#kgVATReview select,#kgVATReview textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:9px;border:1px solid var(--line,#dce4ee);border-radius:calc(7px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(7px);background:var(--select-arrow-layer,) var(--surface,#fff);color:inherit;font:inherit}
 #kgVATReview textarea{min-height:78px;resize:vertical}
 #kgVATReview label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
 #kgVATReview input[type=checkbox]{width:18px;flex:0 0 18px}
