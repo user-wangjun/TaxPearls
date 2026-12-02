@@ -608,11 +608,11 @@ for (const match of fs.readFileSync("webapp/static/index.html", "utf8").matchAll
       $:id=>views.find(view=>view.id===id),
       document:{querySelectorAll:selector=>selector===".panel"?views:buttons},
       noticeRequest:0, settingsRequest:0, ruleEditorRequest:0, adminRequest:0, ruleCatalogRequest:0,
-      panelLoadRequest:0,pendingPanelMessage:null,workspacePanelReady:()=>true,
+      panelLoadRequest:0,pendingPanelMessage:null,workspacePanelReady:()=>true,lastResult:null,
       aiKeyProbes:{load(){calls.push("loadAIKeys");},reset(){}},
       retrievalChecks:{load(){calls.push("loadRetrievalChecks");},reset(){}},
       refreshAIStatus(){calls.push("ai");},refreshAuditClients(){calls.push("clients");},enterpriseMaterials:{refresh(){calls.push("materials");}},coreInputs:{refresh(){return Promise.resolve();}}};
-    for(const name of ["loadHistory","loadNotifications","loadUserSettings","loadAssignments","loadAdmin","loadDashboard","loadOrgOverview","loadKnowledge","loadGraphRules"])ctx[name]=()=>calls.push(name);
+    for(const name of ["loadHistory","loadNotifications","loadUserSettings","loadAssignments","loadAdmin","loadDashboard","loadOrgOverview","loadKnowledge","loadGraphRules","loadAuditCompanies","loadLatestAudit"])ctx[name]=()=>calls.push(name);
     vm.createContext(ctx);vm.runInContext(code+source.slice(source.indexOf("function switchPanel("),source.indexOf("/* ---------- 多材料上传")),ctx);
     return {ctx,calls,location,views,buttons};
   }
@@ -646,6 +646,12 @@ for (const match of fs.readFileSync("webapp/static/index.html", "utf8").matchAll
   }
   const graph=navigation("org_admin","http://localhost/#panel=knowledgePanel");
   graph.ctx.switchPanel(graph.ctx.initialWorkspacePanel());assert.deepEqual(graph.calls,["loadKnowledge","loadGraphRules"]);
+  const audit=navigation("org_admin","http://localhost/#panel=auditPanel");
+  audit.ctx.switchPanel(audit.ctx.initialWorkspacePanel());
+  assert.deepEqual(audit.calls,["loadAuditCompanies","loadLatestAudit"]);
+  audit.ctx.lastResult={audit_id:"selected-history"};
+  audit.ctx.switchPanel("auditPanel");
+  assert.deepEqual(audit.calls,["loadAuditCompanies","loadLatestAudit","loadAuditCompanies"],"An open audit must stay selected");
   const retrieval=navigation("platform_admin","http://localhost/#panel=retrievalChecksPanel");
   retrieval.ctx.switchPanel(retrieval.ctx.initialWorkspacePanel());assert.deepEqual(retrieval.calls,["loadRetrievalChecks"]);
   const admin=navigation("platform_admin");admin.ctx.switchPanel("adminPanel");assert.deepEqual(admin.calls,["loadAdmin"]);
@@ -1590,11 +1596,13 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
 // Baseline navigation uses frozen audits; late or denied reads cannot replace another view.
 (async()=>{
   const source=readConsole();
-  const code=source.slice(source.indexOf('async function openRiskBaseline('),source.indexOf('$("riskBaseline").onchange'));
+  const code=source.slice(source.indexOf('function resetAuditFilters('),source.indexOf('function applyFilters('))
+    +source.slice(source.indexOf('async function openRiskBaseline('),source.indexOf('$("riskBaseline").onchange'));
   function setup(){
     let resolve,reject;const nodes=new Map(),calls=[],errors=[];
     const classes=()=>{const values=new Set(['active']);return{add(value){values.add(value);},contains(value){return values.has(value);}};};
-    const get=id=>{if(!nodes.has(id))nodes.set(id,{value:'old-filter',hidden:true,classList:classes()});return nodes.get(id);};
+    const defaultSeverity={checked:false};
+    const get=id=>{if(!nodes.has(id))nodes.set(id,{value:'old-filter',hidden:true,classList:classes(),querySelector:()=>defaultSeverity});return nodes.get(id);};
     const target={dataset:{ruleId:'R-002'},classList:classes(),isConnected:true,
       setAttribute(){},focus(){calls.push('focus');},scrollIntoView(){calls.push('scroll');}};
     const original={audit_id:'current-case'},pending=new Promise((yes,no)=>{resolve=yes;reject=no;});
@@ -1610,7 +1618,8 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   const test=setup(),pending=test.ctx.openRiskBaseline('R-002');test.resolve(baseline);await pending;
   assert.equal(test.calls[0],'/api/audits/baseline-case');
   assert.equal(test.ctx.snapshotReturn,test.original);assert.equal(test.get('snapshotBack').hidden,false);
-  for(const id of ['filterStatus','filterSeverity','filterCategory','filterTax'])assert.equal(test.get(id).value,'');
+  for(const id of ['filterStatus','filterCategory','filterTax','filterAuditReview'])assert.equal(test.get(id).value,'');
+  assert.equal(test.get('filterSeverity').querySelector('input[value=""]').checked,true);
   assert.equal(test.get('passList').classList.contains('open'),true);assert.ok(test.calls.includes('focus'));assert.ok(test.calls.includes('scroll'));
   for(const change of ['account','audit','comparison','panel']){
     const stale=setup(),read=stale.ctx.openRiskBaseline('R-002');

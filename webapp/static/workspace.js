@@ -156,7 +156,22 @@ function enhanceSelect(select){
 enhanceSelect($("dashboardCompany"));
 
 function action(label,fn) { const b=el("button","btn re",label);b.addEventListener("click",fn);return b; }
-async function openAudit(id) { try {renderResult(await api("/api/audits/"+id));} catch(e){showError(e.message);} }
+let dashboardAuditRequest = 0;
+async function openAudit(id, entry = {}) {
+  const request = ++dashboardAuditRequest, navigation = panelLoadRequest, dashboard = dashboardRequest;
+  const owner = currentUser?.id;
+  const current = () => request === dashboardAuditRequest && navigation === panelLoadRequest
+    && dashboard === dashboardRequest && currentUser?.id === owner;
+  try {
+    const [result] = await Promise.all([
+      api("/api/audits/" + encodeURIComponent(id)),
+      prepareWorkspacePanel("auditPanel")
+    ]);
+    if (current()) renderResult(result, entry);
+  } catch (error) {
+    if (current()) showError(error.message);
+  }
+}
 function startClientUpload(){
   const client=dashboardData.clients.find(c=>c.taxpayer_id===$("dashboardCompany").value);
   selectedClientId=client?.id||"";switchPanel("uploadPanel");
@@ -246,200 +261,90 @@ function renderDashboard(){
   trend.append(el("p","muted","按业务所属期间展示 · 每期采用最新审计数据"));
   if(r)renderTrend(trend,rows);
   else trend.append(emptyChart("暂无经营统计数据","完成检测后展示经营数据趋势"));
-  renderRiskDistribution(risk,r);grid.append(trend,risk);box.append(grid);
-  const overview=section("审计概况"),stats=el("div","summary-grid");
-  [["hit","风险命中"],["high","其中高风险"],["pass","检查通过"],["skipped","未执行"]].forEach(([key,label],i)=>{
-    const c=el("div"),strong=el("strong",null,r?"0":"—");
-    strong.style.fontVariantNumeric="tabular-nums";
-    c.append(strong,el("span","muted",label));stats.append(c);
-    if(r)countUpWhenVisible(strong,strong,r.summary[key]??0,{delay:i*70});
-  });overview.append(stats);
-  const executed=r?r.summary.hit+r.summary.pass:0;overview.append(el("p","muted",r?"检查通过率："+(executed?(r.summary.pass/executed*100).toFixed(1)+"%":"暂无已执行检查")+" · 分母为已执行规则数，未执行项单独列示。":"暂无检测记录，暂不计算检查通过率。"));box.append(overview);
-  const attention=section("需关注事项");
-  for(const f of (r?.risks||[]).slice().sort((a,b)=>(a.status==="skipped")-(b.status==="skipped")).slice(0,5)){
-    const item=el("div","data-item"),txt=el("div");txt.append(el("div",null,f.name),el("p","muted",f.status==="skipped"?f.reason:"风险等级："+({high:"高",medium:"中",low:"低"}[f.severity])));item.append(txt,action("查看证据",()=>openAudit(r.id)));attention.append(item);
-  }
-  if(!r||!r.risks.length)attention.append(el("p","empty",r?"本次检查没有命中或未执行事项。":"暂无检测记录，待完成检测后展示需关注事项。"));box.append(attention);
+  renderRiskDistribution(risk,r);
+  grid.append(trend,risk);box.append(grid);
   const recent=section("最近审计"),history=dashboardData.history.filter(a=>companyKey(a)===$("dashboardCompany").value);
   for(const row of history.slice(0,6)){const item=el("div","data-item"),txt=el("div");txt.append(el("div",null,row.company_name+" · "+row.period),el("p","muted",row.audited_at+" · 命中 "+row.summary.hit+" 项"));item.append(txt,action("查看报告",()=>openAudit(row.id)));recent.append(item);}
   if(!history.length){recent.append(el("p","empty","当前企业及区间暂无检测记录。"));recent.append($("dashboardStart").value?action("清空日期查看全部",()=>$("dashboardCalendarClear").click()):action("上传材料并检测",startClientUpload));}
   box.append(recent);
   box.append(el("p","source-note","仅展示完整落在所选区间内的审计期间；指标与风险采用区间内最近一次审计，同一期间仅取最新版本。历史版本仍保留在历史档案中。"));
 }
-function renderRiskDistribution(box,record){
-  const levels=[
-    ["high","高风险","#df6267","建议优先核对原始凭证与申报数据，确认差异原因。"],
-    ["medium","中风险","#e6a447","建议逐项检查账表勾稽关系，补充差异说明。"],
-    ["low","低风险","#5789e8","建议纳入日常复核，留存相关核对记录。"]
-  ];
-  if(!record){
-    box.classList.add("risk-chart-panel");
-    const heading=el("div","risk-card-heading"),legend=el("div","risk-breakdown");
-    heading.append(box.querySelector("h2"));
-    for(const [,label,color] of levels){const row=el("div","risk-legend-row"),name=el("span","risk-label",label);name.style.setProperty("--risk-color",color);row.append(name);legend.append(row);}
-    heading.append(legend);box.prepend(heading);
-    const chart=el("div","risk-donut"),layout=el("div","risk-distribution");
-    const svg=svgNode("svg",{viewBox:"0 0 180 180",role:"img","aria-label":"暂无风险统计，当前没有检测记录"});
-    svg.append(svgNode("circle",{cx:90,cy:90,r:66,fill:"none","stroke-width":40,class:"risk-ring-track"}),
-      svgNode("text",{x:90,y:88,"text-anchor":"middle",class:"risk-total"},"—"),
-      svgNode("text",{x:90,y:112,"text-anchor":"middle",class:"risk-center-label"},"暂无统计"));
-    chart.append(svg);layout.append(chart);box.append(layout);
-    const details=el("div","risk-explanation-list");details.setAttribute("role","region");details.setAttribute("aria-label","暂无风险统计");
-    for(const [,label,color] of levels){const row=el("div","risk-explanations risk-empty-level"),name=el("p","risk-label",label+" · 暂无统计");name.style.setProperty("--risk-color",color);row.append(name);details.append(row);}
-    details.append(el("p","source-note","当前没有检测记录，暂不判断风险等级。"));box.append(details);
-    const evidence=action("暂无可查看的风险证据",()=>{});evidence.disabled=true;box.append(evidence);return;
-  }
-  const hits=record.risks.filter(f=>f.status==="hit"),total=hits.length;
-  const layout=el("div","risk-distribution"),chart=el("div","risk-donut");
+const riskLevels = [
+  ["high", "高风险", "#df6267"],
+  ["medium", "中风险", "#e6a447"],
+  ["low", "低风险", "#5789e8"]
+];
+function renderRiskDistribution(box, record) {
   box.classList.add("risk-chart-panel");
-  const tooltip=el("div","risk-hover-card");tooltip.id="riskHoverInfo";tooltip.setAttribute("role","tooltip");tooltip.hidden=true;box.append(tooltip);
-  function hideTooltip(){tooltip.hidden=true;box.querySelectorAll(".risk-segment.is-highlighted").forEach(n=>n.classList.remove("is-highlighted"));}
-  function placeTooltip(event,target){
-    const bounds=box.getBoundingClientRect(),anchor=target.getBoundingClientRect();
-    const x=event&&Number.isFinite(event.clientX)?event.clientX:anchor.left+anchor.width/2;
-    const y=event&&Number.isFinite(event.clientY)?event.clientY:anchor.top+anchor.height/2;
-    const width=tooltip.offsetWidth,height=tooltip.offsetHeight;
-    tooltip.style.left=Math.max(8,Math.min(x-bounds.left+16,bounds.width-width-8))+"px";
-    tooltip.style.top=Math.max(8,(y+height+16>innerHeight?y-bounds.top-height-12:y-bounds.top+16))+"px";
-  }
-  function bindTooltip(target,label,color,findings,percent,segment){
-    target.setAttribute("tabindex","0");target.setAttribute("aria-describedby",tooltip.id);
-    const show=event=>{
-      hideTooltip();tooltip.replaceChildren();const heading=el("div","risk-hover-heading"),name=el("strong","risk-label",label);name.style.setProperty("--risk-color",color);
-      heading.append(name,el("span",null,findings.length+" 项 · "+percent));tooltip.append(heading);
-      if(findings.length){const list=el("ul","risk-hover-findings");for(const f of findings.slice(0,5))list.append(el("li",null,f.id+" · "+f.name));tooltip.append(list);if(findings.length>5)tooltip.append(el("p","muted","另有 "+(findings.length-5)+" 项，可在风险证据中查看。"));}
-      else tooltip.append(el("p","muted","当前没有该等级的命中事项。"));
-      tooltip.hidden=false;segment?.classList.add("is-highlighted");placeTooltip(event,target);
-    };
-    target.addEventListener("pointerenter",show);target.addEventListener("pointermove",e=>{if(!tooltip.hidden)placeTooltip(e,target);});target.addEventListener("pointerleave",hideTooltip);
-    target.addEventListener("focus",()=>show(null));target.addEventListener("blur",hideTooltip);target.addEventListener("click",show);target.addEventListener("keydown",e=>{if(e.key==="Escape")hideTooltip();});
-  }
-  const svg=svgNode("svg",{viewBox:"0 0 180 180",role:"img","aria-label":total?"风险分布，共 "+total+" 项命中":"暂无命中风险"});
-  const radius=66,ringWidth=40;
-  const shares=levels.map(([key])=>total?hits.filter(f=>f.severity===key).length/total*100:0).filter(share=>share>0);
-  /* Small separators preserve the continuous ring and keep tiny slices visible. */
-  const gap=shares.length>1?Math.min(.55,Math.min(...shares)*.12):0;
-  svg.append(svgNode("circle",{cx:90,cy:90,r:radius,fill:"none","stroke-width":ringWidth,class:"risk-ring-track"}));
-  const legend=el("div","risk-breakdown"),details=el("div","risk-explanation-list");
-  const heading=el("div","risk-card-heading"),title=box.querySelector("h2");
-  if(title)heading.append(title);
-  heading.append(legend);box.prepend(heading);
-  let offset=0,segCount=0;
-  for(const [key,label,color,advice] of levels){
-    const findings=hits.filter(f=>f.severity===key),count=findings.length,share=total?count/total*100:0;
-    const percent=Number(share.toFixed(1))+"%";
-    let segment=null;
-    if(count){
-      const visibleShare=share-gap,targetDash=visibleShare+" "+(100-visibleShare);
-      segment=svgNode("circle",{cx:90,cy:90,r:radius,fill:"none",stroke:color,"stroke-width":ringWidth,"stroke-linecap":"butt",pathLength:100,"stroke-dasharray":targetDash,"stroke-dashoffset":-(offset+gap/2),transform:"rotate(-90 90 90)",class:"risk-segment","aria-label":label+"："+count+" 项，占 "+percent});
-      if(!REDUCED_MOTION){
-        /* 描边生长：先归零，进帧后过渡到目标弧长，多段依次错峰展开。 */
-        segment.style.strokeDasharray="0 100";
-        segment.style.opacity="0";
-        segment.style.transition="stroke-dasharray .8s cubic-bezier(0.22,1,0.36,1) "+(segCount*140)+"ms, opacity .15s, stroke-width .18s ease";
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{segment.style.opacity="1";segment.style.strokeDasharray=targetDash;}));
-      }
-      bindTooltip(segment,label,color,findings,percent,segment);svg.append(segment);offset+=share;segCount++;
+  const hits = (record?.risks || []).filter(finding => finding.status === "hit");
+  const groups = riskLevels.map(([key, label, color]) => ({
+    key, label, color, count: hits.filter(finding => finding.severity === key).length
+  }));
+  const layout = el("div", "risk-distribution"), chart = el("div", "risk-donut");
+  const legend = el("div", "risk-levels");
+  const total = hits.length;
+  const svg = svgNode("svg", {viewBox:"0 0 180 180", role:"img",
+    "aria-label": record ? "风险分布，共 " + total + " 项命中" : "暂无风险统计"});
+  const ring = {cx:90, cy:90, r:66, fill:"none", "stroke-width":36};
+  svg.append(svgNode("circle", {...ring, class:"risk-ring-track"}));
+
+  const shares = groups.filter(group => group.count).map(group => group.count / total * 100);
+  const gap = shares.length > 1 ? Math.min(.55, Math.min(...shares) * .12) : 0;
+  let offset = 0;
+  for (const group of groups) {
+    if (!group.count) continue;
+    const share = group.count / total * 100, visibleShare = share - gap;
+    const dash = visibleShare + " " + (100 - visibleShare);
+    const segment = svgNode("circle", {...ring, stroke:group.color, pathLength:100,
+      "stroke-dasharray":dash, "stroke-dashoffset":-(offset + gap / 2), transform:"rotate(-90 90 90)"});
+    if (!REDUCED_MOTION) {
+      segment.style.strokeDasharray = "0 100";
+      segment.style.transition = "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)";
+      requestAnimationFrame(() => requestAnimationFrame(() => { segment.style.strokeDasharray = dash; }));
     }
-    const row=el("div","risk-legend-row"),labelNode=el("span","risk-label",label);labelNode.style.setProperty("--risk-color",color);
-    row.append(labelNode);row.setAttribute("aria-label",label+"："+count+" 项，占 "+percent);legend.append(row);
-    bindTooltip(row,label,color,findings,percent,segment);
-    const explanation=el("details","risk-explanations"),summary=el("summary"),caption=el("span","risk-label",label+" · "+count+" 项");
-    explanation.setAttribute("name","dashboard-risk-explanations");
-    caption.style.setProperty("--risk-color",color);summary.append(caption);
-    const detail=el("div","risk-detail");
-    if(count)detail.append(el("p","risk-findings",findings.slice(0,2).map(f=>f.name).join("；")+(count>2?"等 "+count+" 项":"")),el("p","muted",advice));
-    else detail.append(el("p","risk-empty","当前没有"+label+"的命中事项。"));
-    explanation.append(summary,detail);details.append(explanation);
+    svg.append(segment);
+    offset += share;
   }
-  const totalText=svgNode("text",{x:90,y:88,"text-anchor":"middle",class:"risk-total"},"0");
-  totalText.style.fontVariantNumeric="tabular-nums";
-  svg.append(totalText,svgNode("text",{x:90,y:112,"text-anchor":"middle",class:"risk-center-label"},"命中事项"));
-  if(total)countUpWhenVisible(svg,totalText,total,{duration:800});
-  chart.append(svg);layout.append(chart);box.append(layout);
-  details.setAttribute("tabindex","0");details.setAttribute("role","region");details.setAttribute("aria-label","风险分级解释");
-  box.append(details);
-  renderRiskAlerts(details,record);
-  if(total)box.append(action("查看风险证据",()=>openAudit(record.id)));
-  const skipped=record.summary.skipped||0;
-  details.append(el("p","source-note","占比按已命中事项数量计算。"+(skipped?"另有 "+skipped+" 项检查未执行，需补齐材料后复核。":"")));
-}
-function renderRiskAlerts(box,record){
-  const alerts=record.alerts;
-  if(!alerts)return;
-  const hits=record.risks.filter(f=>f.status==="hit"),updates=alerts.rule_updates||[];
-  function appendReviewHistory(){
-    if(hits.length){
-      const reopen=action("查看核查记录",()=>{
-        const region=el("div","risk-alerts"),history=el("details","risk-alert risk-alert-pending"),heading=el("summary");
-        heading.append(el("strong",null,"本期风险疑点已完成核查"));history.append(heading);history.open=true;
-        renderRiskReviewList(history,record,hits);region.append(history);reopen.replaceWith(region);
-      });
-      reopen.classList.add("risk-review-history");box.append(reopen);
+  svg.append(svgNode("text", {x:90,y:88,"text-anchor":"middle",class:"risk-total"}, record ? String(total) : "—"),
+    svgNode("text", {x:90,y:112,"text-anchor":"middle",class:"risk-center-label"}, record ? "命中事项" : "暂无统计"));
+  chart.append(svg);
+  layout.append(chart, legend);
+  box.append(layout);
+
+  const actions = el("div", "risk-overview-actions");
+  const detailButton = (label, filters = {}) =>
+    action(label, () => openAudit(record.id, {...filters, record}));
+  for (const {key, label, color, count} of groups) {
+    const row = count ? detailButton("", {status:"hit", severity:key}) : el("div");
+    row.classList.add("risk-level");
+    const name = el("span", "risk-label", label);
+    name.style.setProperty("--risk-color", color);
+    row.append(name, el("strong", null, record ? count + " 项" : "—"));
+    if (count) {
+      const arrow = el("span", "risk-level-arrow", "›");
+      arrow.setAttribute("aria-hidden", "true");
+      row.append(arrow);
     }
+    legend.append(row);
   }
-  if(!alerts.pending_count&&!updates.length){appendReviewHistory();return;}
-  const region=el("div","risk-alerts");region.setAttribute("aria-label","风险提醒");
-  const scope=record.company_name+" · "+record.period;
-  if(alerts.pending_count){
-    const item=el("details","risk-alert risk-alert-pending"),heading=el("summary");
-    item.setAttribute("name","dashboard-risk-alerts");
-    heading.append(el("strong",null,alerts.pending_count+" 项风险疑点待核查"),el("span",null,"去核查"));
-    item.append(heading,el("p","muted",scope));
-    renderRiskReviewList(item,record,hits);region.append(item);
+
+  if (record?.risks.length) actions.append(detailButton("查看审计详情"));
+  if (record?.alerts && hits.length) {
+    const pending = record.alerts.pending_count;
+    actions.append(detailButton(pending ? pending + " 项待核查" : "查看核查记录",
+      {status:"hit", review:pending ? "pending" : "done"}));
   }
-  if(updates.length){
-    const item=el("details","risk-alert risk-alert-update"),heading=el("summary");
-    item.setAttribute("name","dashboard-risk-alerts");
-    heading.append(el("strong",null,"相关规则已更新，建议重新检测"),el("span",null,"查看详情"));
-    item.append(heading,el("p","muted",scope));
-    const list=el("ul");
-    for(const update of updates)list.append(el("li",null,update.name+"："+update.reason+
-      (update.after?(update.before?"（v"+update.before+" → v"+update.after+"）":"（v"+update.after+"）"):"")));
-    item.append(list,el("p","muted","确认材料和检测范围后再重新检测；当前提醒不代表发现了新风险。"),
-      action("查看原检测",()=>openAudit(record.id)),action("准备重新检测",startClientUpload));region.append(item);
+  const skipped = (record?.risks || []).filter(finding => finding.status === "skipped").length;
+  if (skipped) actions.append(detailButton(skipped + " 项未执行", {status:"skipped"}));
+  if (record?.alerts?.rule_updates?.length) {
+    actions.append(detailButton("查看规则更新", {showRuleUpdates:true}));
   }
-  box.append(region);
-  if(!alerts.pending_count)appendReviewHistory();
+  if (actions.childElementCount) box.append(actions);
+  const note = !record ? "完成检测后展示风险分布。" : !record.risks.length
+    ? "本次检查没有命中或未执行事项。" : "";
+  if (note) box.append(el("p", "source-note", note));
 }
-function renderRiskReviewList(container,record,hits){
-  const list=el("div","risk-review-list");
-  for(const finding of hits){
-    const review=finding.review||{status:"pending",note:"",revision:0},form=el("form","risk-review-item");
-    form.append(el("strong",null,finding.name));
-    const statusLabel=el("label",null,"核查状态"),select=el("select");
-    for(const [value,label] of [["pending","待核查"],["reviewing","核查中"],["done","已处理"]])option(select,value,label);
-    select.value=review.status;statusLabel.append(select);
-    const noteLabel=el("label",null,"核查结论或处理说明"),note=el("textarea");
-    note.value=review.note;note.maxLength=2000;note.rows=2;note.placeholder="填写核查结果、差异说明或处理情况";noteLabel.append(note);
-    const message=el("p","muted");message.setAttribute("role","status");
-    const save=el("button","btn re","保存核查");save.type="submit";
-    const evidence=action("查看证据",()=>openAudit(record.id));evidence.type="button";
-    form.append(statusLabel,noteLabel,save,evidence,message);
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();
-      if(select.value==="done"&&!note.value.trim()){message.textContent="请填写核查结论或处理说明。";note.focus();return;}
-      const userId=currentUser?.id;
-      save.disabled=true;message.textContent="正在保存……";
-      try{
-        const result=await api("/api/audits/"+encodeURIComponent(record.id)+"/risks/"+encodeURIComponent(finding.id)+"/review",{
-          method:"PUT",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({status:select.value,note:note.value,revision:finding.review?.revision||0})});
-        if(currentUser?.id!==userId)return;
-        finding.review=result;
-        record.alerts.pending_count=hits.filter(f=>f.review?.status!=="done").length;
-        // Keep the editor open and preserve other unsaved notes. The heading
-        // reflects the saved count immediately; the next render hides cleared alerts.
-        const heading=container.querySelector("summary strong");
-        if(heading)heading.textContent=record.alerts.pending_count?record.alerts.pending_count+" 项风险疑点待核查":"本期风险疑点已完成核查";
-        message.textContent="已保存";
-      }catch(error){if(currentUser?.id===userId)message.textContent=error.message;}
-      finally{save.disabled=false;}
-    });
-    list.append(form);
-  }
-  container.append(list);
-}
+
 function svgNode(tag,attrs,text){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n;}
 // Only connect comparable, explicitly recognized period granularities.
 function periodInfo(value){
