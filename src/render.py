@@ -181,10 +181,7 @@ def render_html(
 
 
 def _header_template(verification_id: str = "") -> str:
-    """D08 traceability belongs in the reserved print margin on every page.
-
-    Legacy HTML has no mark and keeps the original empty header.
-    """
+    """Use the reserved print header for reports with a header marker."""
     if not verification_id:
         return '<div style="height:0"></div>'
     note=("登录工作台核对原件；标识/水印可复制，不是第三方签名，不能阻止转发。"
@@ -194,18 +191,126 @@ def _header_template(verification_id: str = "") -> str:
             f'追溯标识 {escape(verification_id)}<br>{note}</div>')
 
 
-def _footer_template(report_no: str, footer_text: str = "", report_title: str = "税务风险审计报告") -> str:
-    # ⚠️ Chromium 要求页码模板必须显式声明 font-size，否则文字不可见
+def _footer_template(
+    report_no: str,
+    footer_text: str = "",
+    report_title: str = "税务风险审计报告",
+    page_number: int = 1,
+    page_count: int = 1,
+) -> str:
+    """Footer block stamped onto every page. Page numbers are rendered here
+    instead of Chromium's running footer, whose vertical position shifts with
+    fallback font metrics across environments."""
+    # ⚠️ 页码文本必须显式 font-size，且 footer_text 必须转义，防止注入页脚
     safe_footer = escape(" ".join(footer_text.split()))
     suffix = f"　{safe_footer}" if safe_footer else ""
     return (
-        '<div style="width:100%;padding:0 20mm;font-size:8pt;color:#8A94A6;'
+        '<div style="box-sizing:border-box;width:210mm;padding:0 20mm;font-size:8pt;line-height:1.3;color:#8A94A6;'
         "font-family:'Microsoft YaHei','PingFang SC',sans-serif;"
         'display:flex;justify-content:space-between;">'
-        f"<span>税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>"
-        '<span>第 <span class="pageNumber"></span> 页 / 共 <span class="totalPages"></span> 页</span>'
+        f'<span style="min-width:0;overflow-wrap:anywhere">税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>'
+        f'<span style="flex:none;white-space:nowrap">第 {page_number} 页 / 共 {page_count} 页</span>'
         "</div>"
     )
+
+
+def _footer_height_mm(page, footer: str) -> float:
+    page.set_content('<!doctype html><meta charset="utf-8"><body style="width:210mm;margin:0">' + footer)
+    # 与盖章渲染同样等待字体就绪，避免用回退字体的行盒量出偏小的高度
+    page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+    height = page.locator("body > div").evaluate("footer => footer.getBoundingClientRect().height")
+    return height * 25.4 / 96
+
+
+def _bottom_margin_mm(footer_mm: float) -> int:
+    """Keep the final-page note clear of both the body area and the stamped footer."""
+    from math import ceil
+
+    # The note is stamped with its text ~7.3mm below the bottom-margin line and
+    # the footer block sits 2mm above the page edge; keep ≥2mm between them.
+    return max(18, ceil(footer_mm + 12.5))
+
+
+def _stamp_footer_and_note(
+    stamp_page,
+    pdf_bytes: bytes,
+    output: Path,
+    report_no: str,
+    footer_text: str,
+    report_title: str,
+    note: str,
+    bottom_margin: int,
+    footer_mm: float,
+) -> None:
+    """Stamp the running footer on every page and the generation note on the
+    last page, at positions we control instead of Chromium's margin boxes."""
+    from contextlib import closing
+    from pypdfium2 import PdfDocument, PdfMatrix
+
+    points_per_mm = 72 / 25.4
+    # The stamp page is taller than the footer block so rounding or font-metric
+    # drift can never clip its last line; the stamp is aligned at the page edge.
+    footer_slack_mm = 2
+    footer_bytes = None
+
+    with PdfDocument(pdf_bytes) as report:
+        page_count = len(report)
+        if footer_mm > 0:
+            wrappers = "".join(
+                f'<div style="break-after:page">{_footer_template(report_no, footer_text, report_title, index + 1, page_count)}</div>'
+                if index < page_count - 1
+                else f"<div>{_footer_template(report_no, footer_text, report_title, index + 1, page_count)}</div>"
+                for index in range(page_count)
+            )
+            stamp_page.set_content(
+                '<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>'
+                f"<body>{wrappers}</body>",
+                wait_until="load",
+            )
+            stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+            footer_bytes = stamp_page.pdf(width="210mm", height=f"{footer_mm + footer_slack_mm:.2f}mm")
+
+        note_bytes = None
+        note_bottom = bottom_margin
+        if note:
+            stamp_page.set_content(
+                """<!doctype html><meta charset="utf-8">
+                <style>body{margin:0;color:#6B7280;font:8.5pt/1.4 "Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+                <body>"""
+                f"{escape(note)}</body>",
+                wait_until="load",
+            )
+            stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+            note_height_mm, body_gap_mm = 6, 4.5
+            note_bytes = stamp_page.pdf(width="170mm", height=f"{note_height_mm}mm")
+            note_bottom = bottom_margin - note_height_mm - body_gap_mm
+
+        footer_doc = PdfDocument(footer_bytes) if footer_bytes else None
+        note_doc = PdfDocument(note_bytes) if note_bytes else None
+        if footer_doc is not None and len(footer_doc) != page_count:
+            raise RuntimeError(
+                f"页脚盖章页数不匹配：报告 {page_count} 页，页脚 {len(footer_doc)} 页。"
+            )
+        try:
+            for index, target_page in enumerate(report):
+                with closing(target_page) as target:
+                    if footer_doc is not None:
+                        with closing(footer_doc.page_as_xobject(index, report)) as form:
+                            # 底边对齐：盖章原点即报告页左下角，缓冲区落在页底
+                            stamp = form.as_pageobject()
+                            target.insert_obj(stamp)
+                    if note_doc is not None and index == page_count - 1:
+                        with closing(note_doc.page_as_xobject(0, report)) as form:
+                            stamp = form.as_pageobject()
+                            stamp.transform(PdfMatrix().translate(20 * points_per_mm, note_bottom * points_per_mm))
+                            target.insert_obj(stamp)
+                    target.gen_content()
+            report.save(output)
+        finally:
+            if footer_doc is not None:
+                footer_doc.close()
+            if note_doc is not None:
+                note_doc.close()
 
 
 def export_pdf(
@@ -238,16 +343,35 @@ def export_pdf(
             page = browser.new_page()
             page.set_content(html, wait_until="load")
             page.emulate_media(media="print")
+            final_note = page.evaluate("""() => {
+                const note = document.querySelector("[data-report-final-note]");
+                if (!note) return "";
+                note.closest(".report-generation-note").hidden = true;
+                return note.textContent.trim();
+            }""")
+            stamp_page = browser.new_page()
+            footer_mm = _footer_height_mm(stamp_page, _footer_template(report_no, footer_text, report_title))
+            bottom_margin = _bottom_margin_mm(footer_mm)
             # 等待字体加载完成，避免中文回退或字重错乱
             page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
-            page.pdf(
-                path=str(out_path),
+            settings = dict(
                 format="A4",
                 print_background=True,
                 display_header_footer=True,
                 header_template=_header_template(verification_id_from_html(html)),
-                footer_template=_footer_template(report_no, footer_text, report_title),
-                margin={"top": "18mm", "bottom": "18mm", "left": "20mm", "right": "20mm"},
+                footer_template='<div style="height:0"></div>',
+                margin={"top": "18mm", "bottom": f"{bottom_margin}mm", "left": "20mm", "right": "20mm"},
+            )
+            _stamp_footer_and_note(
+                stamp_page,
+                page.pdf(**settings),
+                out_path,
+                report_no,
+                footer_text,
+                report_title,
+                final_note,
+                bottom_margin,
+                footer_mm,
             )
         finally:
             browser.close()

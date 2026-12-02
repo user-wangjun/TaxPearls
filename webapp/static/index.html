@@ -469,7 +469,7 @@
 </style>
 <link rel="stylesheet" href="/continuous-corners.css?v=20261202-3">
 <link rel="stylesheet" href="/university.css?v=bezier-corners-20261202-2">
-<link rel="stylesheet" href="/workspace.css?v=bezier-corners-20261202-5">
+<link rel="stylesheet" href="/workspace.css?v=bezier-risk-corners-20261202">
 <link rel="preload" as="image" href="/auth-ocean-poster-desktop.webp?v=20261006-shape-1" media="(min-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" href="/auth-ocean-poster-mobile.webp?v=20261006-shape-1" media="(max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="stylesheet" href="/auth-glass.css?v=bezier-corners-20261202-2">
@@ -826,7 +826,21 @@
     </div>
     </section>
     <section class="panel" id="auditPanel">
-    <div class="page-head"><div><p class="eyebrow">AUDIT EVIDENCE</p><h2>审计详情</h2><p class="muted" id="auditEmpty">请从工作台或历史档案打开报告，或上传材料开始审计。</p></div><button class="btn re" id="snapshotBack" type="button" hidden>← 返回本期审计</button></div>
+    <div class="page-head audit-page-head">
+      <div><p class="eyebrow">AUDIT EVIDENCE</p><h2>审计详情</h2></div>
+      <div class="audit-page-controls">
+        <button class="btn re" id="snapshotBack" type="button" hidden>← 返回本期审计</button>
+        <div class="field audit-company-field">
+          <label for="auditCompany">企业</label>
+          <span class="audit-select"><select id="auditCompany" disabled><option value="">正在读取企业…</option></select></span>
+          <button class="btn re" id="auditCompanyRetry" type="button" hidden>重试读取企业</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet" id="auditEmpty" hidden>
+      <p class="muted" id="auditEntryStatus" role="status"></p>
+      <div class="row" id="auditEntryActions"></div>
+    </div>
 
     <!-- 2. 企业信息条 + 导出 -->
     <div class="co-bar" id="coBar">
@@ -842,8 +856,6 @@
       </div>
     </div>
 
-    <section id="auditMaterials" class="material-review enterprise-review" hidden aria-live="polite"></section>
-
     <!-- 统计 -->
     <div class="stat-row" id="statRow">
       <div class="stat hit"><div class="n num" id="nHit">0</div><div class="l">风险命中</div></div>
@@ -852,27 +864,31 @@
       <div class="stat skip"><div class="n num" id="nSkip">0</div><div class="l">未执行（原因见明细）</div></div>
     </div>
 
-    <details class="sheet" id="materialEvidence" hidden></details>
-
-    <div class="sheet" id="riskChangesSection" hidden>
-      <h2>跨期风险变化</h2><p class="muted">自动选择同机构、同客户/税号、同粒度的最近更早期间，每期取最新保存版本。未执行、停用或规则口径变化不视为风险消失；偏离增减不等于税款或法律风险等级变化。</p>
-      <div class="row"><div class="field"><label for="riskBaseline">比较基期</label><select id="riskBaseline"></select></div><div class="field"><label for="riskChangeFilter">变化类型</label><select id="riskChangeFilter"><option value="attention">需关注变化</option><option value="all">全部规则</option><option value="new">新增风险</option><option value="resolved">风险消失</option><option value="worsened">偏离恶化</option><option value="improved">偏离改善</option><option value="incomparable">无法比较</option><option value="rule_changed">规则口径变化</option><option value="persistent">持续命中</option><option value="clear">持续通过</option></select></div><button class="btn re" id="riskBaselineOpen" type="button" hidden>打开基期快照</button></div>
-      <p id="riskChangesStatus" class="muted" role="status"></p><div class="data-list" id="riskChangesList"></div>
-    </div>
-
-    <div class="sheet audit-narrative" id="auditNarrativeSection" hidden>
-      <div class="audit-narrative-head"><div><h3>AI 总体评价与处理建议</h3><p class="muted">仅汇总已冻结的 Finding；每段必须引用规则，不参与风险判定。</p></div><button class="btn pdf" id="btnAuditNarrative" type="button">生成总体评价与建议</button></div>
-      <p id="auditNarrativeStatus" class="muted" role="status"></p>
-      <div id="auditNarrativePanel" aria-live="polite"></div>
-    </div>
+    <section class="sheet" id="auditRuleUpdates" tabindex="-1" hidden></section>
 
     <div class="sheet" id="filterBar" style="display:none;padding:12px 18px">
       <div class="row">
-        <div class="field"><label>结果状态</label><select id="filterStatus"><option value="">全部</option><option value="hit">命中</option><option value="pass">通过</option><option value="skipped">未执行</option></select></div>
-        <div class="field"><label>风险等级</label><select id="filterSeverity"><option value="">全部</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></div>
-        <div class="field"><label>规则类型</label><select id="filterCategory"><option value="">全部</option></select></div>
-        <div class="field"><label>税种</label><select id="filterTax"><option value="">全部</option></select></div>
+        <div class="field audit-severity-field">
+          <span id="auditSeverityLabel">风险等级</span>
+          <div id="filterSeverity" role="radiogroup" aria-labelledby="auditSeverityLabel">
+            <label><input type="radio" name="auditSeverity" value="" checked><span>全部</span></label>
+            <label><input type="radio" name="auditSeverity" value="high"><span>高风险</span></label>
+            <label><input type="radio" name="auditSeverity" value="medium"><span>中风险</span></label>
+            <label><input type="radio" name="auditSeverity" value="low"><span>低风险</span></label>
+          </div>
+        </div>
+        <div class="field"><label for="filterStatus">结果状态</label><span class="audit-select"><select id="filterStatus"><option value="">全部</option><option value="hit">命中</option><option value="pass">通过</option><option value="skipped">未执行</option></select></span></div>
+        <div class="field"><label for="filterCategory">规则类型</label><span class="audit-select"><select id="filterCategory"><option value="">全部</option></select></span></div>
+        <div class="field"><label for="filterTax">税种</label><span class="audit-select"><select id="filterTax"><option value="">全部</option></select></span></div>
+        <div class="field" id="auditReviewFilterField" hidden><label for="filterAuditReview">核查筛选</label><span class="audit-select"><select id="filterAuditReview"><option value="">全部核查状态</option><option value="pending">待核查和核查中</option><option value="done">已处理</option></select></span></div>
       </div>
+    </div>
+
+    <!-- 3. 风险清单（命中） -->
+    <div id="hitSection" style="display:none">
+      <h3 class="sec-title">风险事项 <span class="cnt" id="hitCnt"></span></h3>
+      <p class="sheet muted" id="hitEmpty" hidden></p>
+      <div id="hitList"></div>
     </div>
 
     <!-- 操作 -->
@@ -881,10 +897,24 @@
       <button class="btn re" id="btnNew">审计另一家企业</button>
     </div>
 
-    <!-- 3. 风险清单（命中） -->
-    <div id="hitSection" style="display:none">
-      <div class="sec-title">风险事项 <span class="cnt" id="hitCnt"></span></div>
-      <div id="hitList"></div>
+    <section id="auditMaterials" class="material-review enterprise-review" hidden aria-live="polite"></section>
+
+    <details class="sheet" id="materialEvidence" hidden></details>
+
+    <div class="sheet" id="riskChangesSection" hidden>
+      <h2>跨期风险变化</h2><p class="muted">自动选择同机构、同客户/税号、同粒度的最近更早期间，每期取最新保存版本。未执行、停用或规则口径变化不视为风险消失；偏离增减不等于税款或法律风险等级变化。</p>
+      <div class="row">
+        <div class="field"><label for="riskBaseline">比较基期</label><span class="audit-select"><select id="riskBaseline"></select></span></div>
+        <div class="field"><label for="riskChangeFilter">变化类型</label><span class="audit-select"><select id="riskChangeFilter"><option value="attention">需关注变化</option><option value="all">全部规则</option><option value="new">新增风险</option><option value="resolved">风险消失</option><option value="worsened">偏离恶化</option><option value="improved">偏离改善</option><option value="incomparable">无法比较</option><option value="rule_changed">规则口径变化</option><option value="persistent">持续命中</option><option value="clear">持续通过</option></select></span></div>
+        <button class="btn re" id="riskBaselineOpen" type="button" hidden>打开基期快照</button>
+      </div>
+      <p id="riskChangesStatus" class="muted" role="status"></p><div class="data-list" id="riskChangesList"></div>
+    </div>
+
+    <div class="sheet audit-narrative" id="auditNarrativeSection" hidden>
+      <div class="audit-narrative-head"><div><h3>AI 总体评价与处理建议</h3><p class="muted">仅汇总已冻结的 Finding；每段必须引用规则，不参与风险判定。</p></div><button class="btn pdf" id="btnAuditNarrative" type="button">生成总体评价与建议</button></div>
+      <p id="auditNarrativeStatus" class="muted" role="status"></p>
+      <div id="auditNarrativePanel" aria-live="polite"></div>
     </div>
 
     <!-- 5. 未执行 -->
@@ -1100,7 +1130,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261201-mobile-material-hints"></script>
+<script defer src="/auth.js?v=20261202-risk-audit-mobile"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>
