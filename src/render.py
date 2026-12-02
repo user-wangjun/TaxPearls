@@ -181,10 +181,7 @@ def render_html(
 
 
 def _header_template(verification_id: str = "") -> str:
-    """D08 traceability belongs in the reserved print margin on every page.
-
-    Legacy HTML has no mark and keeps the original empty header.
-    """
+    """Use the reserved print header for reports with a header marker."""
     if not verification_id:
         return '<div style="height:0"></div>'
     note=("登录工作台核对原件；标识/水印可复制，不是第三方签名，不能阻止转发。"
@@ -199,13 +196,52 @@ def _footer_template(report_no: str, footer_text: str = "", report_title: str = 
     safe_footer = escape(" ".join(footer_text.split()))
     suffix = f"　{safe_footer}" if safe_footer else ""
     return (
-        '<div style="width:100%;padding:0 20mm;font-size:8pt;color:#8A94A6;'
+        '<div style="box-sizing:border-box;width:100%;padding:0 20mm;font-size:8pt;line-height:1.3;color:#8A94A6;'
         "font-family:'Microsoft YaHei','PingFang SC',sans-serif;"
         'display:flex;justify-content:space-between;">'
-        f"<span>税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>"
-        '<span>第 <span class="pageNumber"></span> 页 / 共 <span class="totalPages"></span> 页</span>'
+        f'<span style="min-width:0;overflow-wrap:anywhere">税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>'
+        '<span style="flex:none;white-space:nowrap">第 <span class="pageNumber"></span> 页 / 共 <span class="totalPages"></span> 页</span>'
         "</div>"
     )
+
+
+def _bottom_margin_mm(page, footer: str) -> int:
+    from math import ceil
+
+    page.set_content('<!doctype html><meta charset="utf-8"><body style="width:210mm;margin:0">' + footer)
+    height = page.locator("body > div").evaluate("""footer => {
+        for (const number of footer.querySelectorAll(".pageNumber,.totalPages")) number.textContent = "999";
+        return footer.getBoundingClientRect().height;
+    }""")
+    # Leave room for the note and its clearance above Chromium's footer.
+    return max(18, ceil(height * 25.4 / 96 + 14))
+
+
+def _add_final_page_note(page, pdf_bytes: bytes, note: str, output: Path, bottom_margin: int) -> None:
+    from contextlib import closing
+    from pypdfium2 import PdfDocument, PdfMatrix
+
+    # Use the same browser fonts as the report and keep the note in the
+    # reserved bottom margin, above Chromium's running page footer.
+    page.set_content(
+        """<!doctype html><meta charset="utf-8">
+        <style>body{margin:0;color:#6B7280;font:8.5pt/1.4 "Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
+        <body>"""
+        f"{escape(note)}</body>",
+        wait_until="load",
+    )
+    page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+    note_height_mm, body_gap_mm = 6, 4.5
+    note_bytes = page.pdf(width="170mm", height=f"{note_height_mm}mm")
+    note_bottom = bottom_margin - note_height_mm - body_gap_mm
+    with PdfDocument(pdf_bytes) as report, PdfDocument(note_bytes) as note_document:
+        with closing(report[len(report) - 1]) as last_page, closing(note_document.page_as_xobject(0, report)) as note_form:
+            stamp = note_form.as_pageobject()
+            points_per_mm = 72 / 25.4
+            stamp.transform(PdfMatrix().translate(20 * points_per_mm, note_bottom * points_per_mm))
+            last_page.insert_obj(stamp)
+            last_page.gen_content()
+        report.save(output)
 
 
 def export_pdf(
@@ -238,17 +274,29 @@ def export_pdf(
             page = browser.new_page()
             page.set_content(html, wait_until="load")
             page.emulate_media(media="print")
+            final_note = page.evaluate("""() => {
+                const note = document.querySelector("[data-report-final-note]");
+                if (!note) return "";
+                note.closest(".report-generation-note").hidden = true;
+                return note.textContent.trim();
+            }""")
+            footer_template = _footer_template(report_no, footer_text, report_title)
+            note_page = browser.new_page() if final_note else None
+            bottom_margin = _bottom_margin_mm(note_page, footer_template) if note_page else 18
             # 等待字体加载完成，避免中文回退或字重错乱
             page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
-            page.pdf(
-                path=str(out_path),
+            settings = dict(
                 format="A4",
                 print_background=True,
                 display_header_footer=True,
                 header_template=_header_template(verification_id_from_html(html)),
-                footer_template=_footer_template(report_no, footer_text, report_title),
-                margin={"top": "18mm", "bottom": "18mm", "left": "20mm", "right": "20mm"},
+                footer_template=footer_template,
+                margin={"top": "18mm", "bottom": f"{bottom_margin}mm", "left": "20mm", "right": "20mm"},
             )
+            if note_page:
+                _add_final_page_note(note_page, page.pdf(**settings), final_note, out_path, bottom_margin)
+            else:
+                page.pdf(path=str(out_path), **settings)
         finally:
             browser.close()
 

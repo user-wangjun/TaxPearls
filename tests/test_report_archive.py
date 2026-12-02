@@ -109,6 +109,8 @@ class ReportArchiveTests(unittest.TestCase):
 
     def test_template_and_narrative_changes_leave_old_html_untouched(self):
         original = self.client.get("/api/report/legacy/html").content
+        generation_note = "本报告由AI辅助系统生成，风险判定依据规则计算，仅作辅助使用，请自行甄别".encode()
+        self.assertEqual(original.count(generation_note), 1)
         template = (render.TEMPLATE_DIR / "report.html").read_text(encoding="utf-8")
         real_read = Path.read_text
         def changed_read(path, *args, **kwargs):
@@ -125,6 +127,7 @@ class ReportArchiveTests(unittest.TestCase):
         changed = self.client.get("/api/report/legacy/html")
         self.assertEqual(changed.headers["X-TaxPearls-Report-Version"], "3")
         self.assertIn("已核对的测试叙述", changed.text)
+        self.assertEqual(changed.content.count(generation_note), 1)
         self.assertEqual(self.client.get("/api/report/legacy/html?version=1").content, original)
         self.assertEqual(self.store.report_versions("legacy")[0]["manifest"]["narrative_model"], "test-model")
 

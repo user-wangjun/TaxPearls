@@ -11,7 +11,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from src import engine, loader, render
-from src.report_protection import protect_html
+from src.report_protection import protect_html, verification_id_from_html
 from webapp import app as module
 from webapp.report_archive import build_snapshot, digest
 from webapp.storage import Store
@@ -53,8 +53,13 @@ class ReportProtectionTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;",html);self.assertNotIn("<script>",html)
         self.assertTrue(local["id"].startswith("TPL-"));self.assertIn("未登记服务器原件",html)
         self.assertIn("不能阻止复制",html);self.assertEqual(html.count('<span>'),4)
+        self.assertEqual(verification_id_from_html(html), local["id"])
         generated,_=render.render_html(self.data,self.findings,when=datetime(2026,1,26),write=False)
         self.assertIn("tp-watermark",generated);self.assertIn("TPL-",generated)
+        self.assertIn("本地文件标识 TPL-", generated)
+        self.assertNotIn('class="cover-brand"', generated)
+        self.assertNotIn('class="cover-rule"', generated)
+        self.assertEqual(verification_id_from_html(generated), "")
         duplicate=build_snapshot(self.entry,module._org_branding("org-a"))
         self.assertEqual(duplicate,self.snapshot)
         with self.assertRaises(ValueError):protect_html("missing body","客户","2026-01-26","same")
@@ -71,6 +76,7 @@ class ReportProtectionTests(unittest.TestCase):
         self.assertNotEqual(versions[0]["manifest"]["protection"]["id"],self.identifier)
         self.assertTrue(self.check(self.identifier,old).json()["sha256_matches"])
         new=self.client.get("/api/report/protected/html?version=2").content
+        self.assertIn('<div class="cover-brand">新机构</div>', new.decode("utf-8"))
         self.assertFalse(self.check(self.identifier,new).json()["sha256_matches"])
 
     def test_registration_is_not_file_verification_copied_id_and_byte_changes_fail(self):
@@ -150,7 +156,7 @@ class ReportProtectionTests(unittest.TestCase):
         self.assertIsNone(self.store.get_audit("rollback"))
         with self.store.connect() as db:self.assertEqual(db.execute("SELECT COUNT(*) FROM report_protections WHERE audit_id='rollback'").fetchone()[0],0)
 
-    def test_real_pdf_every_page_marked_and_original_survives_restart_backup(self):
+    def test_pdf_marks_and_original_survives_restart_backup(self):
         import io
         import logging
         import pdfplumber
@@ -162,23 +168,39 @@ class ReportProtectionTests(unittest.TestCase):
             ("/api/report/protected?version=1",self.identifier,self.snapshot["manifest"]["protection"]["report_date"]),
             (f"/api/org/reports/{org['id']}/pdf",org["snapshot"]["protection"]["id"],org["snapshot"]["protection"]["report_date"]),
         ):
+            is_audit = identifier == self.identifier
             response=self.client.get(path);self.assertEqual(response.status_code,200)
             with patch.object(logging.getLogger("pdfminer.pdffont"),"level",logging.ERROR),pdfplumber.open(io.BytesIO(response.content)) as document:
-                for page in document.pages:
+                mark_count = 0
+                for index, page in enumerate(document.pages):
                     marks=page.search(identifier)
-                    self.assertTrue(marks)
+                    mark_count += len(marks)
+                    if not is_audit:
+                        self.assertTrue(marks)
+                    elif index == 0:
+                        self.assertFalse(marks)
                     for mark in marks:
                         self.assertGreaterEqual(mark["x0"],0);self.assertGreaterEqual(mark["top"],0)
                         self.assertLessEqual(mark["x1"],page.width);self.assertLessEqual(mark["bottom"],page.height)
+                if is_audit:
+                    self.assertEqual(mark_count, 1)
             with pypdfium2.PdfDocument(response.content) as pdf:
                 self.assertGreaterEqual(len(pdf),2)
                 for index in range(len(pdf)):
                     page=pdf[index];text=page.get_textpage()
                     try:
                         value=text.get_text_range()
-                        self.assertIn(identifier,value)
+                        if is_audit:
+                            self.assertNotIn("登录工作台核对原件", value)
+                            self.assertEqual(
+                                "本报告由AI辅助系统生成，风险判定依据规则计算，仅作辅助使用，请自行甄别"
+                                in "".join(value.split()),
+                                index == len(pdf) - 1,
+                            )
+                        else:
+                            self.assertIn(identifier,value)
                         self.assertIn("报告日期 "+report_date," ".join(value.split()))
-                        self.assertIn(self.data.company.name if identifier==self.identifier else "多客户 1 户",value)
+                        self.assertIn(self.data.company.name if is_audit else "多客户 1 户",value)
                     finally:text.close();page.close()
             self.assertTrue(self.check(identifier,response.content,"pdf").json()["sha256_matches"])
             self.assertFalse(self.check(identifier,response.content+b"changed","pdf").json()["sha256_matches"])
