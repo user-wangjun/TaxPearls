@@ -216,6 +216,8 @@ def _footer_template(
 
 def _footer_height_mm(page, footer: str) -> float:
     page.set_content('<!doctype html><meta charset="utf-8"><body style="width:210mm;margin:0">' + footer)
+    # 与盖章渲染同样等待字体就绪，避免用回退字体的行盒量出偏小的高度
+    page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
     height = page.locator("body > div").evaluate("footer => footer.getBoundingClientRect().height")
     return height * 25.4 / 96
 
@@ -246,7 +248,9 @@ def _stamp_footer_and_note(
     from pypdfium2 import PdfDocument, PdfMatrix
 
     points_per_mm = 72 / 25.4
-    footer_bottom_mm = 2
+    # The stamp page is taller than the footer block so rounding or font-metric
+    # drift can never clip its last line; the stamp is aligned at the page edge.
+    footer_slack_mm = 2
     footer_bytes = None
 
     with PdfDocument(pdf_bytes) as report:
@@ -264,7 +268,7 @@ def _stamp_footer_and_note(
                 wait_until="load",
             )
             stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
-            footer_bytes = stamp_page.pdf(width="210mm", height=f"{footer_mm:.2f}mm")
+            footer_bytes = stamp_page.pdf(width="210mm", height=f"{footer_mm + footer_slack_mm:.2f}mm")
 
         note_bytes = None
         note_bottom = bottom_margin
@@ -283,13 +287,17 @@ def _stamp_footer_and_note(
 
         footer_doc = PdfDocument(footer_bytes) if footer_bytes else None
         note_doc = PdfDocument(note_bytes) if note_bytes else None
+        if footer_doc is not None and len(footer_doc) != page_count:
+            raise RuntimeError(
+                f"页脚盖章页数不匹配：报告 {page_count} 页，页脚 {len(footer_doc)} 页。"
+            )
         try:
             for index, target_page in enumerate(report):
                 with closing(target_page) as target:
                     if footer_doc is not None:
                         with closing(footer_doc.page_as_xobject(index, report)) as form:
+                            # 底边对齐：盖章原点即报告页左下角，缓冲区落在页底
                             stamp = form.as_pageobject()
-                            stamp.transform(PdfMatrix().translate(0, footer_bottom_mm * points_per_mm))
                             target.insert_obj(stamp)
                     if note_doc is not None and index == page_count - 1:
                         with closing(note_doc.page_as_xobject(0, report)) as form:
