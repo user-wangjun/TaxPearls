@@ -40,14 +40,14 @@
     if ($("tp-sub-style")) return;
     const style = el("style");
     style.id = "tp-sub-style";
-    style.textContent = ".tp-sub{margin:10px 0;padding:10px 12px;border:1px solid rgba(127,127,127,.28);border-radius:8px}"
+    style.textContent = ".tp-sub{margin:10px 0;padding:10px 12px;border:1px solid rgba(127,127,127,.28);border-radius:calc(8px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(8px)}"
       + ".tp-sub>p{margin:4px 0}"
       + ".tp-sub .tp-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}"
       + ".tp-sub .tp-reason{border-left:3px solid #c0392b;padding-left:10px;margin:8px 0}"
       + ".tp-sub .tp-ok{border-left:3px solid #2d7a46;padding-left:10px;margin:8px 0}"
       + ".tp-sub .tp-warn{border-left:3px solid #b8860b;padding-left:10px;margin:8px 0}"
       + ".tp-sub-msg{font-size:12px;margin-top:6px}"
-      + ".tp-sub-badge{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid rgba(127,127,127,.45);font-size:12px}";
+      + ".tp-sub-badge{display:inline-block;padding:1px 8px;border-radius:calc(10px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(10px);border:1px solid rgba(127,127,127,.45);font-size:12px}";
     document.head.append(style);
   }
 

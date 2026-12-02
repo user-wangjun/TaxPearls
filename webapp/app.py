@@ -872,6 +872,11 @@ def workspace_styles() -> FileResponse:
     return FileResponse(STATIC_DIR / "workspace.css", media_type="text/css")
 
 
+@app.get("/continuous-corners.css")
+def continuous_corners_css() -> FileResponse:
+    return FileResponse(STATIC_DIR / "continuous-corners.css", media_type="text/css")
+
+
 @app.get("/api/dashboard")
 def dashboard(session: str | None = Cookie(default=None, alias=COOKIE_NAME),
               company: str | None = Query(default=None, max_length=200),
