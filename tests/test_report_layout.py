@@ -72,13 +72,13 @@ class EvidencePrintLayout(unittest.TestCase):
         self.assertNotIn('class="evidence-table confirmed-pass"', legacy)
 
     def test_last_page_footer_and_judgment_pagination(self):
-        import logging
-        import pdfplumber
+        from contextlib import closing
         import pypdfium2
 
         template = (render.TEMPLATE_DIR / 'report.html').read_text(encoding='utf-8')
         css = template.split('<style>', 1)[1].split('</style>', 1)[0]
         note = '本报告由AI辅助系统生成，风险判定依据规则计算，仅作辅助使用，请自行甄别'
+        note_start = '本报告由AI辅助系统'
         note_block = f'<div class="report-generation-note"><span data-report-final-note>{note}</span></div>'
 
         def pdf_text(fragment, path, **report_settings):
@@ -97,6 +97,16 @@ class EvidencePrintLayout(unittest.TestCase):
                         page.close()
                 return texts, footers
 
+        def vertical_bounds(page, marker):
+            # Read text and positions through the same PDF text engine.
+            with closing(page.get_textpage()) as text, closing(text.search(marker)) as search:
+                match = search.get_next()
+                self.assertIsNotNone(match, marker)
+                self.assertIsNone(search.get_next(), marker)
+                start, count = match
+                boxes = [text.get_charbox(index) for index in range(start, start + count)]
+                return min(box[1] for box in boxes), max(box[3] for box in boxes)
+
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             full_page = ('<div style="height:258mm;display:flex;flex-direction:column;justify-content:space-between">'
@@ -108,14 +118,14 @@ class EvidencePrintLayout(unittest.TestCase):
             self.assertEqual(len(after), 1)
             self.assertIn('正文末行', after[0])
             self.assertIn(note, footers[0])
-            with patch.object(logging.getLogger('pdfminer.pdffont'), 'level', logging.ERROR), pdfplumber.open(full_page_pdf, unicode_norm='NFKC') as pdf:
-                page = pdf.pages[0]
-                [note_bounds] = page.search('本报告由AI辅助系统')
-                [body_end] = page.search('正文末行')
-                [page_number] = page.search(r'第\s*1\s*页')
-                self.assertGreaterEqual(note_bounds['top'] - (page.height - 18 * 72 / 25.4), 4 * 72 / 25.4)
-                self.assertGreaterEqual(note_bounds['top'] - body_end['bottom'], 4 * 72 / 25.4)
-                self.assertGreaterEqual(page_number['top'] - note_bounds['bottom'], 2 * 72 / 25.4)
+            self.assertIn('第1页/共1页', footers[0])
+            with pypdfium2.PdfDocument(full_page_pdf) as pdf, closing(pdf[0]) as page:
+                note_bottom, note_top = vertical_bounds(page, note_start)
+                body_end_bottom, _ = vertical_bounds(page, '正文末行')
+                _, page_number_top = vertical_bounds(page, '第 1 页')
+                self.assertGreaterEqual(18 * 72 / 25.4 - note_top, 4 * 72 / 25.4)
+                self.assertGreaterEqual(body_end_bottom - note_top, 4 * 72 / 25.4)
+                self.assertGreaterEqual(note_bottom - page_number_top, 2 * 72 / 25.4)
 
             filler = '<div style="height:247mm">前页正文</div>'
             judgment = ('<section class="report-closing">'
@@ -134,14 +144,13 @@ class EvidencePrintLayout(unittest.TestCase):
 
             custom = folder / 'long-custom-footer.pdf'
             footer_text = ('自定义页脚起点' + '机构页脚内容核查' * 40)[:290] + '页脚末字校验'
-            pdf_text('<p>短正文</p>' + note_block, custom, footer_text=footer_text)
-            with patch.object(logging.getLogger('pdfminer.pdffont'), 'level', logging.ERROR), pdfplumber.open(custom) as pdf:
-                self.assertEqual(len(pdf.pages), 1)
-                page = pdf.pages[0]
-                [note_bounds] = page.search('本报告由AI辅助系统')
-                [custom_start] = page.search('自定义页脚起点')
-                self.assertTrue(page.search('页脚末字校验'))
-                self.assertGreaterEqual(custom_start['top'] - note_bounds['bottom'], 2 * 72 / 25.4)
+            custom_text, _ = pdf_text('<p>短正文</p>' + note_block, custom, footer_text=footer_text)
+            self.assertEqual(len(custom_text), 1)
+            self.assertIn(footer_text, custom_text[0])
+            with pypdfium2.PdfDocument(custom) as pdf, closing(pdf[0]) as page:
+                note_bottom, _ = vertical_bounds(page, note_start)
+                _, custom_top = vertical_bounds(page, '自定义页脚起点')
+                self.assertGreaterEqual(note_bottom - custom_top, 2 * 72 / 25.4)
 
     def test_no_executable_checks_is_not_clean_and_missing_sources_are_not_invented(self):
         dataset = Dataset(Company('仿真企业', 'TEST-REPORT', '服务业', '2026-01'), [], {}, {}, sources=['仅有不完整底稿.pdf'])
