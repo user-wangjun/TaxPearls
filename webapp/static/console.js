@@ -4,6 +4,9 @@
 
 let auditId = null;
 let lastResult = null;
+let auditCompanyKey = "", auditDetailRequest = 0;
+const auditReviews = new WeakMap();
+let auditReview = null;
 let snapshotReturn = null;
 let selectedClientId = "";
 let openAssignmentId = null;
@@ -94,7 +97,7 @@ function prepareWorkspacePanel(id) {
       await Promise.all([load("core-inputs.js"), load("enterprise.js")]);
       if (!enterpriseMaterials) {
         enterpriseMaterials = createEnterpriseMaterials({api, el, $, user:()=>currentUser,
-          clear:clearMaterials, showError, showResult:result=>{renderResult(result);switchPanel("auditPanel");},
+          clear:clearMaterials, showError, showResult:renderResult,
           showReview:()=>switchPanel("uploadPanel")});
         coreInputs = createCoreInputs({api, el, $, user:()=>currentUser, showError, policyUI:()=>enterpriseMaterials.policyUI,openTaskPanel:()=>switchPanel("uploadPanel"),
           continueCheck:async id=>{
@@ -197,6 +200,10 @@ function switchPanel(id) {
   if (id === "aiKeysPanel") aiKeyProbes.load();
   else aiKeyProbes?.reset();
   if (id === "dashboardPanel") loadDashboard();
+  if (id === "auditPanel") {
+    loadAuditCompanies(request);
+    if (!lastResult) loadLatestAudit(request);
+  }
   if (id === "orgReportPanel") loadOrgOverview();
   if (id === "knowledgePanel") { loadKnowledge(); loadGraphRules(); }
 }
@@ -387,11 +394,92 @@ function renderMaterialReview(files) {
 }
 
 /* ---------- 渲染 ---------- */
-function renderResult(j) {
-  switchPanel("auditPanel");
-  $("auditEmpty").style.display = "none";
+function showAuditEntry(status, label, onClick) {
+  $("auditEmpty").hidden = false;
+  $("auditEntryStatus").textContent = status;
+  const actions = $("auditEntryActions");
+  actions.replaceChildren();
+  if (!label) return;
+  const button = el("button", "btn re", label);
+  button.type = "button";
+  button.onclick = onClick;
+  actions.append(button);
+}
+
+async function loadAuditCompanies(request = panelLoadRequest) {
+  const owner = currentUser?.id;
+  const current = () => request === panelLoadRequest && currentUser?.id === owner;
+  const retry = $("auditCompanyRetry");
+  retry.hidden = true;
+  try {
+    const {companies} = await api("/api/dashboard?company=&page_size=1");
+    if (!current()) return;
+    const select = $("auditCompany");
+    const placeholder = new Option(companies.length ? "选择企业" : "暂无企业", "");
+    placeholder.disabled = true;
+    select.replaceChildren(placeholder);
+    for (const company of companies) select.add(new Option(company.name, company.key));
+    if (lastResult) selectAuditCompany(lastResult.company);
+    else select.value = companies.some(company => company.key === auditCompanyKey) ? auditCompanyKey : "";
+    select.disabled = !companies.length;
+  } catch (_) {
+    if (current()) retry.hidden = false;
+  }
+}
+
+function selectAuditCompany(company) {
+  auditCompanyKey = company.taxpayer_id || company.name;
+  const select = $("auditCompany");
+  if (!Array.from(select.options).some(item => item.value === auditCompanyKey)) {
+    select.add(new Option(company.name, auditCompanyKey));
+  }
+  select.value = auditCompanyKey;
+}
+
+$("auditCompanyRetry").onclick = () => loadAuditCompanies();
+$("auditCompany").onchange = () => {
+  auditCompanyKey = $("auditCompany").value;
+  clearAuditResult();
+  loadLatestAudit();
+};
+
+async function loadLatestAudit(request = panelLoadRequest) {
+  const owner = currentUser?.id;
+  const company = auditCompanyKey, detailRequest = ++auditDetailRequest;
+  const current = () => request === panelLoadRequest && detailRequest === auditDetailRequest && currentUser?.id === owner;
+  showAuditEntry("正在读取最近一次审计…");
+  try {
+    const result = company
+      ? await api("/api/dashboard?" + new URLSearchParams({company, page_size:"1"}))
+      : await api("/api/archive?page=1&page_size=1");
+    if (!current()) return;
+    const latest = company ? result.records[0] : result.items[0];
+    if (!latest) {
+      showAuditEntry((company ? "该企业暂无审计记录。" : "暂无审计记录。") + "完成审计后，这里会显示命中的风险事项。", "去上传材料", () => switchPanel("uploadPanel"));
+      return;
+    }
+    const report = await api("/api/audits/" + encodeURIComponent(latest.id));
+    if (current()) renderResult(report);
+  } catch (error) {
+    if (current()) showAuditEntry("审计读取失败：" + error.message, "重试", () => loadLatestAudit());
+  }
+}
+
+function renderResult(j, entry) {
+  auditDetailRequest++;
   auditId = j.audit_id;
   lastResult = j;
+  const record = entry?.record;
+  if (record?.id === j.audit_id && record.alerts) {
+    const findings = new Map(record.risks.filter(f => f.status === "hit").map(f => [f.id, f]));
+    auditReviews.set(j, {record, findings, forms:new Map()});
+  }
+  auditReview = auditReviews.get(j) || null;
+  $("auditReviewFilterField").hidden = !auditReview?.findings.size;
+  $("filterAuditReview").value = "";
+  selectAuditCompany(j.company);
+  if (!$("auditPanel").classList.contains("active") || !workspacePanelReady("auditPanel")) switchPanel("auditPanel");
+  $("auditEmpty").hidden = true;
   enterpriseMaterials?.renderReference(j);
   snapshotReturn = null;
   $("snapshotBack").hidden = true;
@@ -420,8 +508,39 @@ function renderResult(j) {
   for (const value of Array.from(new Set(j.findings.map((f)=>f.category))).sort()) { const o=el("option",null,value); o.value=value; category.appendChild(o); }
   const tax = $("filterTax"); tax.textContent = ""; const allTax = el("option",null,"全部"); allTax.value=""; tax.appendChild(allTax);
   for (const value of Array.from(new Set(j.findings.map((f)=>f.tax_type))).sort()) { const o=el("option",null,value); o.value=value; tax.appendChild(o); }
+  const severity = entry?.severity && Array.from($("filterSeverity").querySelectorAll("input"))
+    .find(input => input.value === entry.severity);
+  if (entry) {
+    resetAuditFilters();
+    $("filterStatus").value = entry.status || "";
+    $("filterAuditReview").value = auditReview ? entry.review || "" : "";
+    if (severity) severity.checked = true;
+  }
   applyFilters();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderAuditRuleUpdates(entry?.showRuleUpdates && record?.id === j.audit_id ? record.alerts?.rule_updates : []);
+  if (!$("auditRuleUpdates").hidden) {
+    $("auditRuleUpdates").scrollIntoView({block:"start"});
+    $("auditRuleUpdates").focus({preventScroll:true});
+  } else if (entry?.status) {
+    $("filterBar").scrollIntoView({block:"start"});
+    (entry.review ? $("filterAuditReview") : severity || $("filterStatus")).focus({preventScroll:true});
+  } else window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderAuditRuleUpdates(updates = []) {
+  const section = $("auditRuleUpdates");
+  section.replaceChildren();
+  section.hidden = !updates.length;
+  if (section.hidden) return;
+  const list = el("ul", "plain-list");
+  for (const update of updates) {
+    const version = update.after ? "（" + (update.before ? "v" + update.before + " → " : "") + "v" + update.after + "）" : "";
+    list.append(el("li", null, update.name + "：" + update.reason + version));
+  }
+  const rerun = el("button", "btn re", "准备重新检测");
+  rerun.onclick = startClientUpload;
+  section.append(el("h2", null, "相关规则已更新，建议重新检测"), list,
+    el("p", "muted", "确认材料和检测范围后再重新检测。当前提醒不代表发现了新风险。"), rerun);
 }
 
 function renderMaterialEvidence(metrics) {
@@ -474,18 +593,38 @@ $("btnAuditNarrative").addEventListener("click", async () => {
   }
 });
 
+function resetAuditFilters() {
+  for (const id of ["filterStatus", "filterCategory", "filterTax", "filterAuditReview"]) $(id).value = "";
+  $("filterSeverity").querySelector('input[value=""]').checked = true;
+}
+
+function matchesAuditReview(finding, filter) {
+  if (!filter) return true;
+  const tracked = auditReview?.findings.get(finding.id);
+  if (finding.status !== "hit" || !tracked) return false;
+  const done = tracked.review?.status === "done";
+  return filter === "done" ? done : !done;
+}
+
 function applyFilters() {
-  const filtered = latestFindings.filter((f) => (!$("filterStatus").value || f.status === $("filterStatus").value) && (!$("filterSeverity").value || f.severity === $("filterSeverity").value) && (!$("filterCategory").value || f.category === $("filterCategory").value) && (!$("filterTax").value || f.tax_type === $("filterTax").value));
+  const status = $("filterStatus").value;
+  const severity = $("filterSeverity").querySelector("input:checked").value;
+  const category = $("filterCategory").value, tax = $("filterTax").value, review = $("filterAuditReview").value;
+  const filtered = latestFindings.filter(f => (!status || f.status === status) && (!severity || f.severity === severity)
+    && (!category || f.category === category) && (!tax || f.tax_type === tax) && matchesAuditReview(f, review));
   const hits = filtered.filter((f) => f.status === "hit");
   const skips = filtered.filter((f) => f.status === "skipped");
   const passes = filtered.filter((f) => f.status === "pass");
 
-  $("hitCnt").textContent = "命中 " + hits.length + " 项，点击卡片展开完整证据链";
+  $("hitCnt").textContent = "命中 " + hits.length + " 项" + (hits.length ? "，点击卡片查看证据" : "");
+  $("hitEmpty").hidden = hits.length > 0;
+  $("hitEmpty").textContent = latestFindings.some(f => f.status === "hit")
+    ? "没有符合当前筛选条件的风险事项。" : "本次审计没有命中风险事项。";
   renderCards($("hitList"), hits);
   renderCards($("skipList"), skips);
   renderCards($("passList"), passes);
 
-  $("hitSection").style.display = hits.length ? "block" : "none";
+  $("hitSection").style.display = !status || status === "hit" ? "block" : "none";
   $("skipSection").style.display = skips.length ? "block" : "none";
   $("passSection").style.display = passes.length ? "block" : "none";
   $("passFoldText").textContent = "检查通过事项（" + passes.length + " 项）—— 已执行，未发现异常";
@@ -493,7 +632,66 @@ function applyFilters() {
 
 }
 
-for (const id of ["filterStatus","filterSeverity","filterCategory","filterTax"]) $(id).addEventListener("change",applyFilters);
+for (const id of ["filterSeverity","filterCategory","filterTax"]) $(id).addEventListener("change",applyFilters);
+$("filterStatus").addEventListener("change", () => {
+  if ($("filterStatus").value !== "hit") $("filterAuditReview").value = "";
+  applyFilters();
+});
+$("filterAuditReview").addEventListener("change", () => {
+  if ($("filterAuditReview").value) $("filterStatus").value = "hit";
+  applyFilters();
+});
+
+function enableAuditSeverityDrag(slider) {
+  const stops = Array.from(slider.querySelectorAll('input[type="radio"]'));
+  let gesture = null;
+  const matches = event => gesture?.pointerId === event.pointerId;
+  const position = event => Math.max(gesture.minOffset, Math.min(
+    gesture.minOffset + gesture.step * (stops.length - 1), gesture.offset + event.clientX - gesture.startX
+  ));
+
+  function reset() {
+    gesture = null;
+    slider.classList.remove("is-dragging");
+    slider.style.removeProperty("--severity-drag-offset");
+  }
+
+  slider.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || gesture) return;
+    const step = stops[1].parentElement.getBoundingClientRect().left
+      - stops[0].parentElement.getBoundingClientRect().left;
+    const minOffset = parseFloat(getComputedStyle(slider).paddingLeft);
+    const offset = parseFloat(getComputedStyle(slider, "::before").left);
+    gesture = {pointerId:event.pointerId, startX:event.clientX, startY:event.clientY, step, minOffset, offset, dragging:false};
+  });
+
+  window.addEventListener("pointermove", event => {
+    if (!matches(event)) return;
+    if (!gesture.dragging) {
+      const horizontal = Math.abs(event.clientX - gesture.startX);
+      if (horizontal < 6 || horizontal <= Math.abs(event.clientY - gesture.startY)) return;
+      gesture.dragging = true;
+      slider.setPointerCapture(event.pointerId);
+      slider.classList.add("is-dragging");
+    }
+    slider.style.setProperty("--severity-drag-offset", position(event) + "px");
+  });
+
+  window.addEventListener("pointerup", event => {
+    if (!matches(event)) return;
+    const selected = gesture.dragging ? stops[Math.round((position(event) - gesture.minOffset) / gesture.step)] : null;
+    reset();
+    if (selected) {
+      selected.focus({preventScroll:true});
+      selected.click();
+    }
+  });
+  window.addEventListener("pointercancel", event => { if (matches(event)) reset(); });
+  slider.addEventListener("lostpointercapture", event => {
+    if (event.target === slider && matches(event)) reset();
+  });
+}
+enableAuditSeverityDrag($("filterSeverity"));
 
 /* 一张规则卡：head（可点击展开/收起）+ body（证据链） */
 function calculationParts(value) {
@@ -552,7 +750,81 @@ function findingCard(f) {
   head.appendChild(el("span", "arrow", "▶"));
   head.addEventListener("click", () => card.classList.toggle("open"));
   card.appendChild(head);
+  const body = findingBody(f);
+  const review = auditReview;
+  const tracked = f.status === "hit" && review?.findings.get(f.id);
+  if (tracked) {
+    if (!review.forms.has(f.id)) {
+      review.forms.set(f.id, riskReviewForm(review.record, tracked, () => {
+        review.record.alerts.pending_count = Array.from(review.findings.values())
+          .filter(item => item.review?.status !== "done").length;
+        if (auditReview === review && !matchesAuditReview(f, $("filterAuditReview").value)) {
+          applyFilters();
+          if ($("auditPanel").classList.contains("active")) {
+            showToast("核查记录已保存", "success");
+            $("filterAuditReview").focus({preventScroll:true});
+          }
+        }
+      }));
+    }
+    body.append(review.forms.get(f.id));
+  }
+  card.appendChild(body);
+  return card;
+}
 
+const riskReviewLabels = {pending:"待核查", reviewing:"核查中", done:"已处理"};
+
+function riskReviewForm(record, finding, onSaved) {
+  const review = finding.review || {status:"pending", note:"", revision:0};
+  const form = el("form", "risk-review-item");
+  form.append(el("h4", null, "核查记录"));
+  const statusLabel = el("label", null, "核查状态"), select = el("select");
+  for (const [value, label] of Object.entries(riskReviewLabels)) option(select, value, label);
+  select.value = review.status;
+  const statusControl = el("span", "audit-select");
+  statusControl.append(select);
+  statusLabel.append(statusControl);
+  const noteLabel = el("label", null, "核查结论或处理说明"), note = el("textarea");
+  note.value = review.note;
+  note.maxLength = 2000;
+  note.rows = 2;
+  note.placeholder = "填写核查结果、差异说明或处理情况";
+  noteLabel.append(note);
+  const message = el("p", "muted");
+  message.setAttribute("role", "status");
+  const save = el("button", "btn re", "保存核查");
+  save.type = "submit";
+  form.append(statusLabel, noteLabel, save, message);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (select.value === "done" && !note.value.trim()) {
+      message.textContent = "请填写核查结论或处理说明。";
+      note.focus();
+      return;
+    }
+    const userId = currentUser?.id;
+    save.disabled = true;
+    message.textContent = "正在保存……";
+    try {
+      const result = await api("/api/audits/" + encodeURIComponent(record.id) + "/risks/" + encodeURIComponent(finding.id) + "/review", {
+        method:"PUT", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({status:select.value, note:note.value, revision:finding.review?.revision || 0})
+      });
+      if (currentUser?.id !== userId) return;
+      finding.review = result;
+      onSaved();
+      message.textContent = "已保存";
+    } catch (error) {
+      if (currentUser?.id === userId) message.textContent = error.message;
+    } finally {
+      save.disabled = false;
+    }
+  });
+  return form;
+}
+
+function findingBody(f) {
   const body = el("div", "card-body");
 
   /* 基本属性 */
@@ -642,13 +914,14 @@ function findingCard(f) {
     const panel = el("div", "finding-ai-panel");
     panel.hidden = true;
     explain.addEventListener("click", async () => {
-      if (!auditId) return;
+      const id = auditId;
+      if (!id) return;
       explain.disabled = true;
       explain.textContent = "正在基于证据解读……";
       panel.hidden = false;
       panel.replaceChildren(el("p", "muted", "模型只翻译当前 Finding，不参与风险判定。"));
       try {
-        const result = await api("/api/audits/" + encodeURIComponent(auditId) + "/findings/" + encodeURIComponent(f.id) + "/interpretation", {method:"POST"});
+        const result = await api("/api/audits/" + encodeURIComponent(id) + "/findings/" + encodeURIComponent(f.id) + "/interpretation", {method:"POST"});
         panel.replaceChildren();
         const locked = el("div", "finding-ai-locked", "规则引擎结论已锁定：命中（" + result.citation + "）");
         panel.appendChild(locked);
@@ -687,8 +960,7 @@ function findingCard(f) {
     body.appendChild(ul);
   }
 
-  card.appendChild(body);
-  return card;
+  return body;
 }
 
 /* ---------- 折叠 / 导出 / 重来 ---------- */
@@ -720,12 +992,14 @@ $("btnPdf").addEventListener("click", async () => {
   }
 });
 
-$("btnNew").addEventListener("click", () => {
-  switchPanel("uploadPanel");
-  $("auditEmpty").style.display = "block";
-  clearMaterials();
+function clearAuditResult() {
+  auditDetailRequest++;
+  $("auditEmpty").hidden = true;
   auditId = null;
   lastResult = null;
+  auditReview = null;
+  $("auditReviewFilterField").hidden = true;
+  renderAuditRuleUpdates();
   snapshotReturn = null;
   $("snapshotBack").hidden = true;
   latestFindings = [];
@@ -733,8 +1007,18 @@ $("btnNew").addEventListener("click", () => {
   $("auditNarrativeSection").hidden = true;
   $("auditNarrativePanel").replaceChildren();
   $("auditNarrativeStatus").textContent = "";
+  $("auditMaterials").hidden = $("materialEvidence").hidden = $("riskChangesSection").hidden = true;
+  $("auditMaterials").replaceChildren();
+  $("materialEvidence").replaceChildren();
+  resetAuditFilters();
   $("hitSection").style.display = $("skipSection").style.display = $("passSection").style.display = "none";
   $("hitList").textContent = $("skipList").textContent = $("passList").textContent = "";
+}
+
+$("btnNew").addEventListener("click", () => {
+  switchPanel("uploadPanel");
+  clearMaterials();
+  clearAuditResult();
   hideError();
   dz.style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -750,6 +1034,13 @@ function enterWorkspace(user) {
   clearTimeout(exerciseDeadlineTimer); classroomUI?.reset(); $("exerciseBox").style.display="none";
   $("exerciseGenerationResult").textContent=""; $("exerciseGenerationResult").hidden=true;
   const campusIdentity=universityWorkspace.resolveIdentity(user);
+  if (currentUser && currentUser.id !== user.id) {
+    clearAuditResult();
+    auditCompanyKey = "";
+    $("auditCompany").replaceChildren(new Option("正在读取企业…", ""));
+    $("auditCompany").disabled = true;
+    $("auditCompanyRetry").hidden = true;
+  }
   currentUser=campusIdentity?{...user,workspace:"university",role:campusIdentity.role==="admin"?"teacher":user.role}:user;
   $("logCategory").value="";$("logCategory").onchange=null;$("logCategoryStatus").textContent="";$("logList").replaceChildren();
   window.tpTrainingTasks?.setUser(currentUser);
@@ -1023,7 +1314,7 @@ async function noticeAction(action, message = "", openAudit = false) {
   try {
     const result = await action();
     if (!noticeCurrent(request, owner)) { interrupted = true; return; }
-    if (openAudit) { renderResult(result); switchPanel("auditPanel"); return; }
+    if (openAudit) { renderResult(result); return; }
     noticeBusy = false;
     if (await loadNotifications()) $("noticeStatus").textContent += " " + message;
   } catch (error) {
@@ -1156,7 +1447,7 @@ async function openRiskBaseline(ruleId="") {
     snapshotReturn=origin;$("snapshotBack").hidden=false;
     if(!ruleId)return;
     // A filter retained from the current period must not hide the old finding.
-    for(const id of ["filterStatus","filterSeverity","filterCategory","filterTax"])$(id).value="";
+    resetAuditFilters();
     applyFilters();
     const target=Array.from(document.querySelectorAll("#hitList .card, #skipList .card, #passList .card"))
       .find(card=>card.dataset.ruleId===ruleId);
@@ -1236,7 +1527,7 @@ async function loadOrgOverview() {
       check.onchange=()=>{ if(check.checked) orgSelectedClients.add(row.client_id);else orgSelectedClients.delete(row.client_id);updateOrgSelection(); };
       label.append(check,document.createTextNode(` ${row.name} · ${row.taxpayer_id} · ${row.period || "无匹配审计"} · ${row.state_label}`));
       const text=el("div"); text.append(label,el("p","muted",`负责会计 ${row.accountant} · 命中 ${row.counts.hit} / 通过 ${row.counts.pass} / 未执行 ${row.counts.skipped}`)); card.append(text);
-      if(row.audit_id) { const open=el("button",null,"查看客户证据");open.onclick=async()=>{try{renderResult(await api("/api/audits/"+encodeURIComponent(row.audit_id)));switchPanel("auditPanel");}catch(e){showError(e.message);}};card.append(open); }
+      if(row.audit_id) { const open=el("button",null,"查看客户证据");open.onclick=async()=>{try{renderResult(await api("/api/audits/"+encodeURIComponent(row.audit_id)));}catch(e){showError(e.message);}};card.append(open); }
       $("orgReportClients").append(card);
     }
     if(!data.rows.length) $("orgReportClients").textContent="暂无客户档案，请在管理中建立客户。";
@@ -1351,7 +1642,7 @@ async function loadHistory(page = 1) {
       const item = el("div","sheet"); const txt = el("div");
       txt.appendChild(el("div",null,row.company_name + " · " + row.period));
       txt.appendChild(el("div","muted",row.audited_at + "　命中 " + row.summary.hit + " / 通过 " + row.summary.pass + " / 未执行 " + row.summary.skipped));
-      const btn = el("button","btn re","打开证据快照"); btn.addEventListener("click", async () => { try { renderResult(await api("/api/audits/" + encodeURIComponent(row.id))); switchPanel("auditPanel"); } catch(e) { showError(e.message); } });
+      const btn = el("button","btn re","打开证据快照"); btn.addEventListener("click", async () => { try { renderResult(await api("/api/audits/" + encodeURIComponent(row.id))); } catch(e) { showError(e.message); } });
       const versions = el("button","btn re",`报告版本（${row.report_versions}）`), versionBox = el("div"); versionBox.hidden = true;
       versions.onclick = async () => { versionBox.hidden = !versionBox.hidden; if (!versionBox.hidden) await loadReportVersions(row.id, versionBox, versions); };
       const actions = el("div","row"); actions.append(btn,versions);
