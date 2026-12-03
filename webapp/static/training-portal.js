@@ -1209,6 +1209,10 @@ document.getElementById("save-pass").addEventListener("click", async () => {
 });
 
 document.getElementById("logout-btn").addEventListener("click", async () => {
+  if (embedded) {
+    try { await logoutBrowser(); } catch (error) { flash(error.message, true); }
+    return;
+  }
   try { await api("/api/training/auth/logout", { method: "POST" }); } catch { /* 会话已失效即可 */ }
   state.student = null;
   showApp(false);

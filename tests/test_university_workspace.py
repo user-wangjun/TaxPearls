@@ -36,6 +36,29 @@ class UniversityWorkspaceTests(unittest.TestCase):
         self.client = TestClient(main.app)
         self.login(self.admin)
 
+    def test_linked_session_is_rejected_when_role_or_school_changes(self):
+        admin_cookies = self.client.cookies.jar
+        self.assertEqual(self.client.get('/api/training/staff/auth/me').status_code, 200)
+        with patch('webapp.university_members.user_context') as workspace:
+            self.assertEqual(self.client.get('/api/rules').status_code, 200)
+            workspace.assert_not_called()
+        for field, value, original in (('role', 'teacher', 'org_admin'), ('org_id', 'business', 'campus')):
+            with self.subTest(field=field):
+                with self.store.connect() as db:
+                    db.execute(f'UPDATE users SET {field}=? WHERE id=?', (value, self.admin['id']))
+                self.assertEqual(self.client.get('/api/me').status_code, 401)
+                self.assertEqual(self.client.get('/api/training/staff/auth/me').status_code, 401)
+                self.assertEqual(self.client.get('/api/rules').status_code, 401)
+                self.assertEqual(self.client.get('/api/channels/feishu/bindings').status_code, 401)
+                legacy = TestClient(main.app)
+                for cookie in admin_cookies:
+                    if cookie.name == 'taxpearls_staff_session':
+                        legacy.cookies.set(cookie.name, cookie.value)
+                self.assertEqual(legacy.get('/api/training/staff/auth/me').status_code, 401)
+                with self.store.connect() as db:
+                    db.execute(f'UPDATE users SET {field}=? WHERE id=?', (original, self.admin['id']))
+        self.assertEqual(self.client.get('/api/training/staff/auth/me').status_code, 200)
+
     def login(self, user):
         self.client.cookies.clear()
         response = self.client.post('/api/login', json={'username':user['username'], 'password':self.password})

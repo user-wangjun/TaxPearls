@@ -258,7 +258,6 @@ body:has(.nav-collapsed){--sidebar-width:76px}
 .audit-narrative h4{margin:18px 0 8px;font-size:17px}
 .audit-narrative-paragraph{margin:8px 0;padding:12px 14px;border:1px solid #e1e9f5;border-radius:calc(9px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(9px);background:#fff}
 .audit-narrative-paragraph p{margin:0;line-height:1.75}
-.audit-narrative-citations{margin-top:6px!important;color:var(--muted);font-size:14px}
 .field label{font-size:16px}
 .field input,.field select,.field textarea{font-size:17px}
 .legend{font-size:15px}

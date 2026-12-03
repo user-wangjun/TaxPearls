@@ -44,6 +44,14 @@ class RuleManagementTests(unittest.TestCase):
                         self.assertEqual(client.put('/api/rules/R-001/state', json={'enabled': False}).status_code, 403)
                         self.assertEqual(client.post('/api/knowledge/rules/unknown/approve').status_code, 403)
                         self.assertEqual(client.post('/api/knowledge/candidates', json={'bundle': {}}).status_code, 403)
+                        self.assertEqual(client.post('/api/knowledge/clauses/unknown/extract').status_code, 403)
+                        self.assertEqual(client.post('/api/knowledge/policies/unknown/verify', json={
+                            'issuer': '测试机关', 'validity_status': 'in_force', 'effective_from': '2026-01-01',
+                            'clause_ids': ['unknown'],
+                        }).status_code, 403)
+                        self.assertEqual(client.post('/api/knowledge/rules/unknown/preview', json={
+                            'facts': {}, 'start': '2026-01-01', 'end': '2026-01-31', 'region': '全国',
+                        }).status_code, 403)
                         if role in ('org_admin', 'accountant'):
                             self.assertEqual(client.post('/api/rules/R-001/trial',
                                 json={**draft, 'audit_id': 'inaccessible-audit'}).status_code, 403)

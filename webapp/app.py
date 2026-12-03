@@ -38,6 +38,7 @@ from src.models import Dataset, Rule
 from webapp import captcha, classroom, members, email_auth, ai_probes, ai_keys, policy_graph
 from webapp.access import AccessDenied, current_actor
 from webapp.enterprise_scope import identity
+from webapp.feishu_binding import INTERNAL_PATH as FEISHU_BRIDGE_PATH, register as register_feishu_binding
 from webapp.sensitive_storage import SensitiveStorageError
 from webapp.notifications import NotificationWorker, email_delivery_enabled
 from webapp.storage import SetupAlreadyInitialized, Store, session_max_age
@@ -57,6 +58,15 @@ MAX_NORMALIZED_LOGO_BYTES = 1024 * 1024
 MAX_ORG_LOGO_EDGE = 1200
 COOKIE_NAME = "taxpearls_session"
 EMAIL_COOKIE_NAME = "taxpearls_email_browser"
+
+SESSION_COOKIES = (COOKIE_NAME, "taxpearls_staff_session", "taxpearls_training_session")
+SESSION_ENTRY_PATHS = {
+    "/api/status", "/api/me", "/api/setup", "/api/login", "/api/logout", "/api/register/complete", "/api/join",
+    "/api/training/auth/login", "/api/training/auth/logout",
+    "/api/training/staff/auth/login", "/api/training/staff/auth/logout",
+    "/api/channels/feishu/entry", "/api/channels/feishu/qr.svg", FEISHU_BRIDGE_PATH,
+}
+
 
 @asynccontextmanager
 async def lifespan(application):
@@ -93,10 +103,18 @@ async def sensitive_storage_failure(_request: Request, exc: SensitiveStorageErro
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
-@app.middleware("http")
 async def private_api_responses(request: Request, call_next):
-    if request.url.path in {'/api/knowledge/node-ask', '/api/knowledge/rag-ask', '/api/knowledge/ask',
-                            '/api/training/knowledge/ask'} and request.method == 'POST':
+    path = request.url.path
+    if (path.startswith("/api/") and path.rstrip("/") not in SESSION_ENTRY_PATHS
+            and not path.startswith(("/api/auth/", "/api/join/", "/api/training/workspace/template/"))
+            and sum(bool(request.cookies.get(name)) for name in SESSION_COOKIES) > 1):
+        from webapp.university_members import resolve_browser_identity
+        _, conflict = await run_in_threadpool(resolve_browser_identity, store, request, conflict_only=True)
+        if conflict:
+            return JSONResponse({"detail": "浏览器中存在不同账号的会话，请重新登录。"}, status_code=401,
+                                headers={"Cache-Control": "private, no-store", "Vary": "Cookie"})
+    if path in {'/api/knowledge/node-ask', '/api/knowledge/rag-ask', '/api/knowledge/ask',
+                '/api/training/knowledge/ask'} and request.method == 'POST':
         parts, size = [], 0
         async for part in request.stream():
             size += len(part)
@@ -105,7 +123,7 @@ async def private_api_responses(request: Request, call_next):
             parts.append(part)
         request._body = b''.join(parts)
     response = await call_next(request)
-    if request.url.path.startswith('/api/'):
+    if path.startswith('/api/'):
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers.append('Vary', 'Cookie')
     return response
@@ -120,7 +138,6 @@ async def invalid_request(_request: Request, exc: RequestValidationError):
     ]},headers={"Cache-Control":"no-store"})
 store: Store | None = None
 ai_keys.STORE_PROVIDER = lambda: store
-from webapp.feishu_binding import register as register_feishu_binding
 register_feishu_binding(app, lambda: store, COOKIE_NAME)
 login_guard = LoginGuard()
 reset_limiter = RateLimiter({"email": (1, 15 * 60), "ip": (10, 60 * 60)})
@@ -2358,3 +2375,7 @@ def audit_log(session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> 
     user = _user(session)
     _allow(user, "teacher", "org_admin", "platform_admin")
     return store.list_logs(user)
+
+
+# Check conflicting sessions before the material journal opens a transaction.
+app.middleware("http")(private_api_responses)
