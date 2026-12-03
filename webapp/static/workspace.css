@@ -1054,6 +1054,11 @@ html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .g
   -webkit-backdrop-filter: blur(10px) saturate(105%);
   backdrop-filter: blur(10px) saturate(105%);
 }
+/* Keep the dark dashboard finish independent of the sidebar shadow behind it. */
+html[data-theme=dark] #appMain #dashboardPanel :is(.sheet, .kpi) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector, .material-review) { position: relative; }
 html[data-theme=light] #appMain :is(.sheet, .card, .material-review) :is(.sheet, .card, .material-review) { --glass-face: linear-gradient(145deg, #ffffff8c 0%, #c8d5e066 35%, #ffffff99 58%, #b8c8d64d 100%) padding-box; }
 html[data-theme=dark] #appMain :is(.sheet, .card, .material-review) :is(.sheet, .card, .material-review) { --glass-face: linear-gradient(145deg, #3a404866 0%, #171b226b 40%, #434b565e 65%, #12171d80 100%) padding-box; }

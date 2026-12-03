@@ -12,6 +12,7 @@
   --text: #e9eef5;
   --text-weak: #7d93a9;
   --select-chevron: var(--select-chevron-dark);
+  --select-chevron-closed: var(--select-chevron-closed-dark);
 }
 * { box-sizing: border-box; }
 body {
