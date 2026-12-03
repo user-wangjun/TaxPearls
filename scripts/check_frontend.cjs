@@ -1375,6 +1375,44 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   console.log("Profile refresh preserves open drafts and does not transfer drafts across knowledge points.");
 }
 
+// Sign-out is announced only after the server revokes the session.
+(async () => {
+  const auth = fs.readFileSync("webapp/static/auth.js", "utf8");
+  const source = auth.slice(auth.indexOf("const browserLogoutKey"), auth.indexOf("const TOAST_PEEK"));
+  const listeners = {}, announcements = [], redirects = [], elements = new Map();
+  let reloads = 0, acceptLogout = false;
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {dataset:{ready:"1"}, style:{display:"block"}});
+    return elements.get(id);
+  };
+  const ctx = {$:element, currentUser:{id:"member"}, authViewVersion:0,
+    window:{addEventListener:(name, callback) => { listeners[name] = callback; }},
+    localStorage:{setItem:(...args) => announcements.push(args)},
+    history:{replaceState:(_state, _title, path) => redirects.push(path)},
+    location:{reload:() => reloads++},
+    api:async (path, options) => {
+      assert.equal(path, "/api/logout");
+      assert.equal(options.method, "POST");
+      if (!acceptLogout) throw new Error("logout failed");
+    }};
+  vm.createContext(ctx);
+  vm.runInContext(source, ctx);
+  await assert.rejects(ctx.logoutBrowser(), /logout failed/);
+  assert.equal(announcements.length, 0);
+  assert.equal(reloads, 0);
+  acceptLogout = true;
+  await ctx.logoutBrowser();
+  assert.equal(announcements.length, 1);
+  assert.equal(reloads, 1);
+  ctx.currentUser = {id:"member"};
+  listeners.storage({key:announcements[0][0], newValue:announcements[0][1]});
+  assert.equal(reloads, 2);
+  assert.deepEqual(redirects, ["/", "/"]);
+  assert.equal(element("appMain").style.display, "none");
+  assert.equal(element("authScreen").style.display, "");
+  assert.equal(announcements.length, 1);
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
 // Startup must coalesce downloads, retry failed assets, and ignore superseded navigation.
 (async()=>{
   const auth=fs.readFileSync('webapp/static/auth.js','utf8');
@@ -1391,6 +1429,13 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   appended[1].onerror();await rejected;assert.equal(appended[1].removed,true);
   const retry=ctx.loadClientScript('/retry.js');assert.notEqual(retry,failed);
   appended[2].onload();await retry;
+  const staff = ctx.loadTrainingController("staff"), student = ctx.loadTrainingController("student");
+  assert.equal(ctx.loadTrainingController("staff"), staff);
+  assert.equal(appended.length, 5);
+  assert.match(appended[3].src, /^\/training-staff\.js\?v=/);
+  assert.match(appended[4].src, /^\/training-portal\.js\?v=/);
+  appended[3].onload();appended[4].onload();
+  await Promise.all([staff, student]);
 
   const source=fs.readFileSync('webapp/static/console.js','utf8');
   const pending=[],switched=[],messages=[],errors=[],panel={inert:false,attrs:{},before(node){messages.push(node);},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
@@ -1413,7 +1458,7 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
 
   const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},value:''});return nodes.get(id);};
   const entries=[],views=[],calls=[];
-  const bootstrap={URLSearchParams,location:{search:'',hash:'',pathname:'/'},history:{replaceState(){}},$:node,
+  const bootstrap={URLSearchParams,location:{search:'',hash:'',pathname:'/'},history:{replaceState(){}},$:node,authViewVersion:0,
     api:async path=>{calls.push(path);return {needs_setup:false,user:null};},enterApp:user=>entries.push(user),
     showAuthView:view=>views.push(view),showToast(){}};
   vm.createContext(bootstrap);
@@ -1421,6 +1466,13 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   await bootstrap.bootstrap();assert.deepEqual(calls,['/api/status']);assert.deepEqual(views,['login']);assert.equal(entries.length,0);
   bootstrap.api=async()=>({needs_setup:false,user:{id:'remembered'}});
   await bootstrap.bootstrap();assert.equal(entries[0].id,'remembered');
+  let resolveStatus;
+  bootstrap.api=()=>new Promise(resolve=>{resolveStatus=resolve;});
+  const staleStatus=bootstrap.bootstrap();
+  bootstrap.authViewVersion++;
+  resolveStatus({needs_setup:false,user:{id:'signed-out'}});
+  await staleStatus;
+  assert.equal(entries.length,1);
   console.log('Startup: anonymous authentication stays independent, remembered sessions enter directly, script downloads coalesce/retry, stale loads and identities cannot override navigation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

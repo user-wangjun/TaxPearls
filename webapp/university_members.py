@@ -13,6 +13,9 @@ from webapp import email_auth, members
 from webapp.access import AccessDenied, current_actor
 
 
+COURSE_OWNER_SQL = "COALESCE(c.teacher_id,c.created_by)"
+
+
 def migrate(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS university_organizations (
@@ -104,7 +107,8 @@ def now():
 
 def staff_actor(db, actor, *, administrator=False):
     row = db.execute("SELECT * FROM college_user WHERE id=? AND active=1", (actor["id"],)).fetchone()
-    if not row or row["college"] != actor["college"] or not identity_active(db, staff_id=row["id"]):
+    if (not row or row["college"] != actor["college"] or row["role"] not in {"teacher", "admin", "school_admin"}
+            or row["role"] != actor.get("role", row["role"]) or not identity_active(db, staff_id=row["id"])):
         raise AccessDenied("教师权限已变化，请重新登录。", 403)
     if administrator and row["role"] not in {"admin", "school_admin"}:
         raise AccessDenied("仅高校管理员可以分配额度或邀请教师。", 403)
@@ -112,13 +116,24 @@ def staff_actor(db, actor, *, administrator=False):
 
 
 def identity_active(db, *, staff_id=None, student_id=None):
-    column, value = ("staff_id", staff_id) if staff_id else ("student_id", student_id)
+    if staff_id:
+        column, value, table = "staff_id", staff_id, "college_user"
+        matching_role = """(u.role='teacher' AND p.role='teacher')
+                          OR (u.role='org_admin' AND p.role IN ('admin','school_admin'))"""
+    else:
+        column, value, table = "student_id", student_id, "student_info"
+        matching_role = "u.role='student'"
     row = db.execute(
-        f"""SELECT u.active FROM university_identity_links l JOIN users u ON u.id=l.user_id
+        f"""SELECT u.active=1 AND p.active=1 AND o.org_id=u.org_id
+                   AND s.org_type='university' AND ({matching_role}) AS permitted
+        FROM university_identity_links l LEFT JOIN users u ON u.id=l.user_id
+        LEFT JOIN {table} p ON p.id=l.{column}
+        LEFT JOIN university_organizations o ON o.college=p.college
+        LEFT JOIN org_settings s ON s.org_id=o.org_id
         WHERE l.{column}=?""",
         (value,),
     ).fetchone()
-    return row is None or bool(row["active"])
+    return row is None or bool(row["permitted"])
 
 
 def identity_hash(db, fallback, *, staff_id=None, student_id=None):
@@ -671,24 +686,26 @@ def teaching_page(store, request, *, staff=False, student_cookie="taxpearls_trai
 def user_context(store, user):
     """Workspace selection is derived from the authenticated identity mapping."""
     with store.connect() as db:
-        org = db.execute("SELECT org_type FROM org_settings WHERE org_id=?", (user["org_id"],)).fetchone()
-        organization_type = org["org_type"] if org else None
         link = db.execute(
-            "SELECT staff_id,student_id FROM university_identity_links WHERE user_id=?", (user["id"],)
+            """SELECT s.org_type,l.staff_id,l.student_id,c.role AS staff_role
+               FROM users u LEFT JOIN org_settings s ON s.org_id=u.org_id
+               LEFT JOIN university_identity_links l ON l.user_id=u.id
+               LEFT JOIN college_user c ON c.id=l.staff_id
+               WHERE u.id=? AND u.active=1 AND u.org_id=? AND u.role=?""",
+            (user["id"], user["org_id"], user["role"]),
         ).fetchone()
         if not link:
-            return {**user, "workspace": None, "org_type": organization_type, "education_role": None}
-        table, profile_id = (
-            ("college_user", link["staff_id"]) if link["staff_id"] else ("student_info", link["student_id"])
-        )
-        profile = db.execute(f"SELECT * FROM {table} WHERE id=?", (profile_id,)).fetchone()
-        if not profile or not profile["active"]:
+            return None
+        staff_id, student_id = link["staff_id"], link["student_id"]
+        if not staff_id and not student_id:
+            return {**user, "workspace": None, "org_type": link["org_type"], "education_role": None}
+        if not identity_active(db, staff_id=staff_id, student_id=student_id):
             return None
     return {
         **user,
-        "workspace": "/training-staff" if link["staff_id"] else "/training-certificates",
-        "org_type": organization_type,
-        "education_role": profile["role"] if link["staff_id"] else "student",
+        "workspace": "/training-staff" if staff_id else "/training-certificates",
+        "org_type": link["org_type"],
+        "education_role": link["staff_role"] if staff_id else "student",
     }
 
 
@@ -712,21 +729,24 @@ def session_identity(store, request):
     return resolve_browser_identity(store, request)[0]
 
 
-def resolve_browser_identity(store, request):
-    user = store.user_for_token(request.cookies.get("taxpearls_session"))
+def resolve_browser_identity(store, request, *, conflict_only=False):
+    session = request.cookies.get("taxpearls_session")
+    user = store.user_for_token(session) if session else None
     from webapp.training_portal import staff_for_token, student_for_token
 
     staff = staff_for_token(store, request.cookies.get("taxpearls_staff_session"))
     student = student_for_token(store, request.cookies.get("taxpearls_training_session"))
     if user:
-        with store.connect() as db:
-            link = db.execute("SELECT staff_id,student_id FROM university_identity_links WHERE user_id=?", (user['id'],)).fetchone()
-        conflict = bool((staff and (not link or link['staff_id'] != staff['id'])) or
-                        (student and (not link or link['student_id'] != student['id'])))
-        return (None, True) if conflict else (user_context(store, user), False)
+        if staff or student:
+            with store.connect() as db:
+                link = db.execute("SELECT staff_id,student_id FROM university_identity_links WHERE user_id=?", (user['id'],)).fetchone()
+            if ((staff and (not link or link['staff_id'] != staff['id']))
+                    or (student and (not link or link['student_id'] != student['id']))):
+                return None, True
+        return (None if conflict_only else user_context(store, user)), False
     if bool(staff) == bool(student):
         return None, bool(staff)
-    return profile_context(staff or student, bool(staff)), False
+    return (None if conflict_only else profile_context(staff or student, bool(staff))), False
 
 
 def authenticate_legacy(store, identifier, password, remember=False, *, college=None):
@@ -829,10 +849,7 @@ def attach_session(store, response, user, *, remember=False):
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         link = db.execute("SELECT * FROM university_identity_links WHERE user_id=?", (user["id"],)).fetchone()
-        current = db.execute("SELECT active FROM users WHERE id=?", (user["id"],)).fetchone()
-        if not current or not current[0]:
-            return None
-        if not link:
+        if not link or not identity_active(db, staff_id=link["staff_id"], student_id=link["student_id"]):
             return None
         if link["staff_id"]:
             table, column, cookie, destination = (
@@ -841,7 +858,6 @@ def attach_session(store, response, user, *, remember=False):
                 "taxpearls_staff_session",
                 "/training-staff",
             )
-            valid = db.execute("SELECT active FROM college_user WHERE id=?", (link["staff_id"],)).fetchone()
         else:
             table, column, cookie, destination = (
                 "training_student_sessions",
@@ -849,9 +865,6 @@ def attach_session(store, response, user, *, remember=False):
                 "taxpearls_training_session",
                 "/training-certificates",
             )
-            valid = db.execute("SELECT active FROM student_info WHERE id=?", (link["student_id"],)).fetchone()
-        if not valid or not valid[0]:
-            return None
         token = secrets.token_urlsafe(32)
         expires = (datetime.now(UTC) + timedelta(seconds=session_max_age(remember))).isoformat(timespec="seconds")
         db.execute(f"INSERT INTO {table} VALUES (?,?,?,?)", (_hash_token(token), link[column], expires, now()))

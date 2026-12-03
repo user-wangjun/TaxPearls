@@ -33,6 +33,40 @@ async function api(url, options = {}) {
   return body;
 }
 
+const browserLogoutKey = "taxpearls:logout";
+let browserLogoutChannel;
+try { browserLogoutChannel = new BroadcastChannel(browserLogoutKey); } catch {}
+
+function returnToLogin() {
+  currentUser = null;
+  authViewVersion++;
+  for (const id of ["appHeader", "appMain", "appFooter"]) $(id).style.display = "none";
+  $("authScreen").style.display = "";
+  history.replaceState(null, "", "/");
+  location.reload();
+}
+
+function receiveBrowserLogout() {
+  const {ready, entering} = $("authForm").dataset;
+  if (currentUser || entering || ready !== "1") returnToLogin();
+}
+
+browserLogoutChannel?.addEventListener("message", event => {
+  if (event.data === "logout") receiveBrowserLogout();
+});
+window.addEventListener("storage", event => {
+  if (event.key === browserLogoutKey && event.newValue) receiveBrowserLogout();
+});
+
+async function logoutBrowser() {
+  await api("/api/logout", {method:"POST"});
+  try {
+    if (browserLogoutChannel) browserLogoutChannel.postMessage("logout");
+    else localStorage.setItem(browserLogoutKey, String(Date.now()));
+  } catch {}
+  returnToLogin();
+}
+
 const TOAST_PEEK = 16;
 const TOAST_MAX = 5;
 function placeToast(el, i, count, lift) {
@@ -104,6 +138,11 @@ function loadClientScript(src) {
   clientScriptLoads.set(src, promise);
   return promise;
 }
+function loadTrainingController(kind) {
+  return loadClientScript(kind === "student"
+    ? "/training-portal.js?v=20261203-browser-logout"
+    : "/training-staff.js?v=20261203-browser-logout");
+}
 let workspaceScripts = null;
 async function enterApp(user) {
   const form = $("authForm");
@@ -113,8 +152,8 @@ async function enterApp(user) {
   try {
     if (!workspaceScripts) {
       workspaceScripts = Promise.all([
-        loadClientScript("/university-workspace.js?v=20261029-student-kp-pages-2"),
-        loadClientScript("/console.js?v=20261202-risk-audit-mobile"),
+        loadClientScript("/university-workspace.js?v=20261203-browser-logout"),
+        loadClientScript("/console.js?v=20261203-browser-logout"),
         loadClientScript("/vuelendar.bundle.js?v=20261115-3")
       ]).then(() => loadClientScript("/workspace.js?v=20261203-searchable-selects"))
         .catch(error => { workspaceScripts = null; throw error; });
@@ -178,6 +217,7 @@ window.addEventListener("hashchange", () => {
   if (currentUser && params.get("panel")) switchPanel(params.get("panel"));
 });
 async function bootstrap() {
+  const version = authViewVersion;
   const params = new URLSearchParams(location.search);
   pendingEmailToken = new URLSearchParams(location.hash.slice(1)).get("email") || params.get("reset") || "";
   let pathInvite = "";
@@ -193,6 +233,7 @@ async function bootstrap() {
     $("authForm").dataset.inviteFromUrl = "1";
   }
   const s = await api("/api/status");
+  if (version !== authViewVersion) return;
   const setup = s.needs_setup;
   $("authForm").dataset.setup = setup ? "1" : "0";
   $("loginPass").autocomplete = setup ? "new-password" : "current-password";

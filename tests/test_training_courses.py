@@ -72,6 +72,43 @@ class CourseManagementTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/training/staff/courses", json={
             "name": "课", "college": COLLEGE}).status_code, 401)
 
+    def test_teacher_can_only_manage_own_courses_and_see_delegated_students(self):
+        courses = "/api/training/staff/courses"
+        self._staff_login()
+        teacher_id = self._teacher_id()
+        with self.store.connect() as db:
+            admin_id = db.execute("SELECT id FROM college_user WHERE username='admin1'").fetchone()[0]
+            student_id = db.execute("SELECT id FROM student_info WHERE college=? AND student_no='2026001'",
+                                    (COLLEGE,)).fetchone()[0]
+            db.execute("INSERT INTO student_teacher_memberships VALUES (?,?,?)", (student_id, teacher_id, COLLEGE))
+        other = self.client.post(courses, json={"name": "其他教师课程", "college": COLLEGE,
+                                               "teacher_id": admin_id, "class_names": ["会计2601"]})
+        self.assertEqual(other.status_code, 200, other.text)
+        other_id = other.json()["course"]["id"]
+        logged_in = self.client.post("/api/training/staff/auth/login",
+                                     json={"username": "teacher1", "password": "tea-pass"})
+        self.assertEqual(logged_in.status_code, 200, logged_in.text)
+        self.assertEqual(self.client.get(courses).json()["courses"], [])
+        self.assertEqual(self.client.get(f"{courses}/{other_id}/roster").status_code, 404)
+        self.assertEqual(self.client.patch(f"{courses}/{other_id}", json={"active": False}).status_code, 404)
+        payload = {"name": "本教师课程", "college": COLLEGE, "class_names": ["会计2601"]}
+        self.assertEqual(self.client.post(courses, json={**payload, "teacher_id": admin_id}).status_code, 403)
+        own = self.client.post(courses, json=payload)
+        self.assertEqual(own.status_code, 200, own.text)
+        self.assertEqual((own.json()["course"]["teacher_id"], own.json()["course"]["student_count"]), (teacher_id, 1))
+        own_id = own.json()["course"]["id"]
+        roster = self.client.get(f"{courses}/{own_id}/roster")
+        self.assertEqual([student["student_no"] for student in roster.json()["students"]], ["2026001"])
+        listed = self.client.get(courses).json()["courses"]
+        self.assertEqual([(row["id"], row["student_count"]) for row in listed], [(own_id, roster.json()["count"])])
+        self.assertEqual(self.client.patch(f"{courses}/{own_id}", json={"teacher_id": admin_id}).status_code, 403)
+        self.assertEqual(self.client.patch(f"{courses}/{own_id}", json={"description": "备课"}).status_code, 200)
+        self._staff_login()
+        self.assertEqual(self.client.get(f"{courses}/{own_id}/roster").json()["count"], 2)
+        self.assertEqual(self.client.patch(f"{courses}/{own_id}", json={"teacher_id": admin_id}).status_code, 200)
+        self.client.post("/api/training/staff/auth/login", json={"username": "teacher1", "password": "tea-pass"})
+        self.assertEqual(self.client.get(f"{courses}/{own_id}/roster").status_code, 404)
+
     def test_teacher_list_endpoint(self):
         self._staff_login()
         rows = self.client.get("/api/training/staff/teachers").json()["teachers"]

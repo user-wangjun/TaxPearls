@@ -140,7 +140,7 @@
         <button class="small" id="teacher-import-btn" data-legacy-members data-act="show-teacher-import" hidden>⇪ 教师批量导入（管理员）</button>
       </h2>
       <p class="muted" style="margin-top:-6px;">班级为名册「班级」字段的聚合。学期初整建制迁移：把一个班级的全部在读学生整体改入新班级，逐生写入归属追溯（可审计、不改写历史）；停用学生保持原班级。教师批量导入仅限管理员，只建教师角色账号，每行：登录名,姓名,邮箱可选（空行忽略，重复/错误行带原因反馈）。</p>
-      <div id="class-migrate-form" class="inline-form">
+      <div id="class-migrate-form" class="inline-form" hidden>
         <div class="row">
           <div><label>院校</label><input id="cm-college" readonly></div>
           <div><label>原班级</label><input id="cm-from" list="class-names" placeholder="如 会计2601"></div>

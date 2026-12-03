@@ -151,7 +151,7 @@ class RosterAdminTests(unittest.TestCase):
         self.assertEqual(by["会计2602"]["active_students"], 1)
 
     def test_class_migration_with_history(self):
-        self._login("teacher01", "TeacherPass1!")
+        self._login("admin01", "AdminPass1!")
         res = self.client.post("/api/training/staff/classes/migrate", json={
             "college": COLLEGE, "from_class": "会计2601", "to_class": "会计2701"})
         self.assertEqual(res.status_code, 200, res.text)
@@ -168,7 +168,7 @@ class RosterAdminTests(unittest.TestCase):
                    FROM roster_class_history h LEFT JOIN college_user u ON u.id=h.changed_by""").fetchall()
             self.assertEqual(len(hist), 2)
             self.assertEqual({h["to_class"] for h in hist}, {"会计2701"})
-            self.assertEqual({h["username"] for h in hist}, {"teacher01"})
+            self.assertEqual({h["username"] for h in hist}, {"admin01"})
             self.assertEqual({h["student_id"] for h in hist},
                              {self.students["2026001"], self.students["2026002"]})
         # 追溯端点可见，带学号姓名与操作人
@@ -176,10 +176,27 @@ class RosterAdminTests(unittest.TestCase):
             f"/api/training/staff/class-history?college={COLLEGE}").json()["history"]
         self.assertEqual(len(his), 2)
         self.assertEqual({r["student_no"] for r in his}, {"2026001", "2026002"})
-        self.assertEqual({r["changed_by_name"] for r in his}, {"现教师"})
+        self.assertEqual({r["changed_by_name"] for r in his}, {"管理员"})
+
+    def test_teacher_cannot_migrate_class_or_read_other_students_history(self):
+        self._login("admin01", "AdminPass1!")
+        url = "/api/training/staff/classes/migrate"
+        move = {"college": COLLEGE, "from_class": "会计2601", "to_class": "会计2701"}
+        self.assertEqual(self.client.post(url, json=move).status_code, 200)
+        with self.store.connect() as db:
+            teacher = db.execute("SELECT id FROM college_user WHERE username='teacher01'").fetchone()[0]
+            db.execute("INSERT INTO student_teacher_memberships VALUES (?,?,?)", (self.students["2026001"], teacher, COLLEGE))
+        self._login("teacher01", "TeacherPass1!")
+        self.assertEqual(self.client.post(url, json={**move, "from_class": "会计2701",
+                                                     "to_class": "会计2801"}).status_code, 403)
+        history = self.client.get("/api/training/staff/class-history", params={"college": COLLEGE})
+        self.assertEqual([row["student_no"] for row in history.json()["history"]], ["2026001"])
+        with self.store.connect() as db:
+            row = db.execute("SELECT class_name FROM student_info WHERE id=?", (self.students["2026002"],)).fetchone()
+        self.assertEqual(row[0], "会计2701")
 
     def test_class_migration_rejections(self):
-        self._login("teacher01", "TeacherPass1!")
+        self._login("admin01", "AdminPass1!")
         # 同班级
         self.assertEqual(self.client.post("/api/training/staff/classes/migrate", json={
             "college": COLLEGE, "from_class": "会计2601", "to_class": "会计2601"}).status_code, 422)

@@ -130,7 +130,7 @@ function prepareWorkspacePanel(id) {
     }
     if (id === "adminPanel" || id === "examPanel") await load("member-links.js");
     if (id === "examPanel") {
-      await Promise.all([load("training-workspace.js"), load("policy-source.js"), load(campusStudent() ? "training-portal.js" : "training-staff.js")]);
+      await Promise.all([load("training-workspace.js"), load("policy-source.js"), loadTrainingController(campusStudent() ? "student" : "staff")]);
       if (!teachingWorkspace) teachingWorkspace=window.createTrainingWorkspace({api,valid:()=>!!currentUser&&currentUser.id===teachingViewOwner});
     }
     preparedPanels.add(id);
@@ -1110,7 +1110,9 @@ function enterWorkspace(user) {
   switchPanel(initialWorkspacePanel());
 }
 
-$("btnLogout").addEventListener("click", async () => { if (currentUser?.workspace === "university") { try { await universityWorkspace.logout(); } catch (err) { showToast(err.message); } return; } await api("/api/logout", {method:"POST"}); location.reload(); });
+$("btnLogout").addEventListener("click", async () => {
+  try { await logoutBrowser(); } catch (error) { showError(error.message); }
+});
 document.querySelectorAll("#nav [data-panel]").forEach((b) => b.addEventListener("click", () => switchPanel(b.dataset.panel)));
 
 /* ---------- 用户设置：复用本人通知偏好与现有报告入口 ---------- */

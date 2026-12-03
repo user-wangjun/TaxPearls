@@ -77,11 +77,11 @@ def migrate(db):
 def _session(db, token):
     if not isinstance(token,str) or not 1<=len(token)<=512:
         raise AccessDenied('请重新登录后操作。',401)
-    user = db.execute('''SELECT u.id,u.org_id,u.role FROM sessions s JOIN users u ON u.id=s.user_id
-        WHERE s.token_hash=? AND s.expires_at>? AND u.active=1''',(_digest(token),members.now())).fetchone()
+    from webapp.storage import session_user
+    user = session_user(db, _digest(token))
     if not user:
         raise AccessDenied('请重新登录后操作。',401)
-    return dict(user)
+    return {key: user[key] for key in ('id', 'org_id', 'role')}
 
 
 def _flow_actor(db, row, token):
