@@ -1133,6 +1133,25 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
   assert.equal(evidenceBox.children[2].children[1].textContent,'待完善 1 份');
   evidenceCtx.renderMaterialEvidence([]);
   assert.equal(evidenceBox.hidden,true);assert.equal(evidenceBox.children.length,0);
+  const narrativeNodes = new Map();
+  const narrativeNode = (_tag, _class, text = "") => ({...node(), textContent:text,
+    appendChild(child){this.append(child);}});
+  const narrativeCtx = {el:narrativeNode, $:id => {
+    if (!narrativeNodes.has(id)) narrativeNodes.set(id, narrativeNode());
+    return narrativeNodes.get(id);
+  }};
+  vm.createContext(narrativeCtx);
+  vm.runInContext(source.slice(source.indexOf("function renderAuditNarrative("),
+    source.indexOf('$("btnAuditNarrative").addEventListener')), narrativeCtx);
+  narrativeCtx.renderAuditNarrative({
+    summary:{hit:1, pass:2, skipped:0}, cached:true, model:"test-model", evidence_hash:"evidence-fingerprint",
+    overall_assessment:[{text:"建议复核申报数据。",citations:["R-002"]}],
+    recommendations:[{text:"请核对发票。",citations:["R-005"]}],
+  });
+  const narrativeText = item => [item.textContent, ...item.children.flatMap(narrativeText)];
+  const visibleSummary = narrativeText(narrativeCtx.$("auditNarrativePanel")).join(" ");
+  assert.match(visibleSummary, /命中风险 1 项.*建议复核申报数据。.*请核对发票。/);
+  assert.doesNotMatch(visibleSummary, /来源规则|R-002|R-005|test-model|evidence-fingerprint|证据版本|已保存内容/);
   // Run the mistake controller against reordered API replies and revoked UI ownership.
   const mistakeNodes = new Map(), mistakeCalls = [];
   const mistakeNode = (tag, cls, text) => ({...node(), tag, textContent:text || "", value:"", hidden:false,
