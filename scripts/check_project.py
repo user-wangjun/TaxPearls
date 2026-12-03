@@ -13,29 +13,43 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Round the costliest modules' observed GitHub Actions runtimes to tens of
-# seconds. A test-count fallback keeps new modules in the partition.
+# Median runtime of modules taking at least 20 seconds across three main CI
+# runs at a6e934c and its predecessors, rounded to the nearest five seconds.
 CI_MODULE_SECONDS = {
-    'test_ai_coach': 80,
-    'test_ai_probes': 100,
-    'test_classroom': 110,
-    'test_core_dedup': 90,
-    'test_core_inputs': 220,
-    'test_email_auth_api': 70,
-    'test_enterprise_materials': 330,
-    'test_enterprise_scope': 70,
+    'test_ai_coach': 50,
+    'test_ai_probes': 75,
+    'test_auth_hardening': 30,
+    'test_classroom': 120,
+    'test_core_dedup': 85,
+    'test_core_inputs': 155,
+    'test_core_material_concurrency': 35,
+    'test_email_auth_api': 40,
+    'test_engineering': 25,
+    'test_enterprise_graph': 25,
+    'test_enterprise_materials': 80,
     'test_exercise_generator': 60,
     'test_feishu_binding': 130,
-    'test_material_jobs': 110,
-    'test_member_invitations': 90,
-    'test_members': 90,
-    'test_mistake_book': 90,
-    'test_pdf_ranges': 110,
-    'test_report_archive': 60,
-    'test_tenant_isolation': 110,
-    'test_training_profiles': 110,
-    'test_training_stats': 70,
-    'test_training_tasks': 80,
+    'test_kg_retrieval': 20,
+    'test_legacy_core_inputs': 25,
+    'test_material_jobs': 85,
+    'test_member_invitations': 55,
+    'test_members': 70,
+    'test_mistake_book': 60,
+    'test_notifications': 25,
+    'test_org_reports': 50,
+    'test_pdf_ranges': 55,
+    'test_report_archive': 45,
+    'test_report_protection': 50,
+    'test_rule_conversion': 30,
+    'test_rule_management': 25,
+    'test_supporting_materials': 45,
+    'test_teaching_case_tasks': 65,
+    'test_teaching_rubric': 35,
+    'test_tenant_isolation': 25,
+    'test_training_profiles': 70,
+    'test_training_stats': 55,
+    'test_training_submissions': 50,
+    'test_training_tasks': 60,
 }
 
 
@@ -53,7 +67,8 @@ def shard_suite(suite, index, total):
                 modules.setdefault(test.id().rsplit('.', 2)[0], []).append(test)
     collect(suite)
     buckets = [[] for _ in range(total)]
-    costs = {name: max(len(tests), CI_MODULE_SECONDS.get(name, 0)) for name, tests in modules.items()}
+    # The remaining modules typically take about half a second per test.
+    costs = {name: CI_MODULE_SECONDS.get(name, (len(tests) + 1) // 2) for name, tests in modules.items()}
     loads = [0] * total
     for name in sorted(modules, key=lambda name: (-costs[name], name)):
         bucket = min(range(total), key=lambda number: (loads[number], number))
@@ -87,6 +102,7 @@ def main():
     modes.add_argument('--tests-only', action='store_true')
     parser.add_argument('--shard', default='0/1', metavar='INDEX/TOTAL')
     parser.add_argument('--test-timeout', type=int, default=0, metavar='SECONDS')
+    parser.add_argument('--durations', type=int, metavar='N', help='print the N slowest tests (0 for all)')
     options = parser.parse_args()
     try:
         index, total = map(int, options.shard.split('/'))
@@ -94,6 +110,8 @@ def main():
             raise ValueError
     except ValueError:
         parser.error('invalid shard or test timeout')
+    if options.durations is not None and options.durations < 0:
+        parser.error('--durations must be non-negative')
     os.chdir(ROOT)
     sys.path.insert(0, str(ROOT))
     def fingerprint():
@@ -132,7 +150,7 @@ def main():
             suite = shard_suite(suite, index, total)
             TimedResult.timeout = options.test_timeout
             print(f'Shard {index}/{total}: {suite.countTestCases()} tests', flush=True)
-            result = unittest.TextTestRunner(verbosity=2, resultclass=TimedResult).run(suite)
+            result = unittest.TextTestRunner(verbosity=2, resultclass=TimedResult, durations=options.durations).run(suite)
             success = result.wasSuccessful()
     after = fingerprint()
     changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
