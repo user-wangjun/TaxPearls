@@ -142,54 +142,244 @@ const metricSpecs = [["营业收入","营业收入"],["营业成本","营业成�
 const metricOf = (r,key) => r.metrics[key];
 const amount = m => m ? Number(m.value).toLocaleString("zh-CN", {minimumFractionDigits:2,maximumFractionDigits:2}) : "未提供";
 function option(select,value,label) { const o=el("option",null,label);o.value=value;select.append(o); }
-/* ---------- 自绘下拉：弹层最多显示 10 项，超出出滚动条 ----------
-   原生 <select> 的弹出列表由浏览器渲染，无法限制可见条数。
-   做法：隐藏原生 select（仍是唯一数据源），套一层按钮 + 列表面板；
-   select 的 options 重新生成时由 MutationObserver 自动同步，调用方零改动。 */
-const DROPDOWN_VISIBLE_ITEMS = 10;
-function enhanceSelect(select){
-  if (select.closest(".dropdown")) return;
-  const wrap = document.createElement("div"); wrap.className = "dropdown";
-  select.parentNode.insertBefore(wrap, select); wrap.append(select);
-  select.style.display = "none";
-  const toggle = document.createElement("button");
-  toggle.type = "button"; toggle.className = "dropdown-toggle";
-  toggle.setAttribute("aria-haspopup", "listbox"); toggle.setAttribute("aria-expanded", "false");
-  const menu = document.createElement("div");
-  menu.className = "dropdown-menu"; menu.setAttribute("role", "listbox");
-  wrap.append(toggle, menu);
-  const close = () => { wrap.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); };
-  toggle.addEventListener("click", e => {
-    e.stopPropagation();
-    const willOpen = !wrap.classList.contains("open");
-    document.querySelectorAll(".dropdown.open").forEach(d => { d.classList.remove("open"); d.querySelector(".dropdown-toggle")?.setAttribute("aria-expanded", "false"); });
-    if (willOpen) {
-      wrap.classList.add("open"); toggle.setAttribute("aria-expanded", "true");
-      menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-    }
-  });
-  menu.addEventListener("click", e => {
-    e.stopPropagation();
-    const item = e.target.closest(".dropdown-item"); if (!item) return;
-    if (select.value !== item.dataset.value) { select.value = item.dataset.value; select.dispatchEvent(new Event("change", { bubbles: true })); }
-    close(); refresh();
-  });
-  document.addEventListener("click", close);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-  function refresh() {
-    toggle.textContent = select.selectedOptions[0]?.textContent ?? "";
-    menu.replaceChildren(...Array.from(select.options).map(o => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "dropdown-item"; b.dataset.value = o.value;
-      b.textContent = o.textContent; b.setAttribute("role", "option");
-      b.setAttribute("aria-selected", String(o.value === select.value));
-      return b;
-    }));
+const SEARCHABLE_SELECT_MIN_OPTIONS = 9;
+let dismissSelectPicker;
+
+function enhanceSearchableSelect(select) {
+  const caption = select.dataset.searchLabel;
+  const popup = el("div", "select-picker");
+  if (typeof popup.showPopover !== "function") return;
+
+  const labels = Array.from(select.labels, label => [label, label.getAttribute("for")]);
+  const wrap = el("span", "searchable-select");
+  const toggle = el("button", "dropdown-toggle select-picker-toggle");
+  toggle.id = select.id + "PickerToggle";
+  toggle.type = "button";
+  toggle.hidden = true;
+  toggle.setAttribute("aria-haspopup", "listbox");
+  toggle.setAttribute("aria-expanded", "false");
+
+  const search = el("input", "select-picker-search");
+  search.type = "search";
+  search.autocomplete = "off";
+  search.placeholder = "搜索" + caption;
+  search.setAttribute("aria-label", search.placeholder);
+  search.setAttribute("role", "combobox");
+  search.setAttribute("aria-autocomplete", "list");
+  search.setAttribute("aria-expanded", "false");
+
+  const list = el("div", "select-picker-options");
+  list.id = select.id + "PickerOptions";
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", caption);
+  const empty = el("p", "select-picker-empty", "没有匹配的选项");
+  empty.setAttribute("role", "status");
+  for (const control of [toggle, search]) control.setAttribute("aria-controls", list.id);
+  popup.setAttribute("popover", "manual");
+  popup.append(search, list, empty);
+
+  const viewport = window.visualViewport;
+  let watch, active, matches = [];
+  const chosen = () => select.selectedOptions[0];
+  const getOptions = () => Array.from(select.options).filter(option =>
+    !option.hidden && !option.closest("optgroup[hidden]"));
+  const normalize = text => text.normalize("NFKC").toLocaleLowerCase().trim();
+
+  function syncLabel() {
+    toggle.setAttribute("aria-label", [caption, chosen()?.label].filter(Boolean).join(" "));
   }
-  new MutationObserver(refresh).observe(select, { childList: true });
-  refresh();
+
+  function setActive(row, reveal = false) {
+    active?.removeAttribute("data-active");
+    active = row;
+    if (!row) {
+      search.removeAttribute("aria-activedescendant");
+      return;
+    }
+    row.dataset.active = "true";
+    search.setAttribute("aria-activedescendant", row.id);
+    if (reveal) {
+      const bounds = row.getBoundingClientRect(), frame = list.getBoundingClientRect();
+      if (bounds.top < frame.top) list.scrollTop += bounds.top - frame.top;
+      if (bounds.bottom > frame.bottom) list.scrollTop += bounds.bottom - frame.bottom;
+    }
+  }
+
+  function renderOptions() {
+    const terms = normalize(search.value).split(/\s+/);
+    const filtered = getOptions().filter(option => terms.every(term => normalize(option.label).includes(term)));
+    const rows = filtered.map(option => {
+      const row = el("div", "select-picker-option", option.label);
+      row.id = list.id + "-" + option.index;
+      row.dataset.index = option.index;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(option.selected));
+      if (option.matches(":disabled")) row.setAttribute("aria-disabled", "true");
+      return row;
+    });
+    list.replaceChildren(...rows);
+    empty.hidden = !!rows.length;
+    matches = rows.filter(row => !row.hasAttribute("aria-disabled"));
+    list.scrollTop = 0;
+    setActive(matches.find(row => row.getAttribute("aria-selected") === "true") || matches[0]);
+    position();
+    if (watch) setActive(active, true);
+  }
+
+  function close(restoreFocus = false) {
+    if (!watch) return;
+    watch.abort();
+    watch = null;
+    dismissSelectPicker = null;
+    popup.hidePopover();
+    toggle.setAttribute("aria-expanded", "false");
+    search.setAttribute("aria-expanded", "false");
+    if (restoreFocus) toggle.focus({preventScroll: true});
+  }
+
+  function position() {
+    if (!watch) return;
+    const anchor = toggle.getBoundingClientRect();
+    const edge = 12, gap = 6, maxHeight = 248;
+    const left = (viewport?.offsetLeft ?? 0) + edge, top = (viewport?.offsetTop ?? 0) + edge;
+    const right = left + (viewport?.width ?? innerWidth) - 2 * edge;
+    const bottom = top + (viewport?.height ?? innerHeight) - 2 * edge;
+    const below = bottom - anchor.bottom - gap, above = anchor.top - top - gap;
+    const flip = below < maxHeight && above > below;
+    const height = Math.min(maxHeight, flip ? above : below);
+    if (toggle.matches(":disabled") || !anchor.width || height < 80 ||
+        anchor.bottom <= top - edge || anchor.top >= bottom + edge) {
+      close();
+      return;
+    }
+    const width = Math.min(Math.max(anchor.width, 240), right - left);
+    popup.style.width = width + "px";
+    popup.style.maxHeight = height + "px";
+    popup.style.left = Math.max(left, Math.min(anchor.left, right - width)) + "px";
+    popup.style.top = (flip ? anchor.top - gap - popup.offsetHeight : anchor.bottom + gap) + "px";
+  }
+
+  function open(focusSearch) {
+    dismissSelectPicker?.();
+    dismissSelectPicker = close;
+    watch = new AbortController();
+    const {signal} = watch;
+    search.value = "";
+    popup.showPopover();
+    toggle.setAttribute("aria-expanded", "true");
+    search.setAttribute("aria-expanded", "true");
+    renderOptions();
+    if (signal.aborted) return;
+    if (focusSearch) search.focus({preventScroll: true});
+
+    const dismissOutside = event => {
+      if (!toggle.contains(event.target) && !popup.contains(event.target)) close();
+    };
+    document.addEventListener("pointerdown", dismissOutside, {capture: true, signal});
+    document.addEventListener("focusin", dismissOutside, {signal});
+    window.addEventListener("scroll", event => {
+      if (!popup.contains(event.target)) position();
+    }, {capture: true, signal});
+    window.addEventListener("resize", position, {signal});
+    viewport?.addEventListener("scroll", position, {signal});
+    viewport?.addEventListener("resize", position, {signal});
+    const resize = new ResizeObserver(position);
+    resize.observe(toggle);
+    resize.observe(select.closest("fieldset") || wrap.parentElement);
+    requestAnimationFrame(() => { if (!signal.aborted) position(); });
+    const intersection = new IntersectionObserver(([entry]) => {
+      if (!entry.intersectionRatio) close();
+    });
+    intersection.observe(toggle);
+    signal.addEventListener("abort", () => {
+      resize.disconnect();
+      intersection.disconnect();
+    }, {once: true});
+  }
+
+  function commit(row) {
+    if (!matches.includes(row)) return;
+    const index = Number(row.dataset.index);
+    if (select.selectedIndex !== index) {
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event("input", {bubbles: true}));
+      select.dispatchEvent(new Event("change", {bubbles: true}));
+    }
+    syncLabel();
+    close(true);
+  }
+
+  function onKey(event) {
+    if (event.isComposing) return;
+    if (event.key === "Escape" && watch) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!watch) {
+        open(true);
+      } else {
+        search.focus({preventScroll: true});
+        const index = matches.indexOf(active) + (event.key === "ArrowDown" ? 1 : -1);
+        setActive(matches[Math.max(0, Math.min(index, matches.length - 1))], true);
+      }
+    } else if (event.key === "Enter" && event.target === search) {
+      event.preventDefault();
+      commit(active);
+    }
+  }
+
+  function sync() {
+    const enhanced = !select.hidden && getOptions().length >= SEARCHABLE_SELECT_MIN_OPTIONS;
+    if (enhanced && !wrap.isConnected) {
+      const focused = document.activeElement === select;
+      select.before(wrap);
+      wrap.append(select, toggle, popup);
+      select.setAttribute("aria-hidden", "true");
+      select.tabIndex = -1;
+      for (const [label] of labels) label.htmlFor = toggle.id;
+      toggle.hidden = false;
+      if (focused) toggle.focus({preventScroll: true});
+    } else if (!enhanced && wrap.isConnected) {
+      const focused = wrap.contains(document.activeElement);
+      close();
+      wrap.replaceWith(select);
+      select.removeAttribute("aria-hidden");
+      select.removeAttribute("tabindex");
+      for (const [label, original] of labels) {
+        if (original === null) label.removeAttribute("for");
+        else label.htmlFor = original;
+      }
+      if (focused) select.focus({preventScroll: true});
+    }
+    toggle.disabled = select.disabled;
+    syncLabel();
+    if (watch) {
+      if (toggle.disabled) close();
+      else renderOptions();
+    }
+  }
+
+  toggle.addEventListener("focus", syncLabel);
+  toggle.addEventListener("click", event => {
+    if (watch) close(true);
+    else open(event.pointerType !== "touch");
+  });
+  toggle.addEventListener("keydown", onKey);
+  search.addEventListener("keydown", onKey);
+  search.addEventListener("input", renderOptions);
+  list.addEventListener("mousedown", event => {
+    if (event.target.closest(".select-picker-option")) event.preventDefault();
+  });
+  list.addEventListener("click", event => commit(event.target.closest(".select-picker-option")));
+  select.addEventListener("change", syncLabel);
+  new MutationObserver(sync).observe(select, {subtree: true, childList: true, characterData: true,
+    attributeFilter: ["disabled", "hidden", "label", "selected", "value"]});
+  sync();
 }
-enhanceSelect($("dashboardCompany"));
+
+document.querySelectorAll("select[data-search-label]").forEach(enhanceSearchableSelect);
 
 function action(label,fn) { const b=el("button","btn re",label);b.addEventListener("click",fn);return b; }
 let dashboardAuditRequest = 0;

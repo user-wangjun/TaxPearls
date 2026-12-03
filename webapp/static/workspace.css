@@ -432,6 +432,47 @@ body.workspace-ready #appFooter { background: transparent; color: var(--ink-2); 
 }
 #appMain .field :is(input:not([type=checkbox]):not([type=radio]), select),
 #appMain .dropdown-toggle { min-height: 46px; }
+/* The original select displays its live value under the searchable trigger. */
+#appMain .searchable-select { display:grid; width:100%; min-width:0; position:relative; }
+#appMain .searchable-select > select {
+  grid-area:1 / 1; width:100%; box-sizing:border-box; pointer-events:none;
+  --select-arrow-layer: ;
+}
+html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-toggle {
+  grid-area:1 / 1; width:100%; height:100%; position:relative;
+  border:0 !important; border-radius:inherit; background:transparent !important; box-shadow:none !important;
+}
+#appMain .searchable-select > .select-picker-toggle:focus-visible {
+  outline:2px solid var(--ink-2); outline-offset:2px;
+}
+#appMain .select-picker {
+  display:none; position:fixed; inset:auto; margin:0; box-sizing:border-box; padding:8px; overflow:hidden;
+  border:1px solid var(--line); border-radius:calc(12px * var(--continuous-corner-scale, 1));
+  corner-shape:squircle; border-shape:--continuous-corners(12px);
+  background:var(--card); color:var(--ink); box-shadow:0 8px 28px #0003;
+}
+#appMain .select-picker:popover-open { display:flex; flex-direction:column; gap:4px; }
+#appMain .select-picker .select-picker-search {
+  flex:none; min-width:0; width:100%; box-sizing:border-box; min-height:36px; padding:5px 10px;
+  font:inherit; font-size:14px;
+}
+#appMain .select-picker-options { --select-option-min-height:36px; min-height:0; max-height:calc(5 * var(--select-option-min-height)); overflow-y:auto; overscroll-behavior:contain; }
+#appMain .select-picker-option {
+  box-sizing:border-box; min-height:var(--select-option-min-height); padding:8px 10px; border-radius:6px;
+  font-size:14px; line-height:20px; overflow-wrap:anywhere; cursor:pointer;
+}
+#appMain .select-picker-option[aria-selected=true] { font-weight:600; }
+#appMain .select-picker-option[aria-disabled=true] { color:var(--ink-2); cursor:default; }
+#appMain .select-picker-option:is([data-active=true], :hover:not([aria-disabled=true])) { background:var(--line); }
+#appMain .select-picker-empty { margin:0; padding:8px 10px; font-size:13px; color:var(--ink-2); }
+@media (pointer:coarse) {
+  #appMain .select-picker .select-picker-search { font-size:16px; }
+}
+@media (forced-colors:active) {
+  #appMain .searchable-select > select { appearance:none; padding-inline-end:calc(var(--select-arrow-inset) + 20px); }
+  #appMain .select-picker-toggle { forced-color-adjust:none; }
+  #appMain .select-picker-option[data-active=true] { outline:1px solid Highlight; outline-offset:-1px; }
+}
 #appMain .field textarea { min-height: 90px; resize: vertical; }
 #appMain .field input::placeholder,
 #appMain .field textarea::placeholder { color: #778896; }
@@ -702,7 +743,8 @@ html[data-theme=dark] #appMain .trend-area-start { stop-opacity: .22; }
 #auditPanel .audit-page-controls { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
 #auditPanel .audit-company-field { width: clamp(250px, 30vw, 400px); min-width: 0; }
 #auditPanel .audit-select { display: block; }
-#auditPanel .audit-select > select {
+#auditPanel .audit-select > select,
+#auditPanel .audit-select .searchable-select > select {
   display: block;
   width: 100%;
 }
