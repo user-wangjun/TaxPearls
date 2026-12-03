@@ -116,7 +116,7 @@ async function enterApp(user) {
         loadClientScript("/university-workspace.js?v=20261029-student-kp-pages-2"),
         loadClientScript("/console.js?v=20261202-risk-audit-mobile"),
         loadClientScript("/vuelendar.bundle.js?v=20261115-3")
-      ]).then(() => loadClientScript("/workspace.js?v=20261203-nav-selection"))
+      ]).then(() => loadClientScript("/workspace.js?v=20261203-searchable-selects"))
         .catch(error => { workspaceScripts = null; throw error; });
     }
     await workspaceScripts;
