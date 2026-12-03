@@ -11,11 +11,17 @@
 (() => {
   const key = "taxpearls.theme", choices = ["light", "dark", "system"];
   const system = window.matchMedia?.("(prefers-color-scheme: dark)");
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   let preference = "light";
   try { const saved = localStorage.getItem(key); if (choices.includes(saved)) preference = saved; } catch (_) {}
+  function resolvedTheme() {
+    return preference === "system" ? (system?.matches ? "dark" : "light") : preference;
+  }
   function apply() {
-    document.documentElement.dataset.theme = preference === "system" ? (system?.matches ? "dark" : "light") : preference;
-    document.documentElement.dataset.themePreference = preference;
+    const appearance = document.documentElement.dataset;
+    const theme = resolvedTheme();
+    if (appearance.theme !== theme) appearance.theme = theme;
+    if (appearance.themePreference !== preference) appearance.themePreference = preference;
     const labels = {light:"亮色", dark:"暗色", system:"跟随系统"};
     const button = document.getElementById("themeCycle");
     const next = choices[(choices.indexOf(preference) + 1) % choices.length];
@@ -34,11 +40,22 @@
       icon.toggleAttribute("hidden", icon.dataset.themeIcon !== preference);
     });
   }
+  function updateAppearance() {
+    if (document.documentElement.dataset.theme !== resolvedTheme()
+        && document.body?.classList.contains("workspace-ready")
+        && !reducedMotion?.matches
+        && typeof document.startViewTransition === "function") {
+      // A skipped animation still applies the latest preference in the callback.
+      document.startViewTransition(apply).ready.catch(() => {});
+      return;
+    }
+    apply();
+  }
   function select(value) {
     if (!choices.includes(value)) return;
     preference = value;
     try { localStorage.setItem(key, value); } catch (_) {}
-    apply();
+    updateAppearance();
   }
   function mount() {
     document.querySelectorAll("#themeOptions [data-theme-select]").forEach(option => {
@@ -52,18 +69,21 @@
   apply();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
   else mount();
-  const systemChanged = () => { if (preference === "system") apply(); };
+  const systemChanged = () => { if (preference === "system") updateAppearance(); };
   if (system?.addEventListener) system.addEventListener("change", systemChanged);
   else system?.addListener?.(systemChanged);
   window.addEventListener("storage", event => {
     if (event.key !== key && event.key !== null) return;
     preference = choices.includes(event.newValue) ? event.newValue : "light";
-    apply();
+    updateAppearance();
   });
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="/logo">
 <style>
+  ::view-transition-group(root) { animation-duration: 320ms; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: ease-in-out; }
+
   :root {
     --navy: #1a2b4c; --navy-2: #2c4270; --gold: #b8860b; --gold-2: #d4a017;
     --bg: #f5f6fa; --card: #ffffff; --line: #e3e6ee;
@@ -202,9 +222,13 @@
   /* 自绘下拉组件：原生 select 弹层无法控制可见条数，改用按钮 + 列表面板 */
   .dropdown { position:relative; }
   .dropdown-toggle { width:100%; border:1px solid var(--line); border-radius:calc(6px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(6px); padding:10px 12px; padding-inline-end:calc(var(--select-arrow-inset) + 20px); font:inherit; background:#fff; text-align:left; cursor:pointer; position:relative; transition:border-color .16s,box-shadow .16s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .dropdown-toggle::after { content:""; position:absolute; inset-inline-end:var(--select-arrow-inset); inset-block-start:50%; width:12px; height:8px; transform:translateY(-50%); background:var(--select-chevron) center / contain no-repeat; pointer-events:none; }
+  .dropdown-toggle::after { content:""; position:absolute; inset-inline-end:var(--select-arrow-inset); inset-block-start:50%; width:12px; height:12px; transform:translateY(-50%) rotate(0deg); background:var(--select-chevron-closed) center / contain no-repeat; pointer-events:none; transition:transform var(--select-arrow-motion); }
+  .dropdown-toggle[aria-expanded="true"]::after { transform:translateY(-50%) rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .dropdown-toggle::after { transition:none; }
+  }
   @media (forced-colors:active) {
-    .dropdown-toggle::after { content:"▾"; width:auto; height:auto; background:none; color:ButtonText; }
+    .dropdown-toggle::after { content:"▸"; width:auto; height:auto; background:none; color:ButtonText; }
   }
   .dropdown-toggle:focus-visible { outline:none; border-color:#c3942d; box-shadow:0 0 0 3px #d4a01720; }
   .dropdown.open .dropdown-toggle { border-color:#c3942d; box-shadow:0 0 0 3px #d4a01720; }
@@ -471,9 +495,9 @@
 
 </style>
 <link rel="stylesheet" href="/continuous-corners.css?v=20261202-3">
-<link rel="stylesheet" href="/select-controls.css?v=20261203">
+<link rel="stylesheet" href="/select-controls.css?v=20261203-chevron-rotate">
 <link rel="stylesheet" href="/university.css?v=20261203-select-spacing">
-<link rel="stylesheet" href="/workspace.css?v=20261203-rounded-edges">
+<link rel="stylesheet" href="/workspace.css?v=20261203-dark-card-finish">
 <link rel="preload" as="image" href="/auth-ocean-poster-desktop.webp?v=20261006-shape-1" media="(min-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" href="/auth-ocean-poster-mobile.webp?v=20261006-shape-1" media="(max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="stylesheet" href="/auth-glass.css?v=bezier-corners-20261202-2">
