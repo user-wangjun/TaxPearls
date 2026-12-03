@@ -11,6 +11,7 @@
   --sub-card-bg: rgba(255,255,255,.05);
   --text: #e9eef5;
   --text-weak: #7d93a9;
+  --select-chevron: var(--select-chevron-dark);
 }
 * { box-sizing: border-box; }
 body {
@@ -66,7 +67,7 @@ input, select, textarea {
   width: 100%; padding: 8px 10px;
   border: 1px solid rgba(255,255,255,.22);
   border-radius: calc(8px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(8px); font-size: 14px; font-family: inherit;
-  background: rgba(255,255,255,.08);
+  background: var(--select-arrow-layer,) rgba(255,255,255,.08);
   color: var(--text);
 }
 input::placeholder, textarea::placeholder { color: #6f8598; }

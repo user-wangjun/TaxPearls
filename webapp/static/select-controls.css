@@ -1,0 +1,22 @@
+:root {
+  --select-chevron-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23566472' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23d9dfe5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-chevron: var(--select-chevron-light);
+  --select-arrow-inset: 14px;
+}
+
+:root[data-theme=dark] { --select-chevron: var(--select-chevron-dark); }
+
+@media (forced-colors: none) {
+  select:where(:not([multiple], [size]:not([size="0"], [size="1"]))) {
+    --select-arrow-side: right;
+    --select-arrow-layer: var(--select-chevron) var(--select-arrow-side) var(--select-arrow-inset) center / 12px 8px no-repeat padding-box,;
+    appearance: none;
+    background: var(--select-arrow-layer) Field;
+    /* Reserve the arrow and the text gap through compact form padding overrides. */
+    padding-inline-end: calc(var(--select-arrow-inset) + 20px) !important;
+    text-overflow: ellipsis;
+  }
+
+  select:dir(rtl) { --select-arrow-side: left; }
+}

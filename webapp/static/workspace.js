@@ -6,6 +6,42 @@ const mobileNavToggle = document.getElementById("mobileNavToggle");
 const navBackdrop = document.getElementById("navBackdrop");
 const mobileNavQuery = window.matchMedia("(max-width: 760px)");
 const drawerBackground = new Map();
+
+const navSelection = workspaceNav.querySelector(".nav-selection");
+if (navSelection && typeof ResizeObserver === "function") {
+  let selectedButton = null;
+  function syncNavSelection() {
+    const button = workspaceNav.querySelector(":scope > button[data-panel].active, #universityNav button.active");
+    if (button !== selectedButton) {
+      if (selectedButton) resize.unobserve(selectedButton);
+      selectedButton = button;
+      if (button) resize.observe(button);
+    }
+
+    const rect = button?.getBoundingClientRect();
+    if (!rect?.width || !rect.height) {
+      navSelection.hidden = true;
+      return;
+    }
+    const navRect = workspaceNav.getBoundingClientRect();
+    // The drawer can scroll independently of the page.
+    const left = rect.left - navRect.left - workspaceNav.clientLeft + workspaceNav.scrollLeft;
+    const top = rect.top - navRect.top - workspaceNav.clientTop + workspaceNav.scrollTop;
+    navSelection.style.left = `${left}px`;
+    navSelection.style.width = `${rect.width}px`;
+    navSelection.style.height = `${rect.height}px`;
+    navSelection.style.transform = `translateY(${top}px)`;
+    navSelection.hidden = false;
+  }
+  const resize = new ResizeObserver(syncNavSelection);
+  for (const node of [workspaceNav, ...workspaceNav.querySelectorAll(".nav-brand, .nav-heading")]) {
+    resize.observe(node);
+  }
+  new MutationObserver(records => {
+    if (records.some(record => record.target !== navSelection)) syncNavSelection();
+  }).observe(workspaceNav, {subtree:true, childList:true, attributes:true, attributeFilter:["class", "hidden", "style"]});
+}
+
 function setNavCollapsed(collapsed) {
   const mobile = mobileNavQuery.matches, open = mobile && !collapsed;
   workspace.classList.toggle("nav-collapsed", collapsed);
