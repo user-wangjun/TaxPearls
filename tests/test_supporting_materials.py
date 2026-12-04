@@ -264,19 +264,30 @@ class SupportingAPITests(unittest.TestCase):
         self.assertEqual(current["documents"], task["documents"])
         self.assertEqual(self.client.get(base + "/originals/" + doc["id"]).status_code, 200)
 
-    def test_pdf_preview_is_inline_but_excel_remains_a_download(self):
-        task = self.extra(self.create(), "说明.pdf", core_tests.pdf_table()).json()
+    def test_pdf_and_excel_previews_preserve_original_downloads(self):
+        pdf = core_tests.pdf_table()
+        task = self.extra(self.create(), "说明.pdf", pdf).json()
         doc = task["documents"][0]
         base = f"/api/enterprise/input-tasks/{task['id']}"
         preview = self.client.get(base + "/originals/" + doc["id"] + "?preview=true")
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview.headers["content-type"], "application/pdf")
         self.assertTrue(preview.headers["content-disposition"].startswith("inline;"))
-        self.assertEqual(self.client.get(base + "/originals/" + doc["id"]).content, core_tests.pdf_table())
-        task = self.upload(task, "account_balance")
-        excel = task["documents"][-1]
-        response = self.client.get(base + "/originals/" + excel["id"] + "?preview=true")
-        self.assertTrue(response.headers["content-disposition"].startswith("attachment;"))
+        self.assertEqual(self.client.get(base + "/originals/" + doc["id"]).content, pdf)
+
+        workbook = core_tests.book("account_balance")
+        uploaded = self.extra(task, "科目说明.xlsx", workbook)
+        self.assertEqual(uploaded.status_code, 200, uploaded.text)
+        excel = next(doc for doc in uploaded.json()["documents"] if doc["name"] == "科目说明.xlsx")
+        url = base + "/originals/" + excel["id"]
+        preview = self.client.get(url, params={"preview": "true"})
+        self.assertEqual(preview.status_code, 200, preview.text)
+        self.assertIn("text/html", preview.headers["content-type"])
+        self.assertIn("库存现金", preview.text)
+        download = self.client.get(url)
+        self.assertEqual(download.status_code, 200, download.text)
+        self.assertTrue(download.headers["content-disposition"].startswith("attachment;"))
+        self.assertEqual(download.content, workbook)
 
     def test_deleted_file_frees_upload_capacity(self):
         task = self.create()
