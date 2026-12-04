@@ -720,14 +720,18 @@ def register(app, get_store, get_user, allow, static_dir):
             raise HTTPException(422, str(exc)) from None
 
     @app.get("/api/enterprise/input-tasks/{task_id}/originals/{file_id}")
-    def original(task_id: str, file_id: str, preview: bool = False,
+    def original(task_id: str, file_id: str, preview: bool = False, sheet: int = 0, page: int = 1,
                  session: str | None = Cookie(default=None, alias="taxpearls_session")):
         user = actor(session)
         value = read(user, task_id)
         _, raw = batches.original(get_store(), user, task_id, file_id)
         name = value["source_options"][file_id]["original_name"]
+        extension = name.rsplit(".", 1)[-1].lower()
+        if preview and extension in {"xls", "xlsx"}:
+            from webapp.workbook_preview import workbook_preview
+            return workbook_preview(name, raw, sheet, page)
         media = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
-        inline_type = media.get(name.rsplit(".", 1)[-1].lower()) if preview else None
+        inline_type = media.get(extension) if preview else None
         return Response(
             raw,
             media_type=inline_type or "application/octet-stream",

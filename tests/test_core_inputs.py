@@ -2018,6 +2018,50 @@ class CoreAPITests(unittest.TestCase):
         self.assertEqual(fresh["revision"], task["revision"])
         self.assertEqual(fresh["files"], [])
 
+    def test_original_workbook_preview_uses_retained_cells_and_keeps_download(self):
+        task = self.create()
+        url = f"/api/enterprise/input-tasks/{task['id']}"
+        vat = load_workbook(BytesIO(book("vat_declaration")))
+        extra = vat.create_sheet("申报附表")
+        extra["A1"] = "<b>附表原文</b>"
+        extra["A31"] = "附表第 31 行"
+        vat.create_sheet("隐藏工作表").sheet_state = "hidden"
+        stream = BytesIO()
+        vat.save(stream)
+        vat.close()
+        for kind, filename, raw, label in (
+            ("account_balance", "科目余额表.xlsx", book("account_balance"), "库存现金"),
+            ("account_balance", "旧版余额表.xls", balance_xls(), "库存现金"),
+            ("vat_declaration", "增值税申报表.xlsx", stream.getvalue(), "应税销售额"),
+        ):
+            upload = self.client.post(url + "/files", data={
+                "expected_revision": str(task["revision"]), "material_type": kind,
+            }, files={"files": (filename, raw)})
+            self.assertEqual(upload.status_code, 200, upload.text)
+            task = upload.json()
+            file_id = next(key for key, item in task["source_options"].items() if item["original_name"] == filename)
+            original = f"{url}/originals/{file_id}"
+            preview = self.client.get(original, params={"preview": "true"})
+            self.assertEqual(preview.status_code, 200, preview.text)
+            self.assertIn("text/html", preview.headers["content-type"])
+            self.assertIn("no-store", preview.headers["cache-control"])
+            self.assertIn(filename, preview.text)
+            self.assertIn(label, preview.text)
+            self.assertEqual(self.client.get(original).content, raw)
+
+        self.assertIn("申报附表", preview.text)
+        self.assertNotIn("隐藏工作表", preview.text)
+        appendix = self.client.get(original, params={"preview": "true", "sheet": 1})
+        self.assertIn("&lt;b&gt;附表原文&lt;/b&gt;", appendix.text)
+        self.assertNotIn("附表第 31 行", appendix.text)
+        second_page = self.client.get(original, params={"preview": "true", "sheet": 1, "page": 2})
+        self.assertIn("附表第 31 行", second_page.text)
+        self.assertIn('scope="row">31', second_page.text)
+        self.login(self.foreign)
+        blocked = self.client.get(original, params={"preview": "true"})
+        self.assertIn(blocked.status_code, (403, 404))
+        self.assertNotIn("应税销售额", blocked.text)
+
     def test_all_pdf_slots_preserve_original_and_invoice_review_roundtrip(self):
         task = self.create()
         url = "/api/enterprise/input-tasks/" + task["id"]
