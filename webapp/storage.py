@@ -8,6 +8,8 @@ logged-in browser session.
 from __future__ import annotations
 
 import hashlib
+from heapq import merge
+from itertools import islice
 import json
 import logging
 import os
@@ -1320,7 +1322,7 @@ class Store:
         return self.get_report_version(audit_id, version)
 
     def search_audits(self, user, query="", period="", date_from=None, date_to=None,
-                      risk="all", page=1, page_size=20):
+                      risk="all", page=1, page_size=20, *, include_tasks=False):
         def literal(value):
             return "%" + value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
@@ -1344,13 +1346,28 @@ class Store:
             db.execute("BEGIN")
             current_actor(db, user)
             total = db.execute("SELECT COUNT(*) " + join, args).fetchone()[0]
-            rows = db.execute("""SELECT a.id,a.company_name,a.taxpayer_id,a.period,a.audited_at,a.summary_json,
-                              (SELECT COUNT(*) FROM audit_report_versions v WHERE v.audit_id=a.id) AS report_versions """ + join
-                              + " ORDER BY a.audited_at DESC,a.rowid DESC LIMIT ? OFFSET ?",
-                              [*args, page_size, (page-1)*page_size]).fetchall()
+            task_rows = []
+            if include_tasks:
+                from webapp import core_reports
+                task_rows = core_reports.archive_history(db, user, query, period, date_from, date_to, risk)
+                total += len(task_rows)
+            sql = """SELECT a.id,a.company_name,a.taxpayer_id,a.period,a.audited_at,a.summary_json,
+                     (SELECT COUNT(*) FROM audit_report_versions v WHERE v.audit_id=a.id) AS report_versions """ + join
+            sql += " ORDER BY a.audited_at DESC,a.rowid DESC"
+            offset = (page - 1) * page_size
+            if offset >= total:
+                rows = []
+            elif task_rows:
+                ordered = merge(db.execute(sql, args), task_rows, key=lambda row: row["audited_at"], reverse=True)
+                rows = list(islice(ordered, offset, offset + page_size))
+            else:
+                rows = db.execute(sql + " LIMIT ? OFFSET ?", [*args, page_size, offset]).fetchall()
         items = []
         for row in rows:
-            item = dict(row); item["summary"] = json.loads(item.pop("summary_json")); items.append(item)
+            item = dict(row)
+            if "summary_json" in item:
+                item["summary"] = json.loads(item.pop("summary_json"))
+            items.append(item)
         return {"items": items, "total": total, "page": page, "page_size": page_size}
 
     def org_report_sources(self, user):

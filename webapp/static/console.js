@@ -91,7 +91,7 @@ function prepareWorkspacePanel(id) {
   if (preparedPanels.has(id)) return Promise.resolve();
   if (panelPreparations.has(id)) return panelPreparations.get(id);
   const preparation = (async () => {
-    const versions={"core-inputs.js":"20261201-mobile-material-hints","graph.js":"20261116-rag-flow-2"};
+    const versions={"core-inputs.js":"20261205-task-archive","graph.js":"20261116-rag-flow-2"};
     const load = name => loadClientScript("/" + name + "?v=" + (versions[name]||"20261029-teaching-names-12"));
     if (["uploadPanel", "auditPanel", "historyPanel", "trainingPanel", "knowledgePanel"].includes(id)) {
       await Promise.all([load("core-inputs.js"), load("enterprise.js")]);
@@ -99,7 +99,7 @@ function prepareWorkspacePanel(id) {
         enterpriseMaterials = createEnterpriseMaterials({api, el, $, user:()=>currentUser,
           clear:clearMaterials, showError, showResult:renderResult,
           showReview:()=>switchPanel("uploadPanel")});
-        coreInputs = createCoreInputs({api, el, $, user:()=>currentUser, showError, policyUI:()=>enterpriseMaterials.policyUI,openTaskPanel:()=>switchPanel("uploadPanel"),
+        coreInputs = createCoreInputs({api, el, $, user:()=>currentUser, showError, policyUI:()=>enterpriseMaterials.policyUI,
           continueCheck:async id=>{
             const owner=currentUser?.id, request=panelLoadRequest;
             try {
@@ -1621,24 +1621,29 @@ function lookupVerification(){return performVerification(false);}
 $("verificationLookup").onclick=lookupVerification;$("verificationCheck").onclick=()=>performVerification(true);
 $("verificationId").oninput=invalidateVerification;$("verificationFormat").onchange=invalidateVerification;$("verificationFile").onchange=invalidateVerification;
 async function loadHistory(page = 1) {
-  void coreInputs.renderArchived();
-  const request = ++historyRequest;
+  const owner = currentUser?.id, request = ++historyRequest;
+  const valid = () => request === historyRequest && owner === currentUser?.id;
   $("historyPrev").disabled = $("historyNext").disabled = true;
   $("historyStatus").textContent = "正在检索……";
+  $("historyList").replaceChildren();
   try {
     const query = new URLSearchParams({q:$("historyQuery").value, period:$("historyPeriod").value,
-      risk:$("historyRisk").value, page:String(page), page_size:"20"});
+      risk:$("historyRisk").value, page:String(page), page_size:"20", include_tasks:"true"});
     if ($("historyDateFrom").value) query.set("date_from",$("historyDateFrom").value);
     if ($("historyDateTo").value) query.set("date_to",$("historyDateTo").value);
     const result = await api("/api/archive?" + query);
-    if (request !== historyRequest) return;
+    if (!valid()) return;
     historyPage = result.page;
-    const rows = result.items, box = $("historyList"); box.textContent = "";
+    const rows = result.items, box = $("historyList");
     $("historyStatus").textContent = `共 ${result.total} 条，第 ${historyPage} / ${Math.max(1,Math.ceil(result.total/result.page_size))} 页`;
     $("historyPrev").disabled = historyPage <= 1;
     $("historyNext").disabled = historyPage * result.page_size >= result.total;
-    if (!rows.length) box.appendChild(el("div","data-item","暂无历史审计。"));
+    if (!rows.length) box.appendChild(el("div","data-item","暂无审计或归档记录。"));
     for (const row of rows) {
+      if (row.kind === "check_task") {
+        box.append(renderArchivedCheck(row));
+        continue;
+      }
       const item = el("div","sheet"); const txt = el("div");
       txt.appendChild(el("div",null,row.company_name + " · " + row.period));
       txt.appendChild(el("div","muted",row.audited_at + "　命中 " + row.summary.hit + " / 通过 " + row.summary.pass + " / 未执行 " + row.summary.skipped));
@@ -1648,7 +1653,27 @@ async function loadHistory(page = 1) {
       const actions = el("div","row"); actions.append(btn,versions);
       item.append(txt,actions,versionBox); box.appendChild(item);
     }
-  } catch (err) { if (request === historyRequest) { $("historyList").textContent = ""; $("historyStatus").textContent = "检索失败：" + err.message; } }
+  } catch (err) { if (valid()) { $("historyList").replaceChildren(); $("historyStatus").textContent = "检索失败：" + err.message; } }
+}
+function renderArchivedCheck(row) {
+  const item = el("div", "sheet"), info = el("div"), actions = el("div", "row");
+  const title = [row.company_name || "待识别企业", row.period].filter(Boolean).join(" · ");
+  info.append(el("div", "", title), el("div", "muted",
+    `归档于 ${row.audited_at} · 检查任务 · 归档报告 V${row.report_version}`));
+  const open = el("button", "btn re", "查看归档任务");
+  open.type = "button";
+  open.onclick = async () => { if (await coreInputs.openTask(row.id)) switchPanel("uploadPanel"); };
+  actions.append(open);
+  const reportURL = `/api/enterprise/input-tasks/${encodeURIComponent(row.id)}/reports/${row.report_version}`;
+  for (const [format, label] of [["html", "查看归档报告"], ["pdf", "下载归档 PDF"]]) {
+    const link = el("a", "btn re", label);
+    link.href = reportURL + "?format=" + format;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    actions.append(link);
+  }
+  item.append(info, actions);
+  return item;
 }
 async function loadReportVersions(id, box, toggle) {
   box.textContent = "正在读取报告版本……";
