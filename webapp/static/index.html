@@ -497,7 +497,7 @@
 <link rel="stylesheet" href="/continuous-corners.css?v=20261202-3">
 <link rel="stylesheet" href="/select-controls.css?v=20261203-chevron-rotate">
 <link rel="stylesheet" href="/university.css?v=20261203-select-spacing">
-<link rel="stylesheet" href="/workspace.css?v=20261203-dark-card-finish">
+<link rel="stylesheet" href="/workspace.css?v=20261203-theme-report-summary">
 <link rel="preload" as="image" href="/auth-ocean-poster-desktop.webp?v=20261006-shape-1" media="(min-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" href="/auth-ocean-poster-mobile.webp?v=20261006-shape-1" media="(max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="stylesheet" href="/auth-glass.css?v=bezier-corners-20261202-2">
@@ -637,7 +637,7 @@
     </section>
     <section class="panel" id="dashboardPanel">
       <div class="page-head"><div><p class="eyebrow">BUSINESS OVERVIEW</p><h2>工作台</h2><p class="muted">从企业业务数据出发，了解经营表现与税务风险。</p></div><button class="btn pdf" id="dashboardUpload">上传材料 ↗</button></div>
-      <div class="sheet row" id="dashboardFilters"><div class="field"><label for="dashboardCompany">企业</label><select id="dashboardCompany"></select></div><div class="field core-range-field" id="dashboardDateRangeField">
+      <div class="sheet row" id="dashboardFilters"><div class="field"><label for="dashboardCompany">企业</label><select id="dashboardCompany" data-search-label="企业"></select></div><div class="field core-range-field" id="dashboardDateRangeField">
               <label id="dashboardDateRangeLabel" for="dashboardDateRange">所属期间</label>
               <button id="dashboardDateRange" class="core-range-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="dashboardRangeCalendar" aria-labelledby="dashboardDateRangeLabel dashboardDateRangeText"><span id="dashboardDateRangeText">全部期间</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></button>
               <input id="dashboardStart" type="hidden"><input id="dashboardEnd" type="hidden">
@@ -701,16 +701,16 @@
     </section>
     <section class="panel" id="knowledgePanel">
       <div class="page-head graph-page-head"><div><p class="eyebrow">税务洞察 / KNOWLEDGE EXPLORER</p><h2>让每一条关联，都有据可循<span class="graph-title-tag">知识图谱</span></h2><p class="muted">按税号汇集企业历次审查，追溯问题、材料与法规之间的关联。</p></div><div id="graphSummary" class="graph-summary"></div></div>
-      <div class="graph-filterbar"><div class="field graph-scope"><label for="graphScope">图谱范围</label><select id="graphScope"><option value="">公共</option></select><p id="graphIdentity" class="muted graph-identity" hidden></p><div class="field" id="graphAuditField" hidden><label for="graphAudit">历史范围</label><select id="graphAudit"></select></div></div><div class="field graph-search"><label for="knowledgeSearch">搜索关联</label><input id="knowledgeSearch" placeholder="搜索指标、规则、法条、关联主体…"></div><div class="field"><label for="knowledgeCategory">规则类型</label><select id="knowledgeCategory"><option value="">全部类型</option><option>内部勾稽</option><option>外部交叉</option><option>指标偏离</option><option>关联方图</option></select></div><div class="field"><label for="graphRuleLevel">规则级别</label><select id="graphRuleLevel"><option value="">全部级别</option><option value="national">国家级规则</option><option value="local">省市级规则</option><option value="unspecified">未标注级别</option></select></div><div class="field"><label for="graphRegion">适用地域</label><select id="graphRegion" disabled><option value="">全部地域</option></select></div><div class="field"><label for="graphStatus">核对状态</label><select id="graphStatus"><option value="">全部状态</option><option value="hit">风险命中</option><option value="skipped">未执行</option><option value="pass">检查通过</option></select></div></div>
+      <div class="graph-filterbar"><div class="field graph-scope"><label for="graphScope">图谱范围</label><select id="graphScope" data-search-label="图谱范围"><option value="">公共</option></select><p id="graphIdentity" class="muted graph-identity" hidden></p><div class="field" id="graphAuditField" hidden><label for="graphAudit">历史范围</label><select id="graphAudit" data-search-label="审计记录"></select></div></div><div class="field graph-search"><label for="knowledgeSearch">搜索关联</label><input id="knowledgeSearch" placeholder="搜索指标、规则、法条、关联主体…"></div><div class="field"><label for="knowledgeCategory">规则类型</label><select id="knowledgeCategory"><option value="">全部类型</option><option>内部勾稽</option><option>外部交叉</option><option>指标偏离</option><option>关联方图</option></select></div><div class="field"><label for="graphRuleLevel">规则级别</label><select id="graphRuleLevel"><option value="">全部级别</option><option value="national">国家级规则</option><option value="local">省市级规则</option><option value="unspecified">未标注级别</option></select></div><div class="field"><label for="graphRegion">适用地域</label><select id="graphRegion" disabled><option value="">全部地域</option></select></div><div class="field"><label for="graphStatus">核对状态</label><select id="graphStatus"><option value="">全部状态</option><option value="hit">风险命中</option><option value="skipped">未执行</option><option value="pass">检查通过</option></select></div></div>
       <p id="graphCoverage" class="muted" role="status" hidden></p>
       <details class="material-card kg-evidence" id="kgEvidencePanel">
         <summary>政策检索与检查材料包</summary>
         <p class="muted">选择检查项目，查看命中的政策、过滤原因、必要例外和数据缺口。选择企业任务后，从已保存资料取数并保留本次检查版本。</p>
         <div id="kgKnowledgeStatus" aria-live="polite"></div>
         <form id="kgEvidenceForm"><fieldset id="kgEvidenceFields"><div class="kg-evidence-grid">
-          <div class="field"><label for="kgTask">企业检查任务</label><select id="kgTask"><option value="">仅检索政策，不读取企业资料</option></select></div>
-          <div class="field"><label for="kgRule">检查项目</label><select id="kgRule" required><option value="">等待载入检查项目</option></select></div>
-          <div class="field"><label for="kgRegion">适用地区</label><select id="kgRegion"><option value="">尚未核实地区</option><option value="CN">仅确认全国范围</option></select></div>
+          <div class="field"><label for="kgTask">企业检查任务</label><select id="kgTask" data-search-label="检查任务"><option value="">仅检索政策，不读取企业资料</option></select></div>
+          <div class="field"><label for="kgRule">检查项目</label><select id="kgRule" data-search-label="检查项目" required><option value="">等待载入检查项目</option></select></div>
+          <div class="field"><label for="kgRegion">适用地区</label><select id="kgRegion" data-search-label="适用地区"><option value="">尚未核实地区</option><option value="CN">仅确认全国范围</option></select></div>
           <div class="field"><label for="kgStart">检查起始日期</label><input id="kgStart" type="date" required></div>
           <div class="field"><label for="kgEnd">检查终止日期</label><input id="kgEnd" type="date" required></div>
           <div class="field"><label for="kgTopic">本次核查主题</label><input id="kgTopic" maxlength="2000" placeholder="留空使用检查项目名称"></div>
@@ -720,7 +720,7 @@
         <div class="kg-evidence-actions"><button id="kgBackToInputs" type="button" hidden>返回资料补充</button><button id="kgRecheck" type="button" disabled>重检受影响项目（本地）</button><button id="kgArchiveReport" type="button" disabled>生成检查报告</button></div>
         <p id="kgReportStatus" class="muted" role="status"></p><div id="kgReportVersions"></div>
       </details>
-      <details class="sheet" id="ruleAdmin" hidden><summary>图谱规则维护</summary><h2>图谱规则维护</h2><p class="muted">统一查看知识图谱中的规则、来源版本及审核状态。计算转换和参数保存不会自动完成政策审核；历史审计继续使用冻结版本。</p><label class="field">搜索图谱规则<input id="ruleCatalogSearch" type="search" placeholder="规则编号、名称或版本"></label><p id="ruleCatalogStatus" class="muted" role="status"></p><button class="btn" id="btnReloadRules" type="button">刷新规则</button><div class="data-list" id="ruleList"></div><div class="rule-editor" id="ruleEditor" hidden><div class="rule-editor-head"><div><h3 id="ruleEditorTitle"></h3><p class="muted" id="ruleEditorMeta"></p></div><span class="role-chip" id="ruleEditorState"></span></div><div class="row"><div class="field"><label for="ruleCurrentVersion">最新保存版本</label><input id="ruleCurrentVersion" readonly></div><div class="field"><label for="ruleNewVersion">新版本</label><input id="ruleNewVersion" maxlength="32" inputmode="decimal"></div></div><div class="row"><div class="field"><label for="ruleEffectiveFrom">生效起始日</label><input id="ruleEffectiveFrom" type="date"></div><div class="field"><label for="ruleEffectiveTo">生效终止日（可留空）</label><input id="ruleEffectiveTo" type="date"></div></div><p class="muted">首次配置可留空日期沿用全期间兼容模式；启用定期版本后，后续版本须填写起始日。新起始日会自动截止前一条开放式版本；有限区间不得重叠。跨版本的审计期需拆期审计。</p><div class="field"><label for="ruleThresholdBasis">阈值依据</label><textarea id="ruleThresholdBasis" maxlength="500"></textarea></div><div><h3>可调参数</h3><p class="muted" id="ruleMetricHint"></p><div class="rule-param-grid" id="ruleParamFields"></div></div><div class="field"><label for="ruleTrialAudit">试跑材料</label><select id="ruleTrialAudit"></select></div><div class="row"><button class="btn pdf" id="btnRuleTrial" type="button">试跑当前草稿</button><button class="btn" id="btnRuleSave" type="button">保存参数新版本（待审核）</button><p class="muted" id="ruleEditorStatus" role="status"></p></div><div class="rule-trial-result" id="ruleTrialResult" hidden></div><div id="ruleVersionHistory" class="data-list"></div></div></details>
+      <details class="sheet" id="ruleAdmin" hidden><summary>图谱规则维护</summary><h2>图谱规则维护</h2><p class="muted">统一查看知识图谱中的规则、来源版本及审核状态。计算转换和参数保存不会自动完成政策审核；历史审计继续使用冻结版本。</p><label class="field">搜索图谱规则<input id="ruleCatalogSearch" type="search" placeholder="规则编号、名称或版本"></label><p id="ruleCatalogStatus" class="muted" role="status"></p><button class="btn" id="btnReloadRules" type="button">刷新规则</button><div class="data-list" id="ruleList"></div><div class="rule-editor" id="ruleEditor" hidden><div class="rule-editor-head"><div><h3 id="ruleEditorTitle"></h3><p class="muted" id="ruleEditorMeta"></p></div><span class="role-chip" id="ruleEditorState"></span></div><div class="row"><div class="field"><label for="ruleCurrentVersion">最新保存版本</label><input id="ruleCurrentVersion" readonly></div><div class="field"><label for="ruleNewVersion">新版本</label><input id="ruleNewVersion" maxlength="32" inputmode="decimal"></div></div><div class="row"><div class="field"><label for="ruleEffectiveFrom">生效起始日</label><input id="ruleEffectiveFrom" type="date"></div><div class="field"><label for="ruleEffectiveTo">生效终止日（可留空）</label><input id="ruleEffectiveTo" type="date"></div></div><p class="muted">首次配置可留空日期沿用全期间兼容模式；启用定期版本后，后续版本须填写起始日。新起始日会自动截止前一条开放式版本；有限区间不得重叠。跨版本的审计期需拆期审计。</p><div class="field"><label for="ruleThresholdBasis">阈值依据</label><textarea id="ruleThresholdBasis" maxlength="500"></textarea></div><div><h3>可调参数</h3><p class="muted" id="ruleMetricHint"></p><div class="rule-param-grid" id="ruleParamFields"></div></div><div class="field"><label for="ruleTrialAudit">试跑材料</label><select id="ruleTrialAudit" data-search-label="审计记录"></select></div><div class="row"><button class="btn pdf" id="btnRuleTrial" type="button">试跑当前草稿</button><button class="btn" id="btnRuleSave" type="button">保存参数新版本（待审核）</button><p class="muted" id="ruleEditorStatus" role="status"></p></div><div class="rule-trial-result" id="ruleTrialResult" hidden></div><div id="ruleVersionHistory" class="data-list"></div></div></details>
       <div class="graph-workspace">
         <div class="graph-stage"><div class="graph-stage-heading"><div><span class="graph-live-dot"></span><strong>证据关系网络</strong><p id="graphCount"></p></div><span class="graph-mode" id="graphMode">关联视图</span></div><div class="graph-toolbar"><button id="graphOverview">全景</button><button id="graphFocus">聚焦关联</button><button id="graphExpand">展开一层</button><button id="graphZoomIn" aria-label="放大图谱">＋</button><button id="graphZoomOut" aria-label="缩小图谱">−</button><button id="graphCenter" title="恢复当前视图的布局与缩放">居中</button><button id="graphReset" title="清空筛选，恢复当前图谱的初始视图">复位</button></div><svg id="graphCanvas" viewBox="0 0 960 680" aria-label="交互式知识图谱"></svg><div id="graphLegend" class="graph-legend"></div><p class="graph-hint">滚轮缩放 · 拖动画布或节点 · 点击节点查看证据</p></div>
         <aside class="graph-inspector"><div class="inspector-tabs"><button id="nodeTab" class="active">节点详情</button><button id="aiTab">✦ AI 助手</button></div><div id="knowledgeDetail" aria-live="polite"></div><div id="graphAssistant" hidden><div id="graphQuestionModes" class="graph-question-modes" role="group" aria-label="问答范围"><button id="graphAskPublic" type="button" aria-pressed="true">问公共知识库</button><button id="graphAskNode" type="button" aria-pressed="false">问当前节点</button></div><p id="graphAIStatus" class="muted" hidden></p><div id="graphAIContext" class="ai-context"></div><div class="ai-prompts"><button data-question="请用通俗语言解释当前节点，并说明依据和待核实之处。">解释节点</button><button data-question="当前节点有哪些判断条件和例外？没有依据的部分请说明。">条件与例外</button><button data-question="当前节点的原文依据在哪里？相关关系是否已经审核？">查看依据</button></div><div id="graphMessages" aria-live="polite"></div><form id="graphQuestionForm"><textarea id="graphQuestion" aria-label="向图谱 AI 提问" placeholder="围绕当前节点提问…" maxlength="2000" required></textarea><div class="graph-compose-actions"><button id="graphStop" class="btn" type="button" hidden>停止生成</button><button id="graphSend" class="btn pdf">发送 ↗</button></div></form></div></aside>
@@ -731,7 +731,7 @@
       <h2>基础审查资料准备</h2>
       <p class="muted core-material-hint">检查区间由你选择：按月、按季度、按年度或自定义起止日。程序读取材料期间只用于核对，不会自动改变你选择的区间；材料期间候选须明确采用。核对后点击“开始检查”，自动检索依据并由 AI 辅助分析，在本页查看结果。</p>
       <fieldset id="coreTaskForm"><legend>企业与检查区间（可先留空）</legend>
-        <label class="field core-client-field">选择历史企业<select id="coreClient"><option value="">新企业 / 从文件读取</option></select></label>
+        <label class="field core-client-field">选择历史企业<select id="coreClient" data-search-label="历史企业"><option value="">新企业 / 从文件读取</option></select></label>
         <div class="core-task-fields">
           <div class="core-task-group">
             <div class="core-task-heading"><h3>企业信息</h3><div id="coreIdentityActions" class="core-identity-actions" hidden></div></div>
@@ -743,7 +743,7 @@
               <div class="core-identity-field-heading"><label for="coreTaxNo">税号</label><div id="coreTaxNoCandidates" class="core-identity-candidates" hidden></div></div>
               <input id="coreTaxNo" maxlength="20" placeholder="填写纳税人识别号">
             </div>
-            <label class="field">企业所在地（选填）<select id="coreRegion" aria-label="企业所在地"><option value="">未选择：先匹配国家级政策</option></select><small class="core-material-hint">选择实际所在地后，可进一步核对当地政策。</small></label>
+            <label class="field">企业所在地（选填）<select id="coreRegion" data-search-label="省份" aria-label="企业所在地"><option value="">未选择：先匹配国家级政策</option></select><small class="core-material-hint">选择实际所在地后，可进一步核对当地政策。</small></label>
           </div>
           <div class="core-task-group">
             <div class="core-task-heading"><h3>检查区间</h3></div>
@@ -808,7 +808,7 @@
           <legend>本次分析的企业</legend>
           <div class="field">
             <label for="uploadCompanyMode">企业选择</label>
-            <select id="uploadCompanyMode"><option value="new">新建企业（默认）</option><optgroup id="uploadClientGroup" label="已有企业档案" hidden></optgroup></select>
+            <select id="uploadCompanyMode" data-search-label="企业"><option value="new">新建企业（默认）</option><optgroup id="uploadClientGroup" label="已有企业档案" hidden></optgroup></select>
           </div>
           <p class="muted" id="uploadProfileHint">新建企业可留空，上传后仅从无歧义材料预填；确认后才建档。</p>
           <details class="upload-company-info"><summary>本次企业信息（可先填写，也可上传后核对）</summary>
@@ -861,7 +861,7 @@
         <button class="btn re" id="snapshotBack" type="button" hidden>← 返回本期审计</button>
         <div class="field audit-company-field">
           <label for="auditCompany">企业</label>
-          <span class="audit-select"><select id="auditCompany" disabled><option value="">正在读取企业…</option></select></span>
+          <span class="audit-select"><select id="auditCompany" data-search-label="企业" disabled><option value="">正在读取企业…</option></select></span>
           <button class="btn re" id="auditCompanyRetry" type="button" hidden>重试读取企业</button>
         </div>
       </div>
@@ -933,7 +933,7 @@
     <div class="sheet" id="riskChangesSection" hidden>
       <h2>跨期风险变化</h2><p class="muted">自动选择同机构、同客户/税号、同粒度的最近更早期间，每期取最新保存版本。未执行、停用或规则口径变化不视为风险消失；偏离增减不等于税款或法律风险等级变化。</p>
       <div class="row">
-        <div class="field"><label for="riskBaseline">比较基期</label><span class="audit-select"><select id="riskBaseline"></select></span></div>
+        <div class="field"><label for="riskBaseline">比较基期</label><span class="audit-select"><select id="riskBaseline" data-search-label="比较基期"></select></span></div>
         <div class="field"><label for="riskChangeFilter">变化类型</label><span class="audit-select"><select id="riskChangeFilter"><option value="attention">需关注变化</option><option value="all">全部规则</option><option value="new">新增风险</option><option value="resolved">风险消失</option><option value="worsened">偏离恶化</option><option value="improved">偏离改善</option><option value="incomparable">无法比较</option><option value="rule_changed">规则口径变化</option><option value="persistent">持续命中</option><option value="clear">持续通过</option></select></span></div>
         <button class="btn re" id="riskBaselineOpen" type="button" hidden>打开基期快照</button>
       </div>
@@ -941,7 +941,7 @@
     </div>
 
     <div class="sheet audit-narrative" id="auditNarrativeSection" hidden>
-      <div class="audit-narrative-head"><div><h3>AI 总体评价与处理建议</h3><p class="muted">仅汇总已冻结的 Finding；每段必须引用规则，不参与风险判定。</p></div><button class="btn pdf" id="btnAuditNarrative" type="button">生成总体评价与建议</button></div>
+      <div class="audit-narrative-head"><div><h3>AI 总体评价与处理建议</h3><p class="muted">AI 根据本次检查结果整理，供复核参考。</p></div><button class="btn pdf" id="btnAuditNarrative" type="button">生成总体评价与建议</button></div>
       <p id="auditNarrativeStatus" class="muted" role="status"></p>
       <div id="auditNarrativePanel" aria-live="polite"></div>
     </div>
@@ -1040,18 +1040,18 @@
     <section class="panel" id="trainingPanel">
       <div class="sheet" id="teacherBox" style="display:none">
         <h2>按规则生成仿真账套</h2><p class="muted">只使用内置仿真数据与本年度已启用规则，不调用模型或复制真实客户材料。目标规则须命中，标准答案以整套材料的全部实际命中为准；可能同时触发关联规则。参考区间保持原值。</p>
-        <div class="row"><div class="field"><label for="exerciseYear">教学年度</label><input id="exerciseYear" type="number" min="2000" max="2099" value="2026"></div><div class="field"><label for="exerciseTargetRule">目标规则</label><select id="exerciseTargetRule"></select></div><button id="btnRefreshExerciseRules" type="button">刷新本期规则</button></div>
+        <div class="row"><div class="field"><label for="exerciseYear">教学年度</label><input id="exerciseYear" type="number" min="2000" max="2099" value="2026"></div><div class="field"><label for="exerciseTargetRule">目标规则</label><select id="exerciseTargetRule" data-search-label="目标规则"></select></div><button id="btnRefreshExerciseRules" type="button">刷新本期规则</button></div>
         <div class="row"><div class="field"><label for="exerciseLevel">偏离幅度</label><select id="exerciseLevel" aria-describedby="exerciseLevelHelp"><option value="near">接近阈值</option><option value="normal" selected>普通偏离</option><option value="obvious">明显偏离</option></select></div><button class="btn pdf" id="btnGenerateExercise" type="button">生成并保存案例</button></div>
         <p class="muted" id="exerciseLevelHelp">通过偏离幅度调整案例；每次生成会自动更换一组仿真数据。</p>
         <p id="exerciseGenerationStatus" class="muted" role="status"></p><div id="exerciseGenerationResult" hidden></div>
         <h2>发布实训作业</h2><p class="muted">只允许使用明确标记的仿真案例。标准答案直接来自同一规则引擎。</p>
         <div class="assignment-fields assignment-main">
           <div class="field"><label for="assignmentTitle">作业标题</label><input id="assignmentTitle" maxlength="200" value="税务风险识别实训"></div>
-          <div class="field"><label for="assignmentAudit">选择审计案例</label><select id="assignmentAudit"></select></div>
+          <div class="field"><label for="assignmentAudit">选择审计案例</label><select id="assignmentAudit" data-search-label="审计案例"></select></div>
           <div class="field"><label for="assignmentPenalty">每项误报扣分</label><input id="assignmentPenalty" type="number" min="0" max="100" value="5"></div>
         </div>
         <div class="assignment-fields assignment-scope">
-          <div class="field"><label for="assignmentClass">发布范围</label><select id="assignmentClass"><option value="">全机构学生（不限制班级）</option></select></div>
+          <div class="field"><label for="assignmentClass">发布范围</label><select id="assignmentClass" data-search-label="班级"><option value="">全机构学生（不限制班级）</option></select></div>
           <div class="field"><label for="assignmentDeadline">截止时间</label><input id="assignmentDeadline" type="datetime-local" aria-describedby="assignmentDeadlineHint"><span id="assignmentDeadlineHint" class="muted assignment-hint">按本机时区，留空为不限</span></div>
         </div>
         <div class="assignment-footer">
@@ -1059,14 +1059,14 @@
           <div class="training-actions"><button id="btnExerciseRecord" type="button">查看案例记录与答案</button><button class="btn pdf" id="btnAssignment">保存单案例作业</button></div>
         </div>
       </div>
-      <div class="sheet" id="classManager" hidden><h2>班级与学生名册</h2><fieldset id="classEditorControls"><div class="row"><div class="field"><label for="classEditor">选择班级 / 新建</label><select id="classEditor"><option value="">新建班级</option></select></div><div class="field"><label for="className">班级名称</label><input id="className" maxlength="200"></div></div><div id="classRoster" class="check-grid training-checks"></div><div class="training-actions"><button class="btn pdf" type="button" id="btnSaveClass">保存班级与名册</button><button type="button" id="btnReloadRoster">刷新名册重新编辑</button><button type="button" id="btnResetClass">新建另一班级</button></div></fieldset><p class="muted" id="classEditStatus" role="status">新建班级：勾选本机构有效学生。</p></div>
-      <div class="sheet" id="paperComposer" hidden><h2>多案例组卷</h2><p class="muted">题目按顺序与分值汇总。案例须为仿真；保存后组成冻结，修改题目须新建试卷。未全部提交时不显示最终总评分。</p><fieldset id="paperComposerControls"><div class="row"><div class="field"><label for="paperTitle">试卷标题</label><input id="paperTitle" maxlength="200" value="税务风险综合实训"></div><div class="field"><label for="paperClass">试卷发布范围</label><select id="paperClass"><option value="__choose__">请选择发布范围</option><option value="">全机构学生（不限制班级）</option></select></div><div class="field"><label for="paperDeadline">试卷截止时间（本机时区，留空为不限）</label><input id="paperDeadline" type="datetime-local"></div></div><div class="row"><div class="field"><label for="paperAudit">组卷仿真案例</label><select id="paperAudit"><option value="">请选择仿真案例</option></select></div><div class="field"><label for="paperPoints">本题分值</label><input id="paperPoints" type="number" min="0.01" max="1000000" step="any" value="100"></div><div class="field"><label for="paperPenalty">本题每项误报扣分</label><input id="paperPenalty" type="number" min="0" max="100" step="any" value="5"></div><button type="button" id="btnAddPaperCase">添加到试卷</button></div><div id="paperDraft"></div><div class="training-actions"><button type="button" id="btnSavePaperDraft">保存试卷草稿</button><button class="btn pdf" type="button" id="btnPublishPaper">保存并发布试卷</button><button type="button" id="btnClearPaper">清空组卷选择</button></div></fieldset><p class="muted" id="paperComposeStatus" role="status"></p></div>
+      <div class="sheet" id="classManager" hidden><h2>班级与学生名册</h2><fieldset id="classEditorControls"><div class="row"><div class="field"><label for="classEditor">选择班级 / 新建</label><select id="classEditor" data-search-label="班级"><option value="">新建班级</option></select></div><div class="field"><label for="className">班级名称</label><input id="className" maxlength="200"></div></div><div id="classRoster" class="check-grid training-checks"></div><div class="training-actions"><button class="btn pdf" type="button" id="btnSaveClass">保存班级与名册</button><button type="button" id="btnReloadRoster">刷新名册重新编辑</button><button type="button" id="btnResetClass">新建另一班级</button></div></fieldset><p class="muted" id="classEditStatus" role="status">新建班级：勾选本机构有效学生。</p></div>
+      <div class="sheet" id="paperComposer" hidden><h2>多案例组卷</h2><p class="muted">题目按顺序与分值汇总。案例须为仿真；保存后组成冻结，修改题目须新建试卷。未全部提交时不显示最终总评分。</p><fieldset id="paperComposerControls"><div class="row"><div class="field"><label for="paperTitle">试卷标题</label><input id="paperTitle" maxlength="200" value="税务风险综合实训"></div><div class="field"><label for="paperClass">试卷发布范围</label><select id="paperClass" data-search-label="班级"><option value="__choose__">请选择发布范围</option><option value="">全机构学生（不限制班级）</option></select></div><div class="field"><label for="paperDeadline">试卷截止时间（本机时区，留空为不限）</label><input id="paperDeadline" type="datetime-local"></div></div><div class="row"><div class="field"><label for="paperAudit">组卷仿真案例</label><select id="paperAudit" data-search-label="审计案例"><option value="">请选择仿真案例</option></select></div><div class="field"><label for="paperPoints">本题分值</label><input id="paperPoints" type="number" min="0.01" max="1000000" step="any" value="100"></div><div class="field"><label for="paperPenalty">本题每项误报扣分</label><input id="paperPenalty" type="number" min="0" max="100" step="any" value="5"></div><button type="button" id="btnAddPaperCase">添加到试卷</button></div><div id="paperDraft"></div><div class="training-actions"><button type="button" id="btnSavePaperDraft">保存试卷草稿</button><button class="btn pdf" type="button" id="btnPublishPaper">保存并发布试卷</button><button type="button" id="btnClearPaper">清空组卷选择</button></div></fieldset><p class="muted" id="paperComposeStatus" role="status"></p></div>
       <div class="sheet"><h2>我的班级</h2><div id="classList"></div></div>
 
       <div class="sheet" id="classStatistics" hidden>
         <h2>班级学情统计</h2>
         <div class="training-actions">
-          <div class="field"><label for="statisticsClass">统计班级</label><select id="statisticsClass"><option value="">请选择班级</option></select></div>
+          <div class="field"><label for="statisticsClass">统计班级</label><select id="statisticsClass" data-search-label="班级"><option value="">请选择班级</option></select></div>
           <label><input id="statisticsWithdrawn" type="checkbox"> 纳入有提交的撤回作业</label>
           <button type="button" id="btnRefreshClassStatistics">刷新学情</button>
         </div>
@@ -1079,8 +1079,8 @@
         <h2>个人能力画像</h2>
         <div id="profileTeacherControls" hidden>
           <div class="row">
-            <div class="field"><label for="profileClass">画像班级</label><select id="profileClass"><option value="">请选择班级</option></select></div>
-            <div class="field"><label for="profileStudent">画像学生</label><select id="profileStudent"><option value="">请选择学生</option></select></div>
+            <div class="field"><label for="profileClass">画像班级</label><select id="profileClass" data-search-label="班级"><option value="">请选择班级</option></select></div>
+            <div class="field"><label for="profileStudent">画像学生</label><select id="profileStudent" data-search-label="学生"><option value="">请选择学生</option></select></div>
           </div>
           <label><input type="checkbox" id="profileWithdrawn"> 纳入该学生有提交的撤回作业</label>
         </div>
@@ -1122,7 +1122,7 @@
       <div class="sheet" id="orgSettingsAdmin"><h2>报告模板</h2><p class="muted">配置仅对本机构生效，并同步用于 HTML 与 PDF 报告。Logo 仅支持 PNG/JPEG，最大 512KB、宽高不超过 1200 像素。</p><div class="row"><div class="field"><label for="orgDisplayName">机构名称</label><input id="orgDisplayName" maxlength="80"></div><div class="field"><label for="orgReportTitle">报告标题</label><input id="orgReportTitle" maxlength="120"></div></div><div class="field"><label for="orgFooterText">页脚声明</label><textarea id="orgFooterText" maxlength="300" placeholder="例如：仅供内部风险管理使用"></textarea></div><div class="org-logo-editor"><img id="orgLogoPreview" alt="当前机构 Logo" hidden><div><div class="field"><label for="orgLogoFile">机构 Logo</label><input id="orgLogoFile" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg"></div><div class="row"><button class="btn pdf" id="btnUploadOrgLogo" type="button">上传 Logo</button><button class="btn re" id="btnRemoveOrgLogo" type="button">移除 Logo</button></div></div></div><div class="row"><button class="btn pdf" id="btnSaveOrgSettings" type="button">保存报告模板</button><p class="muted" id="orgSettingsStatus" role="status"></p></div></div>
       <div class="sheet" id="inviteAdmin" style="display:none"><h2>签发机构创始码</h2><p class="muted">为企业和高校的管理员签发一次性注册码：码与机构名称、类别捆绑，一码一位、私聊交付，不绑定邮箱；注册时仍须通过邮箱验证码核验。明文只在签发时显示一次，系统中仅存哈希。</p><div class="invite-type-row"><div class="field invite-type-field"><span id="inviteOrgTypeLabel" class="field-label">机构类别</span><input id="inviteOrgType" type="hidden" value="enterprise"><div id="inviteOrgTypeOptions" class="workspace-segmented" role="group" aria-labelledby="inviteOrgTypeLabel" data-value="enterprise"><button id="inviteTypeEnterprise" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5h10v16M14 10h6v11M2 21h20M7 9h4M7 13h4M7 17h4"/></svg><span>企业</span></button><button id="inviteTypeUniversity" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5ZM6 11v7c4 3 8 3 12 0v-7M22 8v9"/></svg><span>高校</span></button></div></div></div><div class="row invite-issue-form"><div class="field"><label for="inviteOrgName">机构名称</label><input id="inviteOrgName" maxlength="120" placeholder="例如：东莞市某某税务师事务所"></div><div class="field"><label for="inviteSeats" id="inviteSeatsLabel">机构总席位（含管理员）</label><div style="display:flex;gap:10px;align-items:center"><select id="inviteSeats" style="flex:1;min-width:0"><option value="5" selected>小型 · 5 席</option><option value="20">中型 · 20 席</option><option value="50">大型 · 50 席</option><option value="custom">自定义</option></select><div id="inviteCustomSeatsField" hidden style="flex:1;min-width:0"><input id="inviteCustomSeats" aria-label="自定义席位数（含管理员，1–200）" type="number" inputmode="numeric" min="1" max="200" step="1" placeholder="1–200 席" disabled></div></div></div><div class="field" id="inviteStudentSeatsField" hidden><label for="inviteStudentSeats">学生总额度</label><input id="inviteStudentSeats" type="number" min="0" max="100000" value="500"></div><button class="btn pdf" id="btnCreateInvite" type="button">签发邀请码</button></div><div class="data-item" id="inviteReveal" hidden><div><div id="inviteRevealCode" class="invite-code"></div><p class="muted" id="inviteRevealOrg"></p><p class="muted" id="inviteRevealSeats"></p><p class="muted">仅显示这一次，关闭后无法找回，请立即复制并私聊交付给机构负责人。</p></div><div class="row"><button id="btnCopyInvite" type="button" disabled>复制</button><button id="btnHideInvite" type="button">我已保存</button></div></div><h3>邀请码台账</h3><div class="data-list" id="inviteList"></div></div>
       <div class="sheet" id="userAdmin"><h2>账号与成员管理</h2><p class="muted" id="userAdminHint">机构管理员可创建本机构会计；平台只能签发创始码，不手动开户。席位按当前在岗成员计算（含机构管理员，不含平台管理员）；停用释放席位并撤销会话，恢复后须重新登录，不删除历史业务。</p>
-        <div class="row"><div class="field"><label for="memberOrg">管理机构</label><select id="memberOrg"></select></div><button class="btn" id="btnRefreshMembers">刷新成员</button></div>
+        <div class="row"><div class="field"><label for="memberOrg">管理机构</label><select id="memberOrg" data-search-label="机构"></select></div><button class="btn" id="btnRefreshMembers">刷新成员</button></div>
         <p class="muted" id="memberQuotaStatus" role="status">尚未加载成员信息。</p>
         <section id="universityCapacityPanel" hidden aria-labelledby="universityCapacityTitle">
           <h3 id="universityCapacityTitle">高校席位额度</h3>
@@ -1144,7 +1144,7 @@
         </section>
         <div id="universityMembers" hidden></div>
       </div>
-      <div class="sheet" id="clientAdmin"><h2>客户（企业）档案</h2><p class="muted">新增或更新本机构客户，并指定负责会计。为避免审计记录成为孤立数据，本阶段不提供删除。</p><div class="row"><div class="field"><label for="clientName">企业名称</label><input id="clientName"></div><div class="field"><label for="clientTaxpayerId">纳税人识别号</label><input id="clientTaxpayerId"></div><div class="field"><label for="clientAccountant">负责会计</label><select id="clientAccountant"><option value="">暂不指派</option></select></div><button class="btn pdf" id="btnCreateClient">保存客户</button></div><div class="data-list" id="clientList"></div></div>
+      <div class="sheet" id="clientAdmin"><h2>客户（企业）档案</h2><p class="muted">新增或更新本机构客户，并指定负责会计。为避免审计记录成为孤立数据，本阶段不提供删除。</p><div class="row"><div class="field"><label for="clientName">企业名称</label><input id="clientName"></div><div class="field"><label for="clientTaxpayerId">纳税人识别号</label><input id="clientTaxpayerId"></div><div class="field"><label for="clientAccountant">负责会计</label><select id="clientAccountant" data-search-label="会计"><option value="">暂不指派</option></select></div><button class="btn pdf" id="btnCreateClient">保存客户</button></div><div class="data-list" id="clientList"></div></div>
       <div class="sheet" id="ruleAdminLink" hidden><h2>规则维护已整合到知识图谱</h2><p class="muted">在知识图谱统一查看规则依据、计算条件、版本和审核状态。</p><button id="btnOpenGraphRules" type="button">前往图谱规则维护</button></div>
       <div class="sheet" id="logAdmin"><h2>操作日志</h2><div class="row"><div class="field"><label for="logCategory">日志分类</label><select id="logCategory"><option value="">全部分类</option></select></div><p id="logCategoryStatus" class="muted" role="status" aria-live="polite"></p></div><div class="data-list" id="logList"></div></div>
     </section>
@@ -1159,7 +1159,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261203-nav-selection"></script>
+<script defer src="/auth.js?v=20261203-report-summary"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>

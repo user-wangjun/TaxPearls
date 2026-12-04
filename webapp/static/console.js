@@ -130,7 +130,7 @@ function prepareWorkspacePanel(id) {
     }
     if (id === "adminPanel" || id === "examPanel") await load("member-links.js");
     if (id === "examPanel") {
-      await Promise.all([load("training-workspace.js"), load("policy-source.js"), load(campusStudent() ? "training-portal.js" : "training-staff.js")]);
+      await Promise.all([load("training-workspace.js"), load("policy-source.js"), loadTrainingController(campusStudent() ? "student" : "staff")]);
       if (!teachingWorkspace) teachingWorkspace=window.createTrainingWorkspace({api,valid:()=>!!currentUser&&currentUser.id===teachingViewOwner});
     }
     preparedPanels.add(id);
@@ -556,35 +556,34 @@ function renderAuditNarrative(narrative) {
   const panel = $("auditNarrativePanel"), status = $("auditNarrativeStatus"), button = $("btnAuditNarrative");
   panel.replaceChildren();
   status.textContent = "";
-  button.textContent = narrative ? "重新读取已保存内容" : "生成总体评价与建议";
+  button.textContent = narrative ? "查看已保存评价" : "生成总体评价与建议";
   if (!narrative) {
-    panel.appendChild(el("p", "muted", "尚未生成。确定性统计和逐条证据不受影响，生成后会同步进入 HTML/PDF 报告。"));
+    panel.appendChild(el("p", "muted", "生成后可在本次报告中查看。"));
     return;
   }
-  panel.appendChild(el("div", "audit-narrative-locked", `规则统计已锁定：命中 ${narrative.summary.hit} 项、通过 ${narrative.summary.pass} 项、未执行 ${narrative.summary.skipped} 项`));
+  panel.appendChild(el("div", "audit-narrative-locked", `本次检查：命中风险 ${narrative.summary.hit} 项、通过 ${narrative.summary.pass} 项、未执行 ${narrative.summary.skipped} 项`));
   const addGroup = (title, items) => {
     panel.appendChild(el("h4", null, title));
     for (const item of items) {
       const block = el("div", "audit-narrative-paragraph");
-      block.append(el("p", null, item.text), el("p", "audit-narrative-citations", "来源规则：" + item.citations.join("、")));
+      block.append(el("p", null, item.text));
       panel.appendChild(block);
     }
   };
   addGroup("总体评价", narrative.overall_assessment);
   addGroup("处理建议", narrative.recommendations);
-  panel.appendChild(el("p", "finding-ai-meta", `仅汇总，不改变规则结论 · ${narrative.model} · 证据版本 ${narrative.evidence_hash.slice(0,12)} · ${narrative.cached ? "已保存内容" : "本次生成"}`));
 }
 
 $("btnAuditNarrative").addEventListener("click", async () => {
   if (!auditId) return;
   const button = $("btnAuditNarrative"), status = $("auditNarrativeStatus");
   button.disabled = true;
-  button.textContent = "正在基于 Finding 汇总……";
-  status.textContent = "模型只负责报告文字，规则结论不会改变。";
+  button.textContent = "正在生成总体评价与建议……";
+  status.textContent = "";
   try {
     const narrative = await api("/api/audits/" + encodeURIComponent(auditId) + "/narrative", {method:"POST"});
     renderAuditNarrative(narrative);
-    status.textContent = "总体评价已保存，并同步用于本次审计的 HTML/PDF 报告。";
+    status.textContent = "评价已保存，可在本次报告中查看。";
   } catch (err) {
     status.textContent = err.message || String(err);
     button.textContent = "重试生成总体评价与建议";
@@ -1110,7 +1109,9 @@ function enterWorkspace(user) {
   switchPanel(initialWorkspacePanel());
 }
 
-$("btnLogout").addEventListener("click", async () => { if (currentUser?.workspace === "university") { try { await universityWorkspace.logout(); } catch (err) { showToast(err.message); } return; } await api("/api/logout", {method:"POST"}); location.reload(); });
+$("btnLogout").addEventListener("click", async () => {
+  try { await logoutBrowser(); } catch (error) { showError(error.message); }
+});
 document.querySelectorAll("#nav [data-panel]").forEach((b) => b.addEventListener("click", () => switchPanel(b.dataset.panel)));
 
 /* ---------- 用户设置：复用本人通知偏好与现有报告入口 ---------- */

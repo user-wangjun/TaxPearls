@@ -212,9 +212,32 @@ class TrainingStaffTests(unittest.TestCase):
             result = client.get("/api/status").json()
             self.assertTrue(result["session_conflict"])
             self.assertIsNone(result["user"])
+            self.assertEqual(client.get("/api/me").status_code, 401)
+            self.assertEqual(client.get("/api/training/staff/auth/me").status_code, 401)
+            self.assertEqual(client.get("/api/training/auth/me").status_code, 401)
             self.assertEqual(client.post("/api/login", json={"username": "2026001", "password": "study-pass"}).status_code, 200)
             self.assertFalse(client.get("/api/status").json()["session_conflict"])
             self.assertEqual(client.get("/api/status").json()["user"]["id"], "student-" + self.student_id)
+            self.assertEqual(client.get("/api/training/auth/me").status_code, 200)
+
+            password = "Platform-pass-2026!"
+            self.store.create_user("browser-admin", password, "平台管理员", "platform_admin", "platform")
+            self.assertEqual(client.post("/api/login", json={"username": "browser-admin", "password": password}).status_code, 200)
+            with patch.object(self.store, "user_for_token", wraps=self.store.user_for_token) as authenticate:
+                self.assertEqual(client.get("/api/rules/R-001/versions").status_code, 200)
+                authenticate.assert_called_once()
+            client.cookies.set("taxpearls_staff_session", previous_staff_token, domain="testserver.local", path="/")
+            self.assertEqual(client.get("/api/rules/R-001/versions").status_code, 401)
+            self.assertEqual(client.post("/api/logout").status_code, 200)
+            self.assertFalse(client.get("/api/status").json()["session_conflict"])
+
+            self.store.create_user("browser-accountant", password, "会计", "accountant", "business")
+            self.assertEqual(client.post("/api/login", json={"username": "browser-accountant", "password": password}).status_code, 200)
+            staff_token = login_staff(self.store, "admin1", "staff-pass")["token"]
+            client.cookies.set("taxpearls_staff_session", staff_token, domain="testserver.local", path="/")
+            with patch("webapp.material_operations.begin") as journal:
+                self.assertEqual(client.post("/api/enterprise/materials").status_code, 401)
+                journal.assert_not_called()
 
     def test_staff_login_me_logout(self):
         self._staff_login()

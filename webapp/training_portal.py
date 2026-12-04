@@ -199,6 +199,8 @@ def change_student_password(store, student: dict[str, Any], old_password: str,
 # ---------------------------------------------------------------------------
 
 _STUDENT_COLS = "id, college, student_no, name, class_name, active, created_at"
+_STUDENT_TEACHER_SCOPE = """AND (? IS NULL OR EXISTS (SELECT 1 FROM student_teacher_memberships m
+    WHERE m.student_id=s.id AND m.college=s.college AND m.teacher_id=?))"""
 
 
 def _validate_training_password(password: str, email: str = "") -> str:
@@ -214,9 +216,8 @@ def list_students(store, college: str, *, include_inactive: bool = True, teacher
     with store.connect() as db:
         where = "" if include_inactive else " AND active=1"
         rows = db.execute(
-            f"SELECT {_STUDENT_COLS} FROM student_info WHERE college=?{where}"
-            + (" AND id IN (SELECT student_id FROM student_teacher_memberships WHERE teacher_id=?)" if teacher_id else "")
-            + " ORDER BY student_no", (college,teacher_id) if teacher_id else (college,)
+            f"""SELECT {_STUDENT_COLS} FROM student_info s WHERE college=?{where}
+                {_STUDENT_TEACHER_SCOPE} ORDER BY student_no""", (college, teacher_id, teacher_id)
         ).fetchall()
     return [dict(r) for r in rows]
 
@@ -389,47 +390,66 @@ def set_student_active(store, student_id: str, active: bool, *, college: str, ac
     return dict(row)
 
 
-_COURSE_SELECT = """
+_COURSE_ENROLLMENT = f"""s.college=c.college AND s.active=1 AND s.class_name IN
+    (SELECT class_name FROM course_class WHERE course_id=c.id) {_STUDENT_TEACHER_SCOPE}"""
+_COURSE_SELECT = f"""
     SELECT c.id, c.college, c.name, c.semester, c.teacher_id, c.description,
            c.active, c.created_at,
-           u.display_name AS teacher_name, u.username AS teacher_username
+           u.display_name AS teacher_name, u.username AS teacher_username,
+           (SELECT count(*) FROM student_info s WHERE {_COURSE_ENROLLMENT}) AS student_count
     FROM course c LEFT JOIN college_user u ON u.id = c.teacher_id
 """
+_COURSE_SCOPE = f"c.college=? AND (? IS NULL OR {university_members.COURSE_OWNER_SQL}=?)"
 
 
 def _course_payload(db, row: sqlite3.Row) -> dict[str, Any]:
     classes = [r["class_name"] for r in db.execute(
         "SELECT class_name FROM course_class WHERE course_id=? ORDER BY class_name", (row["id"],))]
-    enrolled = db.execute(
-        """SELECT count(*) n FROM student_info s
-           WHERE s.active=1 AND s.college=? AND s.class_name IN
-           (SELECT class_name FROM course_class WHERE course_id=?)""",
-        (row["college"], row["id"])).fetchone()["n"]
-    return {**dict(row), "classes": classes, "student_count": enrolled}
+    return {**dict(row), "classes": classes}
 
 
-def list_courses(store, college: str, *, include_inactive: bool = True) -> list[dict[str, Any]]:
+def list_courses(store, actor, *, include_inactive: bool = True) -> list[dict[str, Any]]:
     with store.connect() as db:
-        where = "" if include_inactive else " AND c.active=1"
-        rows = db.execute(f"{_COURSE_SELECT} WHERE c.college=?{where} ORDER BY c.created_at DESC", (college,)).fetchall()
+        db.execute("BEGIN")
+        who = university_members.staff_actor(db, actor)
+        teacher_id = who["id"] if who["role"] == "teacher" else None
+        active = "" if include_inactive else " AND c.active=1"
+        rows = db.execute(f"{_COURSE_SELECT} WHERE {_COURSE_SCOPE}{active} ORDER BY c.created_at DESC",
+                          (teacher_id, teacher_id, who["college"], teacher_id, teacher_id)).fetchall()
         return [_course_payload(db, r) for r in rows]
+
+
+def _staff_course(db, who, course_id):
+    teacher_id = who["id"] if who["role"] == "teacher" else None
+    row = db.execute(f"SELECT c.id,c.college,c.name FROM course c WHERE c.id=? AND {_COURSE_SCOPE}",
+                     (course_id, who["college"], teacher_id, teacher_id)).fetchone()
+    if not row:
+        raise TrainingPortalError("课程不存在或无权管理。", 404)
+    return row
 
 
 # ---- 课程管理（FR-U04 v1：课程绑定教师与班级，支持同课多班） ----
 
-def create_course(store, operator_id: str, college: str, name: str, *,
+def create_course(store, actor, name: str, *,
                   semester: str | None = None, teacher_id: str | None = None,
                   class_names: list[str] | None = None,
                   description: str | None = None) -> dict[str, Any]:
     name = (name or "").strip()
     semester = (semester or "").strip() or None
+    college = actor["college"]
     if not name:
         raise TrainingPortalError("课程名称必填。")
     if not college:
         raise TrainingPortalError("院校必填。")
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        if teacher_id and not db.execute(
+        who = university_members.staff_actor(db, actor)
+        teacher_scope = who["id"] if who["role"] == "teacher" else None
+        if teacher_scope:
+            if teacher_id and teacher_id != teacher_scope:
+                raise TrainingPortalError("教师只能为本人开设课程。", 403)
+            teacher_id = teacher_scope
+        elif teacher_id and not db.execute(
                 "SELECT 1 FROM college_user WHERE id=? AND college=? AND active=1", (teacher_id, college)).fetchone():
             raise TrainingPortalError("授课教师不存在或已停用。", 404)
         dup = db.execute(
@@ -443,24 +463,26 @@ def create_course(store, operator_id: str, college: str, name: str, *,
                                    active, created_at, created_by)
                VALUES (?,?,?,?,?,?,1,?,?)""",
             (cid, college, name, semester, teacher_id,
-             (description or "").strip() or None, _now(), operator_id))
+             (description or "").strip() or None, _now(), who["id"]))
         for cn in sorted({(c or "").strip() for c in (class_names or []) if (c or "").strip()}):
             db.execute("INSERT INTO course_class (course_id, class_name) VALUES (?,?)", (cid, cn))
-        row = db.execute(f"{_COURSE_SELECT} WHERE c.id=?", (cid,)).fetchone()
+        row = db.execute(f"{_COURSE_SELECT} WHERE c.id=?", (teacher_scope, teacher_scope, cid)).fetchone()
         return _course_payload(db, row)
 
 
-def update_course(store, course_id: str, fields: dict[str, Any],
+def update_course(store, actor, course_id: str, fields: dict[str, Any],
                   class_names: list[str] | None = None) -> dict[str, Any]:
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        course = db.execute("SELECT college FROM course WHERE id=?", (course_id,)).fetchone()
-        if not course:
-            raise TrainingPortalError("课程不存在。", 404)
-        if "teacher_id" in fields and fields["teacher_id"]:
-            if not db.execute("SELECT 1 FROM college_user WHERE id=? AND college=? AND active=1",
-                              (fields["teacher_id"], course["college"])).fetchone():
-                raise TrainingPortalError("授课教师不存在或已停用。", 404)
+        who = university_members.staff_actor(db, actor)
+        course = _staff_course(db, who, course_id)
+        teacher_scope = who["id"] if who["role"] == "teacher" else None
+        if teacher_scope and fields.get("teacher_id") not in (None, teacher_scope):
+            raise TrainingPortalError("教师无权改派授课教师。", 403)
+        if not teacher_scope and fields.get("teacher_id") and not db.execute(
+                "SELECT 1 FROM college_user WHERE id=? AND college=? AND active=1",
+                (fields["teacher_id"], course["college"])).fetchone():
+            raise TrainingPortalError("授课教师不存在或已停用。", 404)
         sets, params = [], []
         for key in ("name", "semester", "teacher_id", "description", "active"):
             if key in fields and fields[key] is not None:
@@ -480,23 +502,21 @@ def update_course(store, course_id: str, fields: dict[str, Any],
             for cn in cleaned:
                 db.execute("INSERT INTO course_class (course_id, class_name) VALUES (?,?)",
                            (course_id, cn))
-        row = db.execute(f"{_COURSE_SELECT} WHERE c.id=?", (course_id,)).fetchone()
+        row = db.execute(f"{_COURSE_SELECT} WHERE c.id=?", (teacher_scope, teacher_scope, course_id)).fetchone()
         return _course_payload(db, row)
 
 
-def course_roster(store, course_id: str) -> dict[str, Any]:
+def course_roster(store, actor, course_id: str) -> dict[str, Any]:
     """课程花名册：按绑定班级聚合在读学生（同院校口径，含同课多班去重）。"""
     with store.connect() as db:
-        course = db.execute("SELECT id, name, college FROM course WHERE id=?", (course_id,)).fetchone()
-        if not course:
-            raise TrainingPortalError("课程不存在。", 404)
+        db.execute("BEGIN")
+        who = university_members.staff_actor(db, actor)
+        course = _staff_course(db, who, course_id)
+        teacher_id = who["id"] if who["role"] == "teacher" else None
         students = db.execute(
-            """SELECT DISTINCT s.student_no, s.name, s.class_name
-               FROM course_class cc
-               JOIN student_info s ON s.class_name = cc.class_name
-                    AND s.active=1 AND s.college=?
-               WHERE cc.course_id=? ORDER BY s.student_no""",
-            (course["college"], course_id)).fetchall()
+            f"""SELECT s.student_no,s.name,s.class_name FROM course c
+                JOIN student_info s ON {_COURSE_ENROLLMENT}
+                WHERE c.id=? ORDER BY s.student_no""", (teacher_id, teacher_id, course_id)).fetchall()
     return {"course": {"id": course["id"], "name": course["name"]},
             "students": [dict(r) for r in students],
             "count": len(students)}
@@ -590,7 +610,7 @@ def college_overview(store, college: str) -> dict[str, Any]:
     }
 
 
-def migrate_class(store, changed_by: str, college: str, from_class: str, to_class: str) -> dict[str, Any]:
+def migrate_class(store, actor, from_class: str, to_class: str) -> dict[str, Any]:
     """学期初整建制迁移：把一个班级的全部在读学生改入新班级，逐生写入归属追溯。
 
     只迁移在读（active=1）学生，停用学生名册保持原班级便于复查；不开新学期
@@ -603,10 +623,11 @@ def migrate_class(store, changed_by: str, college: str, from_class: str, to_clas
         raise TrainingPortalError("新班级与原班级相同，无需迁移。")
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        who = university_members.staff_actor(db, actor, administrator=True)
         students = db.execute(
             """SELECT id, student_no, name FROM student_info
                WHERE college=? AND class_name=? AND active=1
-               ORDER BY student_no""", (college, from_class)).fetchall()
+               ORDER BY student_no""", (who["college"], from_class)).fetchall()
         if not students:
             raise TrainingPortalError("该院校下没有此班级的在读学生。", 404)
         now = _now()
@@ -615,22 +636,26 @@ def migrate_class(store, changed_by: str, college: str, from_class: str, to_clas
             db.execute(
                 """INSERT INTO roster_class_history (id, student_id, from_class, to_class, changed_by, created_at)
                    VALUES (?,?,?,?,?,?)""",
-                (str(uuid.uuid4()), s["id"], from_class, to_class, changed_by, now))
+                (str(uuid.uuid4()), s["id"], from_class, to_class, who["id"], now))
         moved = [dict(s) | {"from_class": from_class, "to_class": to_class} for s in students]
     return {"migrated": len(moved), "students": moved}
 
 
-def list_class_history(store, college: str, *, limit: int = 50) -> list[dict[str, Any]]:
+def list_class_history(store, actor, *, limit: int = 50) -> list[dict[str, Any]]:
     limit = max(1, min(int(limit), 200))
     with store.connect() as db:
+        db.execute("BEGIN")
+        who = university_members.staff_actor(db, actor)
+        teacher_id = who["id"] if who["role"] == "teacher" else None
         rows = db.execute(
-            """SELECT h.id, h.student_id, s.student_no, s.name, h.from_class, h.to_class,
+            f"""SELECT h.id, h.student_id, s.student_no, s.name, h.from_class, h.to_class,
                       u.display_name AS changed_by_name, h.created_at
                FROM roster_class_history h
                JOIN student_info s ON s.id = h.student_id
                LEFT JOIN college_user u ON u.id = h.changed_by
-               WHERE s.college=?
-               ORDER BY h.created_at DESC, h.id LIMIT ?""", (college, limit)).fetchall()
+               WHERE s.college=? {_STUDENT_TEACHER_SCOPE}
+               ORDER BY h.created_at DESC, h.id LIMIT ?""",
+            (who["college"], teacher_id, teacher_id, limit)).fetchall()
     return [dict(r) for r in rows]
 
 
@@ -4263,7 +4288,7 @@ def register(app, store_provider: Callable[[], Any], cookie_name: str) -> None:
     def staff_course_list(include_inactive: bool = True,
                           session: str | None = Cookie(default=None, alias=STAFF_COOKIE)) -> Response:
         who = staff(session)
-        return response({"courses": list_courses(store_provider(), who["college"], include_inactive=include_inactive)})
+        return response({"courses": list_courses(store_provider(), who, include_inactive=include_inactive)})
 
     @app.post("/api/training/staff/courses")
     @guarded
@@ -4271,7 +4296,7 @@ def register(app, store_provider: Callable[[], Any], cookie_name: str) -> None:
                             session: str | None = Cookie(default=None, alias=STAFF_COOKIE)) -> Response:
         who = staff(session, body.college)
         return response({"course": create_course(
-            store_provider(), who["id"], body.college, body.name,
+            store_provider(), who, body.name,
             semester=body.semester, teacher_id=body.teacher_id,
             class_names=body.class_names, description=body.description)})
 
@@ -4279,17 +4304,16 @@ def register(app, store_provider: Callable[[], Any], cookie_name: str) -> None:
     @guarded
     def staff_course_update(course_id: str, body: CoursePatch,
                             session: str | None = Cookie(default=None, alias=STAFF_COOKIE)) -> Response:
-        college_record(staff(session), "course", course_id)
+        who = staff(session)
         fields = {k: getattr(body, k) for k in body.model_fields_set}
         return response({"course": update_course(
-            store_provider(), course_id, fields, class_names=body.class_names)})
+            store_provider(), who, course_id, fields, class_names=body.class_names)})
 
     @app.get("/api/training/staff/courses/{course_id}/roster")
     @guarded
     def staff_course_roster(course_id: str,
                             session: str | None = Cookie(default=None, alias=STAFF_COOKIE)) -> Response:
-        college_record(staff(session), "course", course_id)
-        return response(course_roster(store_provider(), course_id))
+        return response(course_roster(store_provider(), staff(session), course_id))
 
     @app.get("/api/training/staff/overview")
     @guarded
@@ -4314,16 +4338,16 @@ def register(app, store_provider: Callable[[], Any], cookie_name: str) -> None:
     @guarded
     def staff_class_migrate(body: ClassMigrateBody,
                             session: str | None = Cookie(default=None, alias=STAFF_COOKIE)) -> Response:
-        who = staff(session, body.college)
+        who = admin(session, body.college)
         return response({"migration": migrate_class(
-            store_provider(), who["id"], body.college, body.from_class, body.to_class)})
+            store_provider(), who, body.from_class, body.to_class)})
 
     @app.get("/api/training/staff/class-history")
     @guarded
     def staff_class_history(college: str, limit: int = 50,
                             session: str | None = Cookie(default=None, alias=STAFF_COOKIE)) -> Response:
-        staff(session, college)
-        return response({"history": list_class_history(store_provider(), college, limit=limit)})
+        who = staff(session, college)
+        return response({"history": list_class_history(store_provider(), who, limit=limit)})
 
     # ---- 高校组织架构（FR-U01 第一期：写仅限管理员，教师只读） ----
 

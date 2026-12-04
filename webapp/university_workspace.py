@@ -91,10 +91,10 @@ def migrate_legacy_classrooms(db):
 
 def course_for_actor(db, actor, course_id):
     current_actor(db, actor, {'teacher'})
-    row = db.execute("""SELECT c.* FROM course c JOIN university_organizations o ON o.college=c.college
+    row = db.execute(f"""SELECT c.* FROM course c JOIN university_organizations o ON o.college=c.college
         JOIN university_identity_links l ON l.user_id=? JOIN college_user u ON u.id=l.staff_id
         WHERE c.id=? AND c.active=1 AND o.org_id=? AND u.college=c.college AND u.active=1
-        AND (u.role='admin' OR c.teacher_id=u.id OR c.created_by=u.id)""",
+        AND (u.role='admin' OR {university_members.COURSE_OWNER_SQL}=u.id)""",
         (actor['id'],course_id,actor['org_id'])).fetchone()
     if not row:
         raise AccessDenied('课程不存在或无权管理。')
