@@ -15,15 +15,14 @@ main>.wrap{padding-left:238px;position:relative;min-height:70vh}.nav{position:ab
 
 /* 贴边、通高的侧栏，内容区独立留出导航宽度。 */
 body{--sidebar-width:224px;--app-header-height:87px}
-body:has(.nav-collapsed){--sidebar-width:72px}
 /* 顶栏用 fixed 而不是 sticky：Chromium 在高分屏缩放、程序化滚动与布局变化同帧时，
    sticky 会把顶栏滞留在旧位置（顶上露出一条背景灰带），fixed 独立合成层不受影响。 */
 #appHeader{position:fixed;top:0;left:0;right:0;z-index:30}
 #reportVerification,#ruleEditor{scroll-margin-top:calc(var(--app-header-height) + 12px)}
 #appMain{padding:0}
-main>.wrap{max-width:none;margin:0;padding:calc(var(--app-header-height) + 28px) 32px 60px calc(var(--sidebar-width) + 32px);min-height:calc(100dvh - var(--app-header-height));transition:padding-left .22s ease}
+main>.wrap{max-width:none;margin:0;padding:calc(var(--app-header-height) + 28px) 32px 60px calc(var(--sidebar-width) + 32px);min-height:calc(100dvh - var(--app-header-height))}
 .nav{position:fixed;left:0;top:var(--app-header-height);bottom:0;width:var(--sidebar-width);padding:24px 12px;min-height:0;margin:0;overflow-y:auto;overscroll-behavior:contain;background:#dbeafe;border:0;border-right:1px solid #c7ddf8;border-radius:0; border-shape: none;box-shadow:none;flex-wrap:nowrap;z-index:20;transition:width .22s ease}
-#appFooter{margin-left:var(--sidebar-width);transition:margin-left .22s ease}
+#appFooter{margin-left:var(--sidebar-width)}
 .nav-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:40px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #c3d8f4}
 .nav-caption{padding:8px 6px;letter-spacing:2px;font-weight:600;white-space:nowrap;color:#48648e}
 .nav #navToggle{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:32px;height:32px;padding:0;background:transparent;border:0;border-radius:calc(8px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(8px);color:#52709b;cursor:pointer}
@@ -36,8 +35,6 @@ main>.wrap{max-width:none;margin:0;padding:calc(var(--app-header-height) + 28px)
 .nav button:hover{background:#c7ddfa}.nav #navToggle:hover{background:#c9def9}
 .nav button[data-panel].active:hover{background:#eff6ff}
 .nav button:focus-visible{outline-color:#1d4ed8}
-main>.wrap.nav-collapsed{padding-left:calc(var(--sidebar-width) + 32px)}
-.nav-collapsed .nav{width:72px}
 .nav-collapsed .nav-caption,.nav-collapsed .nav-label{display:none}
 .nav-collapsed .nav-heading{justify-content:center;padding-bottom:10px;margin-bottom:10px}
 .nav-collapsed .nav button[data-panel]{text-align:center}
@@ -55,7 +52,7 @@ main>.wrap.nav-collapsed{padding-left:calc(var(--sidebar-width) + 32px)}
   .nav-collapsed .nav button[data-panel]{display:none!important}
   .nav-collapsed .nav-heading:after{content:"展开导航";font-size:12px;color:#526b8d;margin-left:8px}
 }
-@media(prefers-reduced-motion:reduce){main>.wrap,.nav,#navToggle svg,#appFooter{transition:none}}
+@media(prefers-reduced-motion:reduce){.nav,#navToggle svg{transition:none}}
 
 
 /* Knowledge explorer: focused canvas and compact controls. */
@@ -218,8 +215,6 @@ footer{font-size:13.5px}
 /* 工作台与审计详情的字体和侧栏尺寸。 */
 /* 工作台与审计详情的字体和侧栏尺寸。 */
 body{--sidebar-width:272px;font-size:17px}
-body:has(.nav-collapsed){--sidebar-width:76px}
-.nav-collapsed .nav{width:76px}
 @media(max-width:1050px){body{--sidebar-width:244px}}
 @media(min-width:1800px){body{--sidebar-width:288px}}
 .nav{padding:24px 11px}
@@ -383,10 +378,9 @@ body.workspace-ready {
 #appMain .nav-collapsed #currentUser { display: none; }
 #appMain .nav-collapsed .nav { padding-left: 10px; padding-right: 10px; }
 #appMain .nav-collapsed #btnLogout { font-size: 12px; padding: 7px 4px; }
-/* Collapsing hides labels while preserving logo, row heights and vertical spacing. */
+/* Reserve the same column for the sidebar in both desktop states. */
 @media (min-width: 761px) {
-  body:has(.nav-collapsed) { --sidebar-width: 114px; }
-  #appMain .nav-collapsed .nav { width: var(--sidebar-width); padding: 16px 14px; align-items: center; }
+  #appMain .nav-collapsed .nav { width: 114px; padding: 16px 14px; align-items: center; }
   #appMain .nav-brand, #appMain .nav-collapsed .nav-brand { width: 100%; height: 80px; padding: 0 0 16px; }
   #appMain .nav-collapsed .nav-brand { gap: 0; }
   #appMain .nav-heading, #appMain .nav-collapsed .nav-heading { width: 100%; height: 44px; min-height: 44px; margin-bottom: 8px; }
@@ -622,7 +616,7 @@ html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-to
 
 /* Keep the sidebar content in one layout throughout the width transition. */
 @media (min-width: 761px) {
-  #appMain > .wrap { --nav-duration: .38s; --nav-layout-delay: 0s; --nav-ease: cubic-bezier(.22, 1, .36, 1); transition: padding-left var(--nav-duration) var(--nav-ease) var(--nav-layout-delay); }
+  #appMain > .wrap { --nav-duration: .38s; --nav-layout-delay: 0s; --nav-ease: cubic-bezier(.22, 1, .36, 1); }
   #appMain > .wrap.nav-collapsed { --nav-layout-delay: .2s; }
   #appMain .nav, #appMain .nav-collapsed .nav { align-items: stretch; transition: width var(--nav-duration) var(--nav-ease) var(--nav-layout-delay); }
   #appMain .nav-brand, #appMain .nav-collapsed .nav-brand { position: relative; overflow: hidden; }
@@ -644,11 +638,9 @@ html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-to
   #appMain #appHeader .account-icon { flex-shrink: 0; }
   #appMain #appHeader .account-label, #appMain .nav-collapsed #appHeader .account-label { display: inline-block; flex-shrink: 0; white-space: nowrap; opacity: 1; transition: opacity .2s ease-in-out .24s; }
   #appMain .nav-collapsed #appHeader .account-label { opacity: 0; pointer-events: none; transition-delay: 0s; }
-  body.workspace-ready #appFooter { transition: margin-left .38s cubic-bezier(.22, 1, .36, 1); }
-  body.workspace-ready:has(.nav-collapsed) #appFooter { transition-delay: .2s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #appMain > .wrap, #appMain .nav, #appMain .nav *, body.workspace-ready #appFooter { transition: none !important; }
+  #appMain .nav, #appMain .nav * { transition: none !important; }
 }
 
 /* Compact dashboard risk summary, with the legend alongside its title. */
@@ -1080,6 +1072,10 @@ html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .g
 html[data-theme] #appMain :is(.dropzone:hover, .dropzone.drag) { background: var(--glass-face); }
 /* Use the same path on both sides of the one-pixel highlight. */
 @supports (clip-path: shape(from 0 0, hline to 100%, close)) and (clip-path: --continuous-rim(1px)) and (border-shape: shape(from 0 0, hline to 100%, close)) {
+  /* Backdrop blur follows the rectangular layer unless clipped to the card shape. */
+  html[data-theme] #appMain :is(#riskChangesList, #historyList) > .sheet {
+    clip-path: --continuous-corners(var(--glass-corner-radius));
+  }
   html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector, .material-review, .nav, .quota-confirm-dialog)::before {
     -webkit-mask: none;
     mask: none;
