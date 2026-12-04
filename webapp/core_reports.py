@@ -1,7 +1,7 @@
 """Frozen core-task check reports, encrypted with the existing material storage key."""
 from copy import deepcopy
 from calendar import monthrange
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
@@ -535,6 +535,56 @@ def archive(store, actor, task_id, expected_revision, *, complete_report_version
                    (task_id, version, expected_revision, content_hash, stamp, actor["id"], cipher))
         batches._event(db, batch, actor, "archive_tax_report", {"report_version": version, "input_revision": expected_revision})
         return {"version": version, "input_revision": expected_revision, "created_at": stamp, "content_hash": content_hash, "cached": False}
+
+
+def archive_history(db, actor, query, period, date_from, date_to, risk):
+    """Read completed task records from the caller's audit-history snapshot."""
+    if actor['role'] not in batches.ROLES or risk == 'high':
+        return []
+    where, args = batches._scope(actor)
+    # Completion and reopen each create a revision. An event at the current
+    # revision selects completed tasks, including tasks archived before this list.
+    rows = db.execute("""SELECT b.id,b.revision,r.kind,r.payload_cipher FROM material_batches b
+        JOIN core_input_tasks ci ON ci.id=b.id
+        JOIN material_revisions r ON r.batch_id=b.id AND r.revision=b.revision
+        LEFT JOIN clients c ON c.id=b.client_id
+        WHERE """ + where + """ AND EXISTS (
+            SELECT 1 FROM material_events e
+            WHERE e.batch_id=b.id AND e.revision=b.revision AND e.action='core_complete'
+        )""", args)
+    local_tz = timezone(timedelta(hours=8))
+    query, period = query.casefold(), period.casefold()
+    items = []
+    for row in rows:
+        task_id, revision = row['id'], row['revision']
+        scope = batches._context(actor['org_id'], task_id, 'revision:' + row['kind'], revision)
+        payload = json.loads(batches._open(row['payload_cipher'], scope))
+        completion = payload.get('completion')
+        if not completion:
+            continue
+        stamp = datetime.fromisoformat(completion['completed_at']).astimezone(local_tz)
+        day = stamp.date().isoformat()
+        if (date_from and day < date_from) or (date_to and day > date_to):
+            continue
+        task = payload['task']
+        company = task.get('company_name') or ''
+        version = completion['report_version']
+        report_no = f"TP-KG-{task_id[:8]}-V{version}"
+        if query and not any(query in value.casefold() for value in (company, task.get('tax_no') or '', task_id, report_no)):
+            continue
+        task_period = f"{task['start_date']} 至 {task['end_date']}"
+        if period and period not in task_period.casefold():
+            continue
+        if risk == 'hit':
+            counts = payload.get('tax_check_summary') or summary(payload.get('tax_checks', {}))
+            if not counts['clues']:
+                continue
+        items.append({
+            'id': task_id, 'kind': 'check_task', 'company_name': company, 'period': task_period,
+            'audited_at': stamp.strftime('%Y-%m-%d %H:%M:%S'),
+            'report_version': version,
+        })
+    return sorted(items, key=lambda item: (item['audited_at'], item['id']), reverse=True)
 
 
 def descriptor(row):

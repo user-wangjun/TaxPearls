@@ -966,17 +966,16 @@
     </section>
 
     <section class="panel" id="historyPanel">
-      <div class="sheet" id="coreArchivedTasks" hidden></div>
       <div class="sheet" id="reportVerification"><h2>报告原件核验</h2><p class="muted">标识和水印可以被复制，不能单独证明文件真实。登录后核对服务器冻结原件；文件在本机计算 SHA-256，只提交指纹，不上传报告内容。不提供公开报告查询，不是第三方数字签名，也不能阻止转发。旧归档没有标识时保留旧文件，归档当前报告可生成带标识的新版本。</p>
         <div class="row verify-fields"><div class="field"><label for="verificationId">追溯标识</label><input id="verificationId" maxlength="44" placeholder="TPV- 后接 40 位小写十六进制"></div><div class="field"><label for="verificationFormat">文件类型</label><select id="verificationFormat"><option value="pdf">PDF 原件</option><option value="html">HTML 原件</option></select></div><div class="field"><label for="verificationFile">待核验文件（仅本机计算）</label><input id="verificationFile" type="file" accept=".pdf,.html"></div></div>
         <div class="row verify-actions"><button class="btn re" id="verificationLookup" type="button">查看登记信息</button><button class="btn pdf" id="verificationCheck" type="button">核验所选文件</button></div><p id="verificationStatus" class="muted" role="status"></p><p id="verificationDetails" class="muted" style="overflow-wrap:anywhere;white-space:pre-line"></p>
       </div>
       <div class="sheet"><h2>审计历史与报告归档</h2><p class="muted">证据快照与报告版本分开保存。品牌、模板或已校验叙述变化后生成新版本，旧版不覆盖；PDF 首次导出后保存原文件。旧审计首次归档以实际归档时间为准，不补造历史报告。</p>
         <form id="historySearch"><div class="row">
-          <div class="field"><label for="historyQuery">企业 / 税号 / 审计编号</label><input id="historyQuery" maxlength="120" placeholder="关键词（按文字检索）"></div>
+          <div class="field"><label for="historyQuery">企业 / 税号 / 编号</label><input id="historyQuery" maxlength="120" placeholder="关键词（按文字检索）"></div>
           <div class="field"><label for="historyPeriod">业务期间</label><input id="historyPeriod" maxlength="80" placeholder="例如 2026-01"></div>
-          <div class="field"><label for="historyDateFrom">审计日期起</label><input id="historyDateFrom" type="date"></div>
-          <div class="field"><label for="historyDateTo">审计日期止</label><input id="historyDateTo" type="date"></div>
+          <div class="field"><label for="historyDateFrom">记录日期起</label><input id="historyDateFrom" type="date"></div>
+          <div class="field"><label for="historyDateTo">记录日期止</label><input id="historyDateTo" type="date"></div>
           <div class="field"><label for="historyRisk">风险筛选</label><select id="historyRisk"><option value="all">全部</option><option value="hit">有命中</option><option value="high">有高风险命中</option></select></div>
           <button class="btn pdf" type="submit">检索</button><button class="btn re" id="historyReset" type="button">重置</button>
         </div></form>
@@ -1163,7 +1162,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261204-workbook-members"></script>
+<script defer src="/auth.js?v=20261205-task-archive"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>
