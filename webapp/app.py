@@ -412,15 +412,6 @@ class LoginBody(BaseModel):
     college: str | None = Field(default=None, max_length=200)
 
 
-class UserBody(BaseModel):
-    username: str
-    password: str
-    display_name: str
-    role: str
-    email: str = ""
-    org_id: str | None = None
-
-
 class PasswordResetBody(BaseModel):
     email: str = Field(max_length=254)
 
@@ -1747,28 +1738,6 @@ def users(session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> list
     user = _user(session)
     _allow(user, "platform_admin", "org_admin")
     return store.list_users(None if user["role"] == "platform_admin" else user["org_id"], actor=user)
-
-
-@app.post("/api/users")
-def create_user(body: UserBody, session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> dict[str, Any]:
-    actor = _user(session)
-    _allow(actor, "org_admin")
-    org_id = body.org_id or actor["org_id"]
-    if actor["role"] == "org_admin" and (body.role != "accountant" or org_id != actor["org_id"]):
-        raise HTTPException(status_code=403, detail="机构管理员只能创建本机构会计账号。")
-    try:
-        created = store.create_user(body.username, body.password, body.display_name, body.role, org_id, body.email, actor=actor)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from None
-    except sqlite3.IntegrityError as exc:
-        if "users.username" in str(exc):
-            raise HTTPException(status_code=409, detail="用户名已存在。") from None
-        if "users.email" in str(exc):
-            raise HTTPException(status_code=409, detail="该邮箱已被占用，请换用其他邮箱。") from None
-        if "users.role" in str(exc):
-            raise HTTPException(status_code=409, detail="平台管理员已存在。") from None
-        raise HTTPException(status_code=409, detail="账号与现有数据冲突。") from None
-    return created
 
 
 @app.get("/api/clients")

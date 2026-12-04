@@ -89,15 +89,11 @@ class AuthHardeningTests(unittest.TestCase):
                         self.assertEqual(response.status_code, 422, response.text)
                     response = client.post("/api/setup", json={"username": "admin", "password": "strong-pass-2026"})
                     self.assertEqual(response.status_code, 200, response.text)
-                    client.post("/api/login", json={"username": "admin", "password": "strong-pass-2026"})
+                    login = client.post("/api/login", json={"username": "admin", "password": "strong-pass-2026"})
+                    self.assertEqual(login.status_code, 200, login.text)
                     for role in ("student", "accountant"):
                         with self.assertRaises(ValueError):
                             app_module.store.create_user(role, 'a', role, role, 'default')
-                        response = client.post("/api/users", json={
-                            "username": role, "password": "a", "display_name": role,
-                            "role": role, "org_id": "default",
-                        })
-                        self.assertEqual(response.status_code, 403, response.text)
                     self.assertEqual(len(app_module.store.list_users()), 1)
             finally:
                 app_module.store = old
@@ -214,7 +210,7 @@ class PasswordPolicyTests(unittest.TestCase):
                                        "default", f"member{index}@example.com")
         self.assertEqual(len(self.store.list_users()), len(ROLES))
 
-    def test_setup_and_admin_api_enforce_policy_and_display_current_hint(self):
+    def test_setup_api_enforces_policy_and_displays_current_hint(self):
         old_store, old_guard = app_module.store, app_module.login_guard
         app_module.store, app_module.login_guard = self.store, LoginGuard()
         self.addCleanup(setattr, app_module, "store", old_store)
@@ -228,12 +224,7 @@ class PasswordPolicyTests(unittest.TestCase):
             payload["password"] = "Zebra!Forest92"
             self.assertEqual(client.post("/api/setup", json=payload).status_code, 200)
             self.assertEqual(client.post("/api/login", json=payload).status_code, 200)
-            self.store.create_user('org-policy-admin','Zebra!Forest92','机构管理员','org_admin','default')
-            self.assertEqual(client.post('/api/login',json={'username':'org-policy-admin','password':'Zebra!Forest92'}).status_code,200)
-            denied = client.post("/api/users", json={"username": "accountant", "password": "xOWNER!8265",
-                "display_name": "会计", "role": "accountant", "email": "owner@example.com"})
-            self.assertEqual(denied.status_code, 422, denied.text)
-            self.assertEqual(len(self.store.list_users()), 2)
+            self.assertEqual(len(self.store.list_users()), 1)
             page = client.get("/").text
             self.assertIn("空白不算符号", page)
             self.assertIn("邮箱的 @ 前部分", page)
