@@ -66,6 +66,25 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def session_user(db, token_hash: str) -> dict[str, Any] | None:
+    row = db.execute(
+        """SELECT u.id,u.username,u.display_name,u.role,u.org_id,u.active,u.created_at,l.staff_id,l.student_id
+           FROM sessions s JOIN users u ON u.id=s.user_id
+           LEFT JOIN university_identity_links l ON l.user_id=u.id
+           WHERE s.token_hash=? AND s.expires_at>=? AND u.active=1""",
+        (token_hash, _now()),
+    ).fetchone()
+    if not row:
+        return None
+    user = dict(row)
+    staff_id, student_id = user.pop("staff_id"), user.pop("student_id")
+    if staff_id or student_id:
+        from webapp.university_members import identity_active
+        if not identity_active(db, staff_id=staff_id, student_id=student_id):
+            return None
+    return user
+
+
 def _validate_password(password: str, email: str = "") -> None:
     """One setting policy for every role; normalization is for checks, not hashes."""
     if not isinstance(password, str) or not 10 <= len(password) <= 128:
@@ -697,13 +716,7 @@ class Store:
         if not token:
             return None
         with self.connect() as db:
-            row = db.execute(
-                """SELECT u.id,u.username,u.display_name,u.role,u.org_id,u.active,u.created_at
-                   FROM sessions s JOIN users u ON u.id=s.user_id
-                   WHERE s.token_hash=? AND s.expires_at>=? AND u.active=1""",
-                (_hash_token(token), _now()),
-            ).fetchone()
-        return dict(row) if row else None
+            return session_user(db, _hash_token(token))
 
     def logout(self, token: str | None) -> None:
         if token:

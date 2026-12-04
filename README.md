@@ -515,7 +515,7 @@ node --version
 $env:TAXPEARLS_PDF_BROWSER = "chromium"
 ```
 
-`node --version` 应显示 `v22.x`。若提示找不到 `node`，先安装 Node.js 22，再重新打开终端。浏览器安装会下载文件；若改在 Linux 执行检查，应按 CI 使用 `python -m playwright install --with-deps chromium`，并安装中文字体。
+`node --version` 应显示 `v22.x`。若提示找不到 `node`，先安装 Node.js 22，再重新打开终端。若在 Linux 执行完整检查，使用 `python -m playwright install --with-deps --only-shell chromium` 安装 Chromium Headless Shell，还需准备中文字体和报告布局测试用的 Google Chrome。
 
 ### 执行检查
 

@@ -404,7 +404,9 @@ function parseStudentRows(text) {
 
 async function loadCourses() {
   state.courses = (await api("/api/training/staff/courses")).courses;
-  state.teachers = (await api("/api/training/staff/teachers")).teachers;
+  state.teachers = state.staff.role === "teacher"
+    ? [state.staff]
+    : (await api("/api/training/staff/teachers")).teachers;
   renderCourses();
 }
 
@@ -526,6 +528,7 @@ function showApp(loggedIn) {
   for (const id of ["sf-college", "si-college", "cf2-college", "cm-college", "ti-college"]) {
     document.getElementById(id).value = loggedIn ? schoolName() : "";
   }
+  document.getElementById("class-migrate-form").hidden = !["admin", "school_admin"].includes(state.staff.role);
   document.getElementById("teacher-import-btn").hidden = !(loggedIn && state.staff && state.staff.role === "admin");
   document.getElementById("who").innerHTML = loggedIn
     ? `${esc(state.staff.display_name)}（${esc(({admin:"高校管理员",school_admin:"高校管理员",teacher:"教师"})[state.staff.role] || "教学人员")} · ${esc(schoolName())}）
@@ -533,6 +536,10 @@ function showApp(loggedIn) {
        <button class="small" id="logout-btn">退出</button>` : "";
   if (loggedIn) {
     document.getElementById("logout-btn").addEventListener("click", async () => {
+      if (embedded) {
+        try { await logoutBrowser(); } catch (error) { flash(error.message, true); }
+        return;
+      }
       await api("/api/training/staff/auth/logout", { method: "POST" });
       showApp(false);
     });
@@ -844,7 +851,9 @@ document.getElementById("app-view").addEventListener("click", async (event) => {
       f.hidden = !f.hidden;
       if (!f.hidden) {
         const sel = q("#cf2-teacher");
-        sel.innerHTML = `<option value="">（未指派）</option>` + teacherOptions(null);
+        sel.disabled = state.staff.role === "teacher";
+        sel.innerHTML = sel.disabled ? teacherOptions(state.staff.id)
+          : `<option value="">（未指派）</option>` + teacherOptions(null);
       }
     },
     "cancel-course-form": () => { q("#course-form").hidden = true; },
@@ -880,6 +889,7 @@ document.getElementById("app-view").addEventListener("click", async (event) => {
       if (!form.hidden) {
         const sel = form.querySelector("[data-role=ce-teacher]");
         const current = state.courses.find((c) => c.id === id);
+        sel.disabled = state.staff.role === "teacher";
         sel.innerHTML = `<option value="">（未指派）</option>` + teacherOptions(current ? current.teacher_id : null);
       }
     },

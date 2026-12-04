@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import os
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -173,16 +174,10 @@ class PasswordResetTests(unittest.TestCase):
 
     def test_duplicate_email_rejected_on_user_creation(self):
         self._setup_admin("taken@example.com")
-        app_module.store.create_user('duplicate-org-admin','strong-pass-2026','机构管理员','org_admin','default')
-        app_module.members.set_quota(app_module.store,app_module.store.get_user_by_email('taken@example.com'),'default',5,0)
-        client = self._client()
-        client.post("/api/login", json={"username": "duplicate-org-admin", "password": "strong-pass-2026"})
-        duplicate = client.post("/api/users", json={
-            "username": "seconduser", "password": "strong-pass-2026",
-            "display_name": "第二人", "role": "accountant", "email": "Taken@Example.com",
-        })
-        self.assertEqual(duplicate.status_code, 409)
-        self.assertIn("邮箱", duplicate.json()["detail"])
+        with self.assertRaisesRegex(sqlite3.IntegrityError, r"users\.email"):
+            app_module.store.create_user("seconduser", "strong-pass-2026", "第二人",
+                                         "accountant", "default", "Taken@Example.com")
+        self.assertEqual(app_module.store.get_user_by_email("taken@example.com")["username"], "rootadmin")
 
     def test_optional_email_kept_blank(self):
         created = app_module.store.create_user("plainuser", "strong-pass-2026", "普通用户", "teacher", "default")

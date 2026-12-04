@@ -87,6 +87,7 @@ class UniversityMembershipTests(unittest.TestCase):
         self.client.cookies.set("taxpearls_staff_session", result["token"])
 
     def root_cookie(self):
+        self.client.cookies.clear()
         self.client.cookies.set("taxpearls_session", self.store.authenticate(self.root["username"], self.password)[1])
 
     def test_founder_has_one_staff_identity_and_zero_own_student_allocation(self):

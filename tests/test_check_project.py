@@ -38,12 +38,12 @@ class CheckProjectTests(unittest.TestCase):
                 check_project.shard_suite(self.samples(), index, total)
 
     def test_shards_separate_small_modules_with_long_runtimes(self):
-        costs = {'tiny': 12, 'small': 10}
+        costs = {'tiny': 12, 'small': 10, 'large': 1}
         with patch.dict(check_project.CI_MODULE_SECONDS, costs):
             groups = [list(check_project.shard_suite(self.samples(), i, 2)) for i in range(2)]
         self.assertEqual(
             [{test.id().split('.')[0] for test in group} for group in groups],
-            [{'tiny', 'medium'}, {'small', 'large'}],
+            [{'tiny', 'large'}, {'small', 'medium'}],
         )
 
     def test_hung_test_exits_with_stack_instead_of_waiting_for_job_limit(self):

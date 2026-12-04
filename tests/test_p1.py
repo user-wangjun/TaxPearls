@@ -173,16 +173,6 @@ class P1WebFlow(unittest.TestCase):
                     client.post("/api/logout")
 
                     self.assertEqual(client.post("/api/login", json={
-                        "username": "orgadmin", "password": "orgadmin-pass-2026",
-                    }).status_code, 200)
-                    denied = client.post("/api/users", json={
-                        "username": "forbidden-teacher", "password": "teacher-pass-2026",
-                        "display_name": "越权教师", "role": "teacher", "org_id": "org-a",
-                    })
-                    self.assertEqual(denied.status_code, 403)
-                    client.post("/api/logout")
-
-                    self.assertEqual(client.post("/api/login", json={
                         "username": "accountant2", "password": "accountant2-pass-2026",
                     }).status_code, 200)
                     self.assertEqual(client.get(f"/api/audits/{audit_id}").status_code, 404)

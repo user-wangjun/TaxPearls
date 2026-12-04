@@ -38,6 +38,7 @@ from src.models import Dataset, Rule
 from webapp import captcha, classroom, members, email_auth, ai_probes, ai_keys, policy_graph
 from webapp.access import AccessDenied, current_actor
 from webapp.enterprise_scope import identity
+from webapp.feishu_binding import INTERNAL_PATH as FEISHU_BRIDGE_PATH, register as register_feishu_binding
 from webapp.sensitive_storage import SensitiveStorageError
 from webapp.notifications import NotificationWorker, email_delivery_enabled
 from webapp.storage import SetupAlreadyInitialized, Store, session_max_age
@@ -57,6 +58,15 @@ MAX_NORMALIZED_LOGO_BYTES = 1024 * 1024
 MAX_ORG_LOGO_EDGE = 1200
 COOKIE_NAME = "taxpearls_session"
 EMAIL_COOKIE_NAME = "taxpearls_email_browser"
+
+SESSION_COOKIES = (COOKIE_NAME, "taxpearls_staff_session", "taxpearls_training_session")
+SESSION_ENTRY_PATHS = {
+    "/api/status", "/api/me", "/api/setup", "/api/login", "/api/logout", "/api/register/complete", "/api/join",
+    "/api/training/auth/login", "/api/training/auth/logout",
+    "/api/training/staff/auth/login", "/api/training/staff/auth/logout",
+    "/api/channels/feishu/entry", "/api/channels/feishu/qr.svg", FEISHU_BRIDGE_PATH,
+}
+
 
 @asynccontextmanager
 async def lifespan(application):
@@ -93,10 +103,18 @@ async def sensitive_storage_failure(_request: Request, exc: SensitiveStorageErro
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
-@app.middleware("http")
 async def private_api_responses(request: Request, call_next):
-    if request.url.path in {'/api/knowledge/node-ask', '/api/knowledge/rag-ask', '/api/knowledge/ask',
-                            '/api/training/knowledge/ask'} and request.method == 'POST':
+    path = request.url.path
+    if (path.startswith("/api/") and path.rstrip("/") not in SESSION_ENTRY_PATHS
+            and not path.startswith(("/api/auth/", "/api/join/", "/api/training/workspace/template/"))
+            and sum(bool(request.cookies.get(name)) for name in SESSION_COOKIES) > 1):
+        from webapp.university_members import resolve_browser_identity
+        _, conflict = await run_in_threadpool(resolve_browser_identity, store, request, conflict_only=True)
+        if conflict:
+            return JSONResponse({"detail": "浏览器中存在不同账号的会话，请重新登录。"}, status_code=401,
+                                headers={"Cache-Control": "private, no-store", "Vary": "Cookie"})
+    if path in {'/api/knowledge/node-ask', '/api/knowledge/rag-ask', '/api/knowledge/ask',
+                '/api/training/knowledge/ask'} and request.method == 'POST':
         parts, size = [], 0
         async for part in request.stream():
             size += len(part)
@@ -105,7 +123,7 @@ async def private_api_responses(request: Request, call_next):
             parts.append(part)
         request._body = b''.join(parts)
     response = await call_next(request)
-    if request.url.path.startswith('/api/'):
+    if path.startswith('/api/'):
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers.append('Vary', 'Cookie')
     return response
@@ -120,7 +138,6 @@ async def invalid_request(_request: Request, exc: RequestValidationError):
     ]},headers={"Cache-Control":"no-store"})
 store: Store | None = None
 ai_keys.STORE_PROVIDER = lambda: store
-from webapp.feishu_binding import register as register_feishu_binding
 register_feishu_binding(app, lambda: store, COOKIE_NAME)
 login_guard = LoginGuard()
 reset_limiter = RateLimiter({"email": (1, 15 * 60), "ip": (10, 60 * 60)})
@@ -393,15 +410,6 @@ class LoginBody(BaseModel):
     password: str
     remember: bool = False
     college: str | None = Field(default=None, max_length=200)
-
-
-class UserBody(BaseModel):
-    username: str
-    password: str
-    display_name: str
-    role: str
-    email: str = ""
-    org_id: str | None = None
 
 
 class PasswordResetBody(BaseModel):
@@ -870,6 +878,16 @@ def enterprise_script() -> FileResponse:
 @app.get("/workspace.css")
 def workspace_styles() -> FileResponse:
     return FileResponse(STATIC_DIR / "workspace.css", media_type="text/css")
+
+
+@app.get("/continuous-corners.css")
+def continuous_corners_css() -> FileResponse:
+    return FileResponse(STATIC_DIR / "continuous-corners.css", media_type="text/css")
+
+
+@app.get("/select-controls.css")
+def select_controls_css() -> FileResponse:
+    return FileResponse(STATIC_DIR / "select-controls.css", media_type="text/css")
 
 
 @app.get("/api/dashboard")
@@ -1722,28 +1740,6 @@ def users(session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> list
     return store.list_users(None if user["role"] == "platform_admin" else user["org_id"], actor=user)
 
 
-@app.post("/api/users")
-def create_user(body: UserBody, session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> dict[str, Any]:
-    actor = _user(session)
-    _allow(actor, "org_admin")
-    org_id = body.org_id or actor["org_id"]
-    if actor["role"] == "org_admin" and (body.role != "accountant" or org_id != actor["org_id"]):
-        raise HTTPException(status_code=403, detail="机构管理员只能创建本机构会计账号。")
-    try:
-        created = store.create_user(body.username, body.password, body.display_name, body.role, org_id, body.email, actor=actor)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from None
-    except sqlite3.IntegrityError as exc:
-        if "users.username" in str(exc):
-            raise HTTPException(status_code=409, detail="用户名已存在。") from None
-        if "users.email" in str(exc):
-            raise HTTPException(status_code=409, detail="该邮箱已被占用，请换用其他邮箱。") from None
-        if "users.role" in str(exc):
-            raise HTTPException(status_code=409, detail="平台管理员已存在。") from None
-        raise HTTPException(status_code=409, detail="账号与现有数据冲突。") from None
-    return created
-
-
 @app.get("/api/clients")
 def clients(session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> list[dict[str, Any]]:
     user = _user(session)
@@ -2349,3 +2345,7 @@ def audit_log(session: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> 
     user = _user(session)
     _allow(user, "teacher", "org_admin", "platform_admin")
     return store.list_logs(user)
+
+
+# Check conflicting sessions before the material journal opens a transaction.
+app.middleware("http")(private_api_responses)

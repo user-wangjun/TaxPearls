@@ -209,7 +209,7 @@ window.universityWorkspace = (() => {
     await Promise.all([
       loadClientScript("/member-links.js?v=20261027-login-first-1"),
       loadClientScript("/policy-source.js?v=20261027-login-first-1"),
-      loadClientScript("/training-"+(kind === "student" ? "portal" : "staff")+".js?v=20261029-student-kp-pages-2")
+      loadTrainingController(kind)
     ]);
     const initial = !controller;
     if (!controller) {
@@ -344,10 +344,6 @@ window.universityWorkspace = (() => {
   function expired(message = "登录状态已失效，请重新登录。") {
     location.replace(`/?workspace=${identity.universityKind}&notice=${encodeURIComponent(message)}`);
   }
-  async function logout() {
-    await request("/api/logout", {method:"POST"});
-    location.replace(`/?workspace=${identity.universityKind}`);
-  }
   $("universityRefresh").addEventListener("click", refresh);
   $("universityRetry").addEventListener("click", refresh);
   window.addEventListener("hashchange", () => {
@@ -362,5 +358,5 @@ window.universityWorkspace = (() => {
     decorate();
     if(selected==="courses"&&message.includes("课程"))loadCourseBindings().catch(error=>status(error.message,true));
   }
-  return {resolveIdentity, viewsFor, updateLogin, enter, choose, register, expired, logout, notify};
+  return {resolveIdentity, viewsFor, updateLogin, enter, choose, register, expired, notify};
 })();

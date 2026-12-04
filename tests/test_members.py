@@ -51,25 +51,26 @@ class MemberTests(unittest.TestCase):
     def create(self,name,repo=None):
         return (repo or self.store).create_user(name,self.password,name,'accountant','alpha',actor=self.owner)
 
-    def test_platform_manual_creation_denied_before_hash_or_write_and_owner_kept(self):
-        self.configure();self.login(self.root)
+    def test_users_endpoint_is_read_only_and_internal_member_provenance_is_kept(self):
+        self.configure()
         body={'username':'created','password':self.password,'display_name':'会计','role':'accountant','org_id':'alpha'}
         before=len(self.store.list_users())
         with patch.object(self.store,'create_user') as create:
-            for role in ['platform_admin','org_admin','accountant','teacher','student']:
-                self.assertEqual(self.client.post('/api/users',json={**body,'role':role}).status_code,403)
+            for actor in (self.root, self.owner):
+                with self.subTest(role=actor['role']):
+                    self.login(actor)
+                    retired = self.client.post('/api/users', json=body)
+                    self.assertEqual(retired.status_code, 405, retired.text)
+                    self.assertEqual(retired.headers['allow'], 'GET')
+                    self.assertEqual(self.client.get('/api/users').status_code, 200)
             create.assert_not_called()
         self.assertEqual(len(self.store.list_users()),before)
         with self.assertRaises(AccessDenied):
             self.store.create_user('bypass',self.password,'禁止平台建号','accountant','alpha',actor=self.root)
-        self.assertEqual(self.client.get('/api/users').status_code,200)
+        self.login(self.root)
         self.assertEqual(self.client.post('/api/invites',json={'org_name':'新机构','org_type':'enterprise','seats':5}).status_code,200)
-        self.login(self.owner)
-        for fields in [{'role':'teacher'},{'role':'org_admin'},{'org_id':'beta'}]:
-            self.assertEqual(self.client.post('/api/users',json={**body,**fields}).status_code,403)
-        created=self.client.post('/api/users',json=body)
-        self.assertEqual(created.status_code,200,created.text)
-        row=next(r for r in members.overview(self.store,self.owner,'alpha')['members'] if r['id']==created.json()['id'])
+        created = self.create('created')
+        row=next(r for r in members.overview(self.store,self.owner,'alpha')['members'] if r['id']==created['id'])
         self.assertEqual(row['source_kind'],'admin_created');self.assertEqual(row['actor_id'],self.owner['id'])
         self.assertEqual(members.overview(self.store,self.owner,'alpha')['quota']['remaining'],0)
 
@@ -314,10 +315,7 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(self.store.list_users(), before_users)
         self.assertEqual(self.store.list_invite_codes(), before_invites)
         self.assertEqual(members.overview(self.store,self.owner,'alpha')['quota']['used'], 2)
-        self.login(self.owner)
-        response = self.client.post('/api/users', json={'username':'logged-member','password':self.password,
-            'display_name':'新成员','role':'accountant'})
-        self.assertEqual(response.status_code, 200, response.text)
+        self.create('logged-member')
         self.login(self.root)
         response = self.client.post('/api/invites', json={'org_name':'已记录机构','org_type':'enterprise','seats':5})
         self.assertEqual(response.status_code, 200, response.text)
@@ -343,6 +341,9 @@ class MemberTests(unittest.TestCase):
         page=self.client.get('/').text + self.client.get('/console.js').text
         for element in ['memberOrg','memberQuotaStatus','memberSeats','btnSaveMemberQuota','btnRefreshMembers']:
             self.assertIn('id="'+element+'"',page)
+        self.assertIn('id="btnIssueMemberInvite"', page)
+        self.assertNotIn('createUserRow', page)
+        self.assertNotIn('btnCreateUser', page)
         self.assertIn('expected_active:!!person.active',page)
         self.assertIn('request!==memberRequest',page)
         self.assertIn('席位尚未配置',page)

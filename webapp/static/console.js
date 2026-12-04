@@ -130,7 +130,7 @@ function prepareWorkspacePanel(id) {
     }
     if (id === "adminPanel" || id === "examPanel") await load("member-links.js");
     if (id === "examPanel") {
-      await Promise.all([load("training-workspace.js"), load("policy-source.js"), load(campusStudent() ? "training-portal.js" : "training-staff.js")]);
+      await Promise.all([load("training-workspace.js"), load("policy-source.js"), loadTrainingController(campusStudent() ? "student" : "staff")]);
       if (!teachingWorkspace) teachingWorkspace=window.createTrainingWorkspace({api,valid:()=>!!currentUser&&currentUser.id===teachingViewOwner});
     }
     preparedPanels.add(id);
@@ -556,35 +556,34 @@ function renderAuditNarrative(narrative) {
   const panel = $("auditNarrativePanel"), status = $("auditNarrativeStatus"), button = $("btnAuditNarrative");
   panel.replaceChildren();
   status.textContent = "";
-  button.textContent = narrative ? "重新读取已保存内容" : "生成总体评价与建议";
+  button.textContent = narrative ? "查看已保存评价" : "生成总体评价与建议";
   if (!narrative) {
-    panel.appendChild(el("p", "muted", "尚未生成。确定性统计和逐条证据不受影响，生成后会同步进入 HTML/PDF 报告。"));
+    panel.appendChild(el("p", "muted", "生成后可在本次报告中查看。"));
     return;
   }
-  panel.appendChild(el("div", "audit-narrative-locked", `规则统计已锁定：命中 ${narrative.summary.hit} 项、通过 ${narrative.summary.pass} 项、未执行 ${narrative.summary.skipped} 项`));
+  panel.appendChild(el("div", "audit-narrative-locked", `本次检查：命中风险 ${narrative.summary.hit} 项、通过 ${narrative.summary.pass} 项、未执行 ${narrative.summary.skipped} 项`));
   const addGroup = (title, items) => {
     panel.appendChild(el("h4", null, title));
     for (const item of items) {
       const block = el("div", "audit-narrative-paragraph");
-      block.append(el("p", null, item.text), el("p", "audit-narrative-citations", "来源规则：" + item.citations.join("、")));
+      block.append(el("p", null, item.text));
       panel.appendChild(block);
     }
   };
   addGroup("总体评价", narrative.overall_assessment);
   addGroup("处理建议", narrative.recommendations);
-  panel.appendChild(el("p", "finding-ai-meta", `仅汇总，不改变规则结论 · ${narrative.model} · 证据版本 ${narrative.evidence_hash.slice(0,12)} · ${narrative.cached ? "已保存内容" : "本次生成"}`));
 }
 
 $("btnAuditNarrative").addEventListener("click", async () => {
   if (!auditId) return;
   const button = $("btnAuditNarrative"), status = $("auditNarrativeStatus");
   button.disabled = true;
-  button.textContent = "正在基于 Finding 汇总……";
-  status.textContent = "模型只负责报告文字，规则结论不会改变。";
+  button.textContent = "正在生成总体评价与建议……";
+  status.textContent = "";
   try {
     const narrative = await api("/api/audits/" + encodeURIComponent(auditId) + "/narrative", {method:"POST"});
     renderAuditNarrative(narrative);
-    status.textContent = "总体评价已保存，并同步用于本次审计的 HTML/PDF 报告。";
+    status.textContent = "评价已保存，可在本次报告中查看。";
   } catch (err) {
     status.textContent = err.message || String(err);
     button.textContent = "重试生成总体评价与建议";
@@ -618,7 +617,7 @@ function applyFilters() {
 
   $("hitCnt").textContent = "命中 " + hits.length + " 项" + (hits.length ? "，点击卡片查看证据" : "");
   $("hitEmpty").hidden = hits.length > 0;
-  $("hitEmpty").textContent = latestFindings.some(f => f.status === "hit")
+  $("hitEmptyMessage").textContent = latestFindings.some(f => f.status === "hit")
     ? "没有符合当前筛选条件的风险事项。" : "本次审计没有命中风险事项。";
   renderCards($("hitList"), hits);
   renderCards($("skipList"), skips);
@@ -1072,7 +1071,6 @@ function enterWorkspace(user) {
   $("teacherBox").style.display = user.role === "teacher" ? "block" : "none";
   $("orgSettingsAdmin").style.display = user.role === "org_admin" ? "block" : "none";
   $("inviteAdmin").style.display = user.role === "platform_admin" ? "block" : "none";
-  $("createUserRow").style.display = user.role === "org_admin" ? "flex" : "none";
   $("userAdmin").style.display = ["platform_admin","org_admin"].includes(user.role) ? "block" : "none";
   $("clientAdmin").style.display = user.role === "org_admin" ? "block" : "none";
   const ruleAccess = user.role === "platform_admin" && !isCampusUser();
@@ -1093,7 +1091,7 @@ function enterWorkspace(user) {
   document.querySelector('#examPanel h2').textContent=campusStudent(user)?"考证备考":"考证教学";
   if(campus){
     $('clientAdmin').style.display='none';$('logAdmin').style.display='none';
-    $('userAdmin').style.display=staff?'block':'none';$('createUserRow').style.display='none';
+    $('userAdmin').style.display=staff?'block':'none';
     document.querySelector('[data-panel="adminPanel"]').style.display=staff?'':'none';
     document.querySelector('[data-panel="orgReportPanel"]').style.display='none';
     if(user.legacy_teaching)for(const panel of ['trainingPanel','uploadPanel','auditPanel','historyPanel','notificationPanel','knowledgePanel','dashboardPanel'])document.querySelector('[data-panel="'+panel+'"]').style.display='none';
@@ -1110,7 +1108,9 @@ function enterWorkspace(user) {
   switchPanel(initialWorkspacePanel());
 }
 
-$("btnLogout").addEventListener("click", async () => { if (currentUser?.workspace === "university") { try { await universityWorkspace.logout(); } catch (err) { showToast(err.message); } return; } await api("/api/logout", {method:"POST"}); location.reload(); });
+$("btnLogout").addEventListener("click", async () => {
+  try { await logoutBrowser(); } catch (error) { showError(error.message); }
+});
 document.querySelectorAll("#nav [data-panel]").forEach((b) => b.addEventListener("click", () => switchPanel(b.dataset.panel)));
 
 /* ---------- 用户设置：复用本人通知偏好与现有报告入口 ---------- */
@@ -2219,8 +2219,8 @@ function renderMemberQuota(result){
     $("memberQuotaStatus").textContent=q?"教职工 "+q.teachers_used+" / "+q.teacher_quota+"，剩余 "+q.teacher_remaining+"；学生 "+q.students_used+" / "+q.student_quota+"，剩余 "+q.student_remaining+"。学生额度已分配 "+q.allocated+"，未分配 "+q.unallocated+"。":"高校席位信息尚未关联，请先核对学校关联后再配置额度。";
     if(q){$("universityTeacherQuota").value=q.teacher_quota;$("universityStudentQuota").value=q.student_quota;}
   }else{
-    $("userAdminHint").textContent="机构管理员管理本机构员工；加入时核销席位，停用释放席位并撤销会话，恢复后须重新登录。";
-    $("memberQuotaStatus").textContent=q.seats===null?"在岗 "+q.used+" 人；席位尚未配置，创建或恢复成员前须由平台配置。":"席位 "+q.used+" / "+q.seats+"，剩余 "+q.remaining+(q.over_quota?"；现有成员超额，须先处理或调整配额。":"。");
+    $("userAdminHint").textContent="企业员工通过机构邀请链接自行注册。加入时占用席位，停用释放席位并撤销会话，恢复后须重新登录。";
+    $("memberQuotaStatus").textContent=q.seats===null?"在岗 "+q.used+" 人；席位尚未配置，新成员加入或恢复成员前须由平台配置。":"席位 "+q.used+" / "+q.seats+"，剩余 "+q.remaining+(q.over_quota?"；现有成员超额，须先处理或调整配额。":"。");
     $("memberSeats").value=q.seats??"";
   }
   memberQuotaControls(null);
@@ -2367,7 +2367,6 @@ async function loadAdmin() {
     if (["platform_admin","org_admin"].includes(currentUser.role)) {
       if(currentUser.role==="org_admin") await loadOrgSettings();
       users=await api("/api/users"); await loadMembers(true);
-      if(currentUser.role==="org_admin"){$("newRole").textContent="";const o=el("option",null,"会计");o.value="accountant";$("newRole").appendChild(o);}
       const accountants=users.filter(u=>u.role==="accountant"&&u.active&&u.org_id===currentUser.org_id),assigned=$("clientAccountant").value;
       $("clientAccountant").textContent="";const none=el("option",null,"暂不指派");none.value="";$("clientAccountant").append(none);
       for(const u of accountants){const o=el("option",null,u.display_name+" · "+u.username);o.value=u.id;$("clientAccountant").append(o);}
@@ -2393,7 +2392,6 @@ async function loadAdmin() {
   } catch(err){if(current())showError(err.message);}
 }
 
-$("btnCreateUser").addEventListener("click",async()=>{const uid=currentUser?.id;$("btnCreateUser").disabled=true;try{await api("/api/users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("newUsername").value,password:$("newPassword").value,display_name:$("newDisplayName").value,role:$("newRole").value})});if(currentUser?.id===uid){$("newPassword").value="";await loadAdmin();}}catch(err){if(currentUser?.id===uid)showError(err.message);}finally{$("btnCreateUser").disabled=false;}});
 function inviteOrgTypeLabel(value){return value==="enterprise"?"企业":value==="university"?"高校":"未标注";}
 function setInviteOrgType(value){
   if(!["enterprise","university"].includes(value))return;

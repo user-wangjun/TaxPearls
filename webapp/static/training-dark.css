@@ -11,6 +11,8 @@
   --sub-card-bg: rgba(255,255,255,.05);
   --text: #e9eef5;
   --text-weak: #7d93a9;
+  --select-chevron: var(--select-chevron-dark);
+  --select-chevron-closed: var(--select-chevron-closed-dark);
 }
 * { box-sizing: border-box; }
 body {
@@ -43,14 +45,16 @@ header h1 {
   display: flex; align-items: center; gap: 9px;
 }
 header h1::before {
-  content: ""; width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto;
+  content: ""; width: 12px; height: 12px; border-radius: 50%; corner-shape: round; border-shape: none; flex: 0 0 auto;
   background: radial-gradient(circle at 32% 30%, #b7f3ea, #4fd1c5 62%, #1a8f80);
 }
 main { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
 .card {
   background: var(--card-bg);
   border: 1px solid var(--card-line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--continuous-corner-scale, 1));
+  corner-shape: squircle;
+  border-shape: --continuous-corners(14px);
   padding: 18px 20px;
   margin-bottom: 18px;
   box-shadow: 0 8px 28px rgba(3,10,22,.45);
@@ -63,8 +67,8 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px
 input, select, textarea {
   width: 100%; padding: 8px 10px;
   border: 1px solid rgba(255,255,255,.22);
-  border-radius: 8px; font-size: 14px; font-family: inherit;
-  background: rgba(255,255,255,.08);
+  border-radius: calc(8px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(8px); font-size: 14px; font-family: inherit;
+  background: var(--select-arrow-layer,) rgba(255,255,255,.08);
   color: var(--text);
 }
 input::placeholder, textarea::placeholder { color: #6f8598; }
@@ -77,7 +81,9 @@ textarea { resize: vertical; min-height: 52px; }
 button {
   padding: 8px 16px;
   border: 1px solid rgba(255,255,255,.22);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--continuous-corner-scale, 1));
+  corner-shape: squircle;
+  border-shape: --continuous-corners(8px);
   background: rgba(255,255,255,.08);
   color: #dbe6f0;
   font-family: inherit; font-size: 14px; cursor: pointer;
@@ -98,18 +104,18 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .row > div { flex: 1; min-width: 130px; }
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
 .toolbar select { flex: 1; min-width: 260px; }
-.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; corner-shape: round; border-shape: none; font-size: 12px;
          background: rgba(79,209,197,.15); color: #7fe3d4; }
 .badge.gray { background: rgba(255,255,255,.10); color: #b9c6d4; }
 .badge.warn { background: var(--warn-bg); color: #ffd08a; }
 .badge.bad  { background: rgba(255,143,125,.16); color: #ffa793; }
 .muted { color: var(--muted); font-size: 13px; }
-.chip { display: inline-block; border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+.chip { display: inline-block; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; corner-shape: round; border-shape: none;
         padding: 1px 10px; font-size: 12px; margin: 2px 6px 2px 0; color: #cfdcea; }
-.goal, .cert { border: 1px solid var(--card-line); border-radius: 10px; padding: 12px 14px;
+.goal, .cert { border: 1px solid var(--card-line); border-radius: calc(10px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(10px); padding: 12px 14px;
                margin-bottom: 10px; background: var(--sub-card-bg); }
 .goal-head, .cert-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.item { border: 1px solid var(--card-line); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
+.item { border: 1px solid var(--card-line); border-radius: calc(10px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(10px); padding: 10px 14px; margin-bottom: 8px;
         background: var(--sub-card-bg); }
 .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -136,7 +142,7 @@ th { background: rgba(255,255,255,.09); font-weight: 500; color: #dfe9f2; }
 .knowledge-disclosure-label::before { content:"▸ "; }
 .student-knowledge-item[open] > summary .knowledge-disclosure-label::before { content:"▾ "; }
 .risk-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:10px; margin:16px 0; }
-label.practice-choice { display:flex; align-items:flex-start; gap:12px; padding:12px; min-height:48px; box-sizing:border-box; cursor:pointer; border:1px solid var(--card-line); border-radius:10px; }
+label.practice-choice { display:flex; align-items:flex-start; gap:12px; padding:12px; min-height:48px; box-sizing:border-box; cursor:pointer; border:1px solid var(--card-line); border-radius:calc(10px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(10px); }
 .practice-choice input[type=checkbox] { flex:none; width:18px; height:18px; margin:2px 0 0; }
 .practice-choice:has(input:checked) { border-color:var(--accent); background:var(--sub-card-bg); }
 .cert-search { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; flex-wrap: wrap; }
@@ -145,26 +151,26 @@ label.practice-choice { display:flex; align-items:flex-start; gap:12px; padding:
 .cert-suggest { margin-bottom: 10px; line-height: 2; }
 .chip-btn { background: transparent; font-family: inherit; cursor: pointer; }
 .chip-btn:hover { border-color: var(--accent); color: #b7f3ea; }
-.cert-empty { border: 1px dashed var(--card-line); border-radius: 10px; padding: 14px 16px;
+.cert-empty { border: 1px dashed var(--card-line); border-radius: calc(10px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(10px); padding: 14px 16px;
               background: var(--sub-card-bg); }
 .cert-empty p { margin: 0 0 6px; }
 .guide-head { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 12px; }
 .countdown-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-                  border: 1px solid rgba(79,209,197,.28); border-radius: 12px; padding: 14px 18px;
+                  border: 1px solid rgba(79,209,197,.28); border-radius: calc(12px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(12px); padding: 14px 18px;
                   background: linear-gradient(135deg, rgba(79,209,197,.14), rgba(79,209,197,.03));
                   margin-bottom: 12px; }
 .countdown-num { font-size: 44px; font-weight: 600; line-height: 1; color: #b7f3ea;
                  font-variant-numeric: tabular-nums; }
 .countdown-side { flex: 1; min-width: 190px; }
 .countdown-unit { font-size: 14px; color: #dfe9f2; margin-bottom: 2px; }
-.focus-item { display: flex; gap: 10px; border: 1px solid var(--card-line); border-radius: 10px;
+.focus-item { display: flex; gap: 10px; border: 1px solid var(--card-line); border-radius: calc(10px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(10px);
               padding: 10px 14px; margin-bottom: 8px; background: var(--sub-card-bg); }
-.focus-rank { flex: 0 0 26px; height: 26px; border-radius: 50%; text-align: center; line-height: 26px;
+.focus-rank { flex: 0 0 26px; height: 26px; border-radius: 50%; corner-shape: round; border-shape: none; text-align: center; line-height: 26px;
               font-size: 12px; color: #0a1628; background: var(--accent); font-weight: 600; }
 .focus-body { flex: 1; min-width: 0; }
 .practical-steps { margin: 6px 0; padding-left: 20px; font-size: 13px; }
 .practical-steps li { margin: 2px 0; }
-.subject-block { border: 1px solid var(--card-line); border-radius: 10px; padding: 8px 12px;
+.subject-block { border: 1px solid var(--card-line); border-radius: calc(10px * var(--continuous-corner-scale, 1)); corner-shape: squircle; border-shape: --continuous-corners(10px); padding: 8px 12px;
                  margin-bottom: 8px; background: var(--sub-card-bg); }
 .subject-block summary { cursor: pointer; }
 .kp-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
