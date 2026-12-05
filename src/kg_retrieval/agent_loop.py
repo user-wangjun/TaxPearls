@@ -126,10 +126,13 @@ def _query_similarity(q1, q2):
     return len(a & b) / len(a | b)
 
 
-def _policy_tax_types(policy):
-    types = metadata(policy, 'tax_types_json', [])
+def _policy_allows_tax(policy, target):
+    explicit = metadata(policy, 'tax_types_json', [])
     primary = tax_type(policy['tax_type'])
-    return types or [primary]
+    ptypes = explicit or [primary]
+    is_supporting = primary in SUPPORTING_TAX_TYPES and primary != target
+    is_unsplit_mixed = primary == 'MIXED' and not explicit and target != 'MIXED'
+    return target in ptypes or is_supporting or is_unsplit_mixed
 
 
 def _verified_subclause_link(db, edge):
@@ -237,10 +240,7 @@ def retrieve_policy(db, query, keywords, target_tax_type, *, model_dir=None, lim
         clause, policy = clause_record(db, item['clause_id'])
         if _is_heading_shell(clause):
             continue
-        ptypes = _policy_tax_types(policy)
-        primary = tax_type(policy['tax_type'])
-        is_supporting = primary in SUPPORTING_TAX_TYPES and primary != target
-        if target in ptypes or is_supporting:
+        if _policy_allows_tax(policy, target):
             kept.append(item)
         else:
             tax_rejected.append(item['clause_id'])

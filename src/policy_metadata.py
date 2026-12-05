@@ -19,7 +19,7 @@ TAX_TYPES = {'增值税': 'VAT', '土地增值税': 'LAT', '消费税': 'CONSUMP
 
 
 def tax_code(value):
-    return TAX_TYPES.get(value, {'IIT': 'PIT', 'CIT': 'EIT', '综合': 'ACCOUNTING'}.get(value, value))
+    return TAX_TYPES.get(value, {'IIT': 'PIT', 'CIT': 'EIT', '综合': 'ACCOUNTING', '六税两费': 'MIXED'}.get(value, value))
 
 
 def region(value):

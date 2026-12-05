@@ -1573,6 +1573,7 @@ class ReportPresentationTests(unittest.TestCase):
             self.assertEqual(checked["tax_type"], code)
         self.assertEqual(checked_task({**base, "tax_type": "房产税"})["tax_type"], "PROPERTY")
         self.assertEqual(checked_task({**base, "tax_type": "契税"})["tax_type"], "DEED")
+        self.assertEqual(checked_task({**base, "tax_type": "六税两费"})["tax_type"], "MIXED")
         for invalid in ("UNKNOWN_TAX", "", None):
             with self.assertRaises(ValueError):
                 checked_task({**base, "tax_type": invalid})

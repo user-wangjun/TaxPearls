@@ -762,3 +762,28 @@ class StructuralAndTaxTypeTests(unittest.TestCase):
             model_dir=Path(self.tmp.name) / "no-model",
         )
         self.assertIn("CL-PROP-LOOP", {h["clause_id"] for h in res["hits"]})
+
+    def test_retrieve_policy_keeps_unsplit_mixed_and_filters_explicit_mixed(self):
+        _add_clause(
+            self.db, self.originals, policy_id="PMIX-UNSPLIT", clause_id="CL-MIX-UNSPLIT",
+            title="虚构测试：小微企业六税两费减免", tax_type="MIXED",
+            content="小型微利企业减按规定比例缴纳企业所得税与六税两费。",
+        )
+        _add_clause(
+            self.db, self.originals, policy_id="PMIX-SPLIT", clause_id="CL-MIX-SPLIT",
+            title="虚构测试：仅含增值税城建税公告", tax_type="MIXED",
+            content="小型微利企业增值税与城建税附征减免政策。",
+        )
+        self.db.execute(
+            "UPDATE Policy SET tax_types_json=? WHERE policy_id='PMIX-SPLIT'",
+            (json.dumps(["VAT", "URBAN_MAINTENANCE"]),),
+        )
+        self.db.commit()
+        res = agent_loop.retrieve_policy(
+            self.db, "小型微利企业减免", ["小型微利企业", "六税两费"], "EIT",
+            model_dir=Path(self.tmp.name) / "no-model",
+        )
+        hit_ids = {h["clause_id"] for h in res["hits"]}
+        self.assertIn("CL-MIX-UNSPLIT", hit_ids)
+        self.assertNotIn("CL-MIX-SPLIT", hit_ids)
+        self.assertIn("CL-MIX-SPLIT", res["tax_rejected_ids"])
