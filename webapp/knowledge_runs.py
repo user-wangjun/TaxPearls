@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from src.kg_retrieval import bundle, metrics, relation_search
+from src.kg_retrieval import agent_loop, bundle, metrics, relation_search
 from src.kg_retrieval.common import tax_type
 from src.settings import AISettings
 from webapp import ai_keys, core_inputs, core_record_index, material_batches as batches, members
@@ -29,6 +29,7 @@ class CheckRunBody(BaseModel):
     rule_ids: list[str] = Field(min_length=1, max_length=100)
     region_code: str = Field(default='CN', max_length=100)
     use_ai: bool = False
+    agent_max_rounds: int = Field(default=1, ge=1, le=5)
 
 
 def require_idle(user, task_id):
@@ -90,7 +91,8 @@ def register(app, get_store, get_user, allow):
                 same = old and not old.get('stale') and bundle.content_hash(old['bundle']) == bundle.content_hash(package)
                 ai = (old or {}).get('ai') or {}
                 cached = bool(same and ai.get('validated') and ai.get('validation_version') == service.AI_VALIDATION_VERSION
-                              and ai.get('batch_profile') == service.analysis_profile(settings, profile['output_reserve']))
+                              and ai.get('batch_profile') == service.analysis_profile(
+                                  settings, profile['output_reserve'], agent_max_rounds=body.agent_max_rounds))
                 packages.append((rid, package, deepcopy(old) if same else None, cached))
         except Exception as exc:
             release()
@@ -134,7 +136,12 @@ def register(app, get_store, get_user, allow):
                 try:
                     authorize()
                     prior = (old or {}).get('ai')
-                    result = service.analyze(package, prior=prior) if prior else service.analyze(package)
+                    retriever = agent_loop.StoreRetriever(store) if body.agent_max_rounds > 1 else None
+                    if body.agent_max_rounds > 1:
+                        result = (service.analyze(package, prior=prior, retriever=retriever, max_rounds=body.agent_max_rounds)
+                                  if prior else service.analyze(package, retriever=retriever, max_rounds=body.agent_max_rounds))
+                    else:
+                        result = service.analyze(package, prior=prior) if prior else service.analyze(package)
                     return {'bundle': package, 'ai': result, 'cached': False, 'stale': False,
                             'analyzed_at': members.now(), 'input_revision': view['revision'],
                             'input_scope': {k: payload['task'][k] for k in core_inputs.core_materials.SCOPE_FIELDS}}
