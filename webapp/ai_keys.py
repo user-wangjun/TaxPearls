@@ -207,6 +207,7 @@ def catalog(settings, store, user):
     logs = store.list_ai_key_probes(user, [ai_probes.identity(entry['settings']) for entry in items])
     data = ai_probes.catalog(replace(settings, api_key='', backup_api_keys=()), [])
     data.update(usages=[{'id': key, 'name': name} for key, name in USES.items()],
+                billing_accounts=ai_probes.billing_accounts(),
                 default_base_url=settings.base_url, default_model=settings.model,
                 default_json_mode=settings.json_mode, default_vision=settings.vision,
                 default_disable_thinking=settings.disable_thinking, default_reasoning_effort=ai_reasoning.mode(settings))
@@ -220,7 +221,8 @@ def catalog(settings, store, user):
                    in_call_pool=bool(entry['usages']) and (entry['usage'] != 'all' or
                    in_pool(entry['settings'], settings)),
                    usage=entry['usage'] if entry['usage'] in USES else 'multiple' if entry['usages'] else 'none',
-                   usages=entry['usages'], balance_protocol=entry['balance_protocol'],
+                   usages=entry['usages'], detected_balance_protocol=row['balance_protocol'],
+                   balance_protocol=entry['balance_protocol'],
                    json_mode=entry['settings'].json_mode, vision=entry['settings'].vision,
                    disable_thinking=entry['settings'].disable_thinking,
                    reasoning_effort=ai_reasoning.mode(entry['settings']), reasoning_capability=info,

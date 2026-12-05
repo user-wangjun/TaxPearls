@@ -1,6 +1,7 @@
 """Single-key transport, monetary semantics, permissions and secret boundaries."""
 from dataclasses import replace
 from contextlib import closing
+from datetime import UTC, datetime
 import base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -11,6 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
 from src.ai_transport import _key_failures, _key_identity
@@ -239,6 +241,143 @@ class ProbeTransportTests(unittest.TestCase):
                              ('https://api.deepseek.com/custom','unsupported')]:
             self.assertEqual(ai_probes.balance_protocol(replace(SETTINGS,base_url=url)),expected)
 
+    def test_kimi_uses_official_balance_endpoint_and_keeps_cash_debt(self):
+        kimi = replace(SETTINGS, base_url='https://api.moonshot.cn/v1/')
+        payload = {'code': 0, 'status': True, 'data': {
+            'available_balance': 0, 'voucher_balance': 0, 'cash_balance': -3.125}}
+        with patch.object(ai_probes, '_http_json', return_value=payload) as upstream:
+            result = ai_probes.run(kimi, 'balance')
+            self.assertEqual(result['protocol'], 'kimi')
+            self.assertEqual(result['scope'], 'account')
+            self.assertFalse(result['available'])
+            self.assertEqual(result['balances'], [{'currency': 'CNY', 'total': '0', 'voucher': '0', 'cash': '-3.125'}])
+            upstream.assert_called_once_with('https://api.moonshot.cn/v1/users/me/balance', SECRET)
+            upstream.reset_mock()
+            for url in ('https://api.moonshot.cn.example/v1', 'http://api.moonshot.cn/v1',
+                        'https://api.moonshot.cn:8443/v1', 'https://api.moonshot.cn/v1?target=another'):
+                outcome = ai_probes.run(replace(kimi, base_url=url), 'balance', 'kimi')
+                self.assertEqual(outcome['status'], 'unsupported')
+                self.assertNotIn('balances', outcome)
+            upstream.assert_not_called()
+            payload['code'] = 1
+            self.assertEqual(ai_probes.run(kimi, 'balance')['status'], 'schema')
+
+    def test_kimi_health_and_business_calls_omit_fixed_temperature(self):
+        target = replace(SETTINGS, base_url='https://api.moonshot.cn/v1', model='kimi-k3.1-pro')
+        with (patch.object(ai_probes, '_content', return_value='{"probe":"ok"}') as health,
+              patch('src.ai_transport._content', return_value='{}') as business):
+            self.assertEqual(ai_probes.run(target, 'health')['status'], 'ok')
+            self.assertEqual(chat_content(target, [], 5, temperature=0.3, max_tokens=2048), '{}')
+        for call, limit in [(health, 1024), (business, 2048)]:
+            payload = json.loads(call.call_args.args[1].data)
+            self.assertEqual(payload['max_completion_tokens'], limit)
+            self.assertNotIn('temperature', payload)
+            self.assertNotIn('max_tokens', payload)
+            self.assertNotIn('thinking', payload)
+        mirrored = replace(target, base_url='https://gateway.example/v1')
+        payload = json.loads(ai_probes.chat_payload(mirrored, [], temperature=0.3, max_tokens=2048))
+        self.assertEqual(payload['temperature'], 0.3)
+        self.assertEqual(payload['max_tokens'], 2048)
+
+    def test_new_providers_detect_official_base_and_normalize_original_currency(self):
+        cases = [
+            ('https://api.moonshot.ai/v1', '/users/me/balance', {'code': 0, 'status': True, 'data': {
+                'available_balance': '10.80', 'voucher_balance': '2.50', 'cash_balance': '8.30'}},
+             {'currency': 'USD', 'total': '10.80', 'voucher': '2.50', 'cash': '8.30'}),
+            ('https://api.stepfun.com/v1', '/accounts', {'object': 'account', 'balance': '12.70', 'email': SECRET},
+             {'currency': 'CNY', 'total': '12.70'}),
+            ('https://api.stepfun.ai/v1', '/accounts', {'object': 'account', 'balance': '0'},
+             {'currency': 'USD', 'total': '0'}),
+            ('https://api.novita.ai/openai/v1', 'https://api.novita.ai/openapi/v1/billing/balance/detail',
+             {'availableBalance': '100001', 'cashBalance': '80000'},
+             {'currency': 'USD', 'total': '10.0001', 'cash': '8.0000'}),
+            ('https://api.302.ai/v1', 'https://api.302.ai/dashboard/balance', {'data': {'balance': '1.01'}},
+             {'currency': 'PTC', 'total': '1.01'}),
+            ('https://anyrouter.dev/v1', 'https://anyrouter.dev/api/v1/credits', {'currency': 'usd', 'balance': '1.012345'},
+             {'currency': 'USD', 'total': '1.012345'}),
+        ]
+        for base, endpoint, upstream, expected in cases:
+            with self.subTest(base=base), patch.object(ai_probes, '_http_json', return_value=upstream) as http:
+                result = ai_probes.run(replace(SETTINGS, base_url=base + '/'), 'balance')
+                self.assertEqual(result['balances'], [expected])
+                self.assertNotIn(SECRET, json.dumps(result))
+                http.assert_called_once_with(base + endpoint if endpoint.startswith('/') else endpoint, SECRET)
+
+        with patch.object(ai_probes, '_http_json') as http:
+            for url in ('https://api.siliconflow.cn/v1', 'https://api.siliconflow.com/v1',
+                        'https://api.302.ai.attacker.test/v1', 'https://api.stepfun.com/step_plan',
+                        'https://anyrouter.dev/api/v2', 'https://api.moonshot.ai/v1?debug=1'):
+                result = ai_probes.run(replace(SETTINGS, base_url=url), 'balance')
+                self.assertEqual(result['status'], 'unsupported', url)
+            http.assert_not_called()
+
+    def test_account_billing_uses_only_provider_credentials_and_converts_amounts(self):
+        cases = [
+            ('openrouter', ('management-key',), 'https://openrouter.ai/api/v1/credits',
+             {'data': {'total_credits': '90.25', 'total_usage': '31.75'}},
+             {'currency': 'USD', 'total': '58.50', 'usage': '31.75'}),
+            ('xai', ('management-key', 'team/sample'),
+             'https://management-api.x.ai/v1/billing/teams/team%2Fsample/prepaid/balance',
+             {'total': {'val': '1825'}, 'changes': [{'ignored': SECRET}]}, {'currency': 'USD', 'total': '18.25'}),
+            ('aihubmix', ('management-key',), 'https://aihubmix.com/api/user/self', {'success': True, 'data': {
+                'quota': 125000, 'used_quota': 625000, 'email': SECRET}},
+             {'currency': 'USD', 'total': '0.25', 'usage': '1.25'}),
+        ]
+        for provider, credentials, target, upstream, expected in cases:
+            with (self.subTest(provider=provider), patch.object(ai_probes, '_billing_credentials', return_value=credentials),
+                  patch.object(ai_probes, '_http_json', return_value=upstream) as http):
+                result = ai_probes.run(None, 'balance', billing_provider=provider)
+                self.assertEqual(result['balances'], [expected])
+                self.assertNotIn(SECRET, json.dumps(result))
+                http.assert_called_once_with(target, 'management-key')
+
+        with patch.object(ai_probes, '_http_json') as http:
+            for url in ('https://api.x.ai/v1', 'https://aihubmix.com/v1'):
+                result = ai_probes.run(replace(SETTINGS, base_url=url), 'balance')
+                self.assertEqual(result['status'], 'billing_separate', url)
+            http.assert_not_called()
+
+    def test_aliyun_billing_signs_fixed_endpoint_and_limits_returned_data(self):
+        balance = {'Success': True, 'Code': '200', 'Data': {
+            'AvailableAmount': '112.30', 'AvailableCashAmount': '-3.00', 'Currency': 'CNY',
+            'private_field': SECRET}}
+        url = urlsplit(ai_probes.ALIYUN_BILLING_URL)
+        with (patch.object(ai_probes, '_billing_credentials', return_value=('test+id', 'synthetic-signing-secret')),
+              patch.object(ai_probes, '_request_json', return_value=balance) as upstream,
+              patch.object(ai_probes, 'datetime') as clock, patch.object(ai_probes, 'uuid4') as uuid):
+            clock.now.return_value = datetime(2026, 12, 5, 1, 2, 3, tzinfo=UTC)
+            uuid.return_value.hex = 'fixednonce'
+            result = ai_probes.run(None, 'balance', billing_provider='aliyun')
+            self.assertEqual(result['scope'], 'cloud_account')
+            self.assertEqual(result['balances'], [{'currency': 'CNY', 'total': '112.30', 'cash': '-3.00'}])
+            self.assertNotIn(SECRET, json.dumps(result))
+            request = upstream.call_args.args[0]
+            target = urlsplit(request.full_url)
+            self.assertEqual((target.scheme, target.hostname, target.path), (url.scheme, url.hostname, '/'))
+            self.assertEqual(request.get_method(), 'GET')
+            self.assertIsNone(request.get_header('Authorization'))
+            fields = parse_qs(target.query)
+            self.assertEqual(fields['Action'], ['QueryAccountBalance'])
+            self.assertEqual(fields['AccessKeyId'], ['test+id'])
+            self.assertEqual(fields['Signature'], ['NgALnQWNb/vRzHU9EUCBREtIvr0='])
+            self.assertNotIn('synthetic-signing-secret', request.full_url)
+
+    def test_aliyun_permission_and_missing_config_never_return_a_balance(self):
+        FakeUpstream.status = 400
+        FakeUpstream.response = {'Code': 'NoPermission', 'Message': SECRET}
+        with (patch.object(ai_probes, 'ALIYUN_BILLING_URL', self.settings.base_url),
+              patch.object(ai_probes, '_billing_credentials', return_value=('test-id', 'test-secret'))):
+            result = ai_probes.run(None, 'balance', billing_provider='aliyun')
+            self.assertEqual((result['status'], result['http_status']), ('forbidden', 400))
+            self.assertNotIn('balances', result)
+            self.assertNotIn(SECRET, json.dumps(result))
+        self.assertEqual(len(FakeUpstream.calls), 1)
+        self.assertIsNone(FakeUpstream.calls[0][1])
+        with (patch.object(ai_probes, '_billing_credentials', return_value=('', 'test-secret')),
+              patch.object(ai_probes, '_request_json') as upstream):
+            self.assertEqual(ai_probes.run(None, 'balance', billing_provider='aliyun')['status'], 'billing_not_configured')
+            upstream.assert_not_called()
+
 
 class KeySchemaMigrationTests(unittest.TestCase):
     def test_existing_key_rows_are_preserved_and_migration_is_repeatable(self):
@@ -292,6 +431,61 @@ class ProbeAPITests(unittest.TestCase):
                 self.assertEqual(self.client.get('/api/admin/ai-keys').status_code,403)
                 self.assertEqual(self.client.post('/api/admin/ai-keys/probe',json={'operation':'health'}).status_code,403)
             run.assert_not_called()
+
+    def test_aliyun_billing_permissions_and_model_presets(self):
+        path = '/api/admin/ai-keys/probe'
+        body = {'operation': 'balance', 'billing_provider': 'aliyun'}
+        with patch.object(ai_probes, '_request_json', return_value={
+                'Code': '200', 'Success': True, 'Data': {
+                    'AvailableAmount': '27.80', 'AvailableCashAmount': '21.70', 'Currency': 'CNY'}}) as upstream:
+            self.assertEqual(self.client.post(path, json=body).status_code, 401)
+            self.login(self.owner)
+            self.assertEqual(self.client.post(path, json=body).status_code, 403)
+            self.login(self.root)
+            self.assertEqual(self.client.post(path, json=body, headers={'Origin': 'https://foreign.test'}).status_code, 403)
+            self.assertEqual(self.client.post(path, json={**body, 'billing_provider': 'custom'}).status_code, 404)
+            for fields in ({'operation': 'health'}, {'key_id': 'saved-id'}, {'api_key': SECRET},
+                           {'base_url': 'https://external.example'}, {'balance_protocol': 'credit_grants'}):
+                response = self.client.post(path, json={**body, **fields})
+                self.assertEqual(response.status_code, 422)
+                self.assertNotIn(SECRET, response.text)
+            upstream.assert_not_called()
+            env = {'TAXPEARLS_ALIYUN_BILLING_ACCESS_KEY_ID': 'synthetic-ram-id',
+                   'TAXPEARLS_ALIYUN_BILLING_ACCESS_KEY_SECRET': 'synthetic-ram-secret'}
+            with patch.dict(os.environ, env):
+                response = self.client.post(path, json=body)
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()['balances'][0]['cash'], '21.70')
+                self.assertIn('no-store', response.headers['cache-control'])
+                data = self.client.get('/api/admin/ai-keys')
+                account = next(item for item in data.json()['billing_accounts'] if item['id'] == 'aliyun')
+                self.assertTrue(account['configured'])
+                self.assertNotIn('synthetic-ram', response.text + data.text)
+            self.assertNotIn('21.70', json.dumps(self.store.list_logs(self.root)))
+            self.assertNotIn('synthetic-ram', json.dumps(self.store.list_logs(self.root)))
+
+        catalog = self.client.get('/api/admin/ai-keys').json()
+        presets = {item['id']: item['base_url'] for item in catalog['providers']}
+        self.assertEqual(presets['deepseek'], 'https://api.deepseek.com')
+        for provider, model in [('kimi', 'kimi-model'), ('aliyun', 'qwen-model')]:
+            created = self.client.post('/api/admin/ai-keys', json={
+                'name': provider, 'api_key': SECRET, 'provider': provider, 'model': model, 'usages': ['report']})
+            self.assertEqual(created.status_code, 200, created.text)
+            key = next(key for key in self.client.get('/api/admin/ai-keys').json()['keys']
+                       if key['id'] == created.json()['id'])
+            self.assertEqual(key['base_url'], presets[provider])
+            self.assertEqual(key['balance_protocol'], 'auto')
+            self.assertEqual(key['detected_balance_protocol'], provider)
+            with patch.object(ai_probes, '_http_json', return_value={'code': 0, 'status': True, 'data': {
+                    'available_balance': 5, 'voucher_balance': 1, 'cash_balance': 4}}) as upstream:
+                response = self.client.post('/api/admin/ai-keys/probe', json={'operation': 'balance', 'key_id': key['id']})
+                self.assertEqual(response.status_code, 200, response.text)
+                if provider == 'kimi':
+                    self.assertEqual(response.json()['balances'][0]['voucher'], '1')
+                    upstream.assert_called_once()
+                else:
+                    self.assertEqual(response.json()['status'], 'billing_separate')
+                    upstream.assert_not_called()
 
     def test_catalog_masking_disabled_ai_single_selection_persistence_and_config_change(self):
         self.login(self.root); response=self.client.get('/api/admin/ai-keys')
@@ -401,7 +595,7 @@ class ProbeAPITests(unittest.TestCase):
     def test_role_revocation_during_probe_discards_sensitive_result(self):
         self.login(self.root)
         key=self.client.get('/api/admin/ai-keys').json()['keys'][0]['id']
-        def revoke(*_):
+        def revoke(*_args, **_kwargs):
             with self.store.connect() as db:
                 db.execute("UPDATE users SET role='org_admin' WHERE id=?",(self.root['id'],))
             return {'operation':'balance','status':'ok','balances':[{'currency':'CNY','total':'123.45'}]}
