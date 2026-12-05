@@ -132,6 +132,15 @@ def _policy_tax_types(policy):
     return types or [primary]
 
 
+def _verified_subclause_link(db, edge):
+    """Return True when a HAS_SUBCLAUSE edge matches Clause.parent_clause_id in the same policy."""
+    if edge['from_type'] != 'Clause' or edge['to_type'] != 'Clause':
+        return False
+    parent = db.execute('SELECT policy_id FROM Clause WHERE clause_id=?', (edge['from_id'],)).fetchone()
+    child = db.execute('SELECT policy_id, parent_clause_id FROM Clause WHERE clause_id=?', (edge['to_id'],)).fetchone()
+    return bool(parent and child and child['parent_clause_id'] == edge['from_id'] and child['policy_id'] == parent['policy_id'])
+
+
 def _neighbor_clauses(db, anchor_type, anchor_id, *, allowed_rels=ALLOWED_RELATIONS, limit=40):
     """Find 1-hop Clause neighbors (and 2-hop Entity->TaxRule->Clause) along approved/candidate edges."""
     db_type = 'Clause' if anchor_type == 'clause' else 'Entity'
@@ -168,6 +177,8 @@ def _neighbor_clauses(db, anchor_type, anchor_id, *, allowed_rels=ALLOWED_RELATI
             else (edge['from_type'], edge['from_id'])
         )
         edge_pending = edge['review_status'] != 'approved'
+        if edge_pending and rel == 'HAS_SUBCLAUSE' and other_type == 'Clause' and _verified_subclause_link(db, edge):
+            edge_pending = False
         if other_type == 'Clause':
             push(other_id, rel, edge['relationship_id'], edge_pending)
         elif anchor_type == 'entity' and other_type == 'TaxRule':

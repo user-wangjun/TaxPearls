@@ -683,3 +683,82 @@ class AgentLoopHTTPTests(unittest.TestCase):
         saved = self.client.get(f"/api/enterprise/input-tasks/{task2['id']}").json()
         self.assertIn("agent_loop", saved["tax_checks"]["R01"]["ai"])
         self.assertIn("agent_loop", saved["tax_checks"]["R03"]["ai"])
+
+
+class StructuralAndTaxTypeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.originals = Path(self.tmp.name) / "originals"
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.addCleanup(self.db.close)
+        fixtures.seed(self.db, self.originals)
+        _add_clause(
+            self.db, self.originals, policy_id="PPROP-LOOP", clause_id="CL-PROP-LOOP",
+            title="虚构测试：房产税计税依据", tax_type="PROPERTY",
+            content="房产税依照房产原值一次减除规定比例后的余值计算缴纳。",
+        )
+        file_p01 = Path(self.db.execute("SELECT raw_file_path FROM Policy WHERE policy_id='P01'").fetchone()[0])
+        self.db.execute(
+            "INSERT INTO Clause(clause_id,policy_id,parent_clause_id,clause_label,sort_index,content,source_location,extraction_status) "
+            "VALUES ('CL01-SUB','P01','CL01','第一条第二款',99,'【纯合成工程样本】\n第一条第二款补充细化条款。',?,'verified')",
+            (f"{file_p01.name}:L1",),
+        )
+        self.db.execute(
+            "INSERT INTO Relationship(relationship_id,from_type,from_id,relation_type,to_type,to_id,evidence_clause_id,review_status) "
+            "VALUES ('REL-SUB-CAND','Clause','CL01','HAS_SUBCLAUSE','Clause','CL01-SUB','CL01','candidate')"
+        )
+        _add_clause(
+            self.db, self.originals, policy_id="PVAT-EX", clause_id="CL-VAT-EX",
+            title="虚构测试：增值税例外条款", tax_type="VAT",
+            content="特定例外交易不适用免税。",
+        )
+        self.db.execute(
+            "INSERT INTO Relationship(relationship_id,from_type,from_id,relation_type,to_type,to_id,evidence_clause_id,effective_from,review_status) "
+            "VALUES ('REL-EX-CAND','Clause','CL-VAT-EX','INTERPRETS','Clause','CL01','CL-VAT-EX','2026-01-01','candidate')"
+        )
+        self.db.commit()
+
+    def test_consistent_candidate_subclause_skips_pending_edge_reason_while_exception_keeps_it(self):
+        task = {"tax_type": "VAT", "region_code": "CN", "period_start": "2026-01-01",
+                "period_end": "2026-01-31", "data_scope": "synthetic"}
+        sub_res = agent_loop.expand_graph(self.db, "clause", "CL01", ["HAS_SUBCLAUSE"])
+        sub_obs = agent_loop.observe_candidates(
+            self.db, task, [h["clause_id"] for h in sub_res["hits"]], ["CL01"], [],
+            round_number=1, trigger_gap_type="cross_reference",
+            candidate_edge_ids={h["clause_id"] for h in sub_res["hits"] if h.get("candidate_edge")},
+        )
+        sub_clause = next(c for c in sub_obs["added_clauses"] if c["clause_id"] == "CL01-SUB")
+        self.assertNotIn("通过待审核图谱关系扩展获得，须人工复核。", sub_clause["reasons"])
+
+        ex_res = agent_loop.expand_graph(self.db, "clause", "CL01", ["INTERPRETS"])
+        ex_obs = agent_loop.observe_candidates(
+            self.db, task, [h["clause_id"] for h in ex_res["hits"]], ["CL01"], [],
+            round_number=1, trigger_gap_type="cross_reference",
+            candidate_edge_ids={h["clause_id"] for h in ex_res["hits"] if h.get("candidate_edge")},
+        )
+        ex_clause = next(c for c in ex_obs["added_clauses"] if c["clause_id"] == "CL-VAT-EX")
+        self.assertEqual(ex_clause["applicability"], "needs_review")
+        self.assertIn("通过待审核图谱关系扩展获得，须人工复核。", ex_clause["reasons"])
+
+        from webapp import policy_graph as pg
+        pg.review_relationships(
+            self.db, ["REL-EX-CAND"], reviewer="reviewer", note="核验解释边", allow_change_relations=True
+        )
+        ex_after = agent_loop.expand_graph(self.db, "clause", "CL01", ["INTERPRETS"])
+        ex_obs_after = agent_loop.observe_candidates(
+            self.db, task, [h["clause_id"] for h in ex_after["hits"]], ["CL01"], [],
+            round_number=2, trigger_gap_type="cross_reference",
+            candidate_edge_ids={h["clause_id"] for h in ex_after["hits"] if h.get("candidate_edge")},
+        )
+        ex_clause_after = next(c for c in ex_obs_after["added_clauses"] if c["clause_id"] == "CL-VAT-EX")
+        self.assertNotIn("通过待审核图谱关系扩展获得，须人工复核。", ex_clause_after["reasons"])
+
+    def test_retrieve_policy_accepts_property_tax_type(self):
+        res = agent_loop.retrieve_policy(
+            self.db, "房产税计税依据余值", ["房产税", "余值"], "PROPERTY",
+            model_dir=Path(self.tmp.name) / "no-model",
+        )
+        self.assertIn("CL-PROP-LOOP", {h["clause_id"] for h in res["hits"]})

@@ -1564,6 +1564,64 @@ class ReportPresentationTests(unittest.TestCase):
         self.assertEqual(material_reference(['unknown-id'], report), '材料来源待核对')
         self.assertEqual(material_reference([], report), '缺少材料来源')
 
+    def test_checked_task_supports_all_registered_tax_types_and_rejects_unknown(self):
+        from src.kg_retrieval.common import checked_task
+        from src.policy_metadata import TAX_TYPES
+        base = {"period_start": "2026-01-01", "period_end": "2026-01-31", "data_scope": "synthetic"}
+        for code in TAX_TYPES.values():
+            checked = checked_task({**base, "tax_type": code})
+            self.assertEqual(checked["tax_type"], code)
+        self.assertEqual(checked_task({**base, "tax_type": "房产税"})["tax_type"], "PROPERTY")
+        self.assertEqual(checked_task({**base, "tax_type": "契税"})["tax_type"], "DEED")
+        for invalid in ("UNKNOWN_TAX", "", None):
+            with self.assertRaises(ValueError):
+                checked_task({**base, "tax_type": invalid})
+
+    def test_bundle_build_supports_property_tax_type_end_to_end(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            originals = Path(tmp) / "originals"
+            db = sqlite3.connect(":memory:")
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA foreign_keys=ON")
+            self.addCleanup(db.close)
+            fixtures.seed(db, originals)
+            prop_file = originals / "PPROP.txt"
+            prop_text = "【纯合成工程样本】\n房产税免征及从价计征税率规定。"
+            prop_file.write_text(prop_text, encoding="utf-8")
+            db.execute(
+                "INSERT INTO Policy(policy_id,title,document_no,issuer,tax_type,effective_from,effective_to,"
+                "validity_status,region_code,source_url,raw_file_path,file_sha256) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("PPROP", "虚构房产税暂行条例", "合房税〔2026〕1号", "工程验收合成机关", "PROPERTY",
+                 "2026-01-01", "2026-12-31", "in_force", "CN", "local-fixture://PPROP",
+                 str(prop_file.resolve()), hashlib.sha256(prop_file.read_bytes()).hexdigest()),
+            )
+            db.execute(
+                "INSERT INTO Clause(clause_id,policy_id,clause_label,sort_index,content,source_location,extraction_status) "
+                "VALUES (?,?,?,?,?,?,?)",
+                ("CL-PROP", "PPROP", "第一条", 1, prop_text, f"{prop_file.name}:L1", "verified"),
+            )
+            db.execute(
+                "INSERT INTO TaxRule(rule_id,rule_code,name,tax_type,rule_type,applicable_region,valid_from,valid_to,"
+                "condition_logic_json,outcome_text,review_status,reviewed_by,reviewed_at) "
+                "VALUES ('R-PROP','R-PROP','房产税减免核查','PROPERTY','policy_rule','CN','2026-01-01','2026-12-31',"
+                "'{\"ref\":\"C01\"}','待核对房产税减免','approved','synthetic','2026-10-15T00:00:00Z')"
+            )
+            db.execute(
+                "INSERT INTO Condition(condition_id,rule_id,left_metric_id,operator,right_kind,right_literal,unit,"
+                "condition_source,source_clause_id) VALUES ('C-PROP','R-PROP','M01','>','literal','0','元','statutory','CL-PROP')"
+            )
+            db.execute("UPDATE TaxRule SET condition_logic_json='{\"ref\":\"C-PROP\"}' WHERE rule_id='R-PROP'")
+            db.execute(
+                "INSERT INTO Relationship(relationship_id,from_type,from_id,relation_type,to_type,to_id,evidence_clause_id,review_status) "
+                "VALUES ('REL-PROP','Clause','CL-PROP','DERIVES_RULE','TaxRule','R-PROP','CL-PROP','approved')"
+            )
+            task = {"tax_type": "PROPERTY", "region_code": "CN", "period_start": "2026-01-01",
+                    "period_end": "2026-01-31", "data_scope": "synthetic"}
+            pkg = bundle.build(db, task, "R-PROP", {}, topic="房产税免征及从价计征",
+                               model_dir=Path(tmp) / "no-model")
+            self.assertEqual(pkg["task"]["tax_type"], "PROPERTY")
+            self.assertEqual([c["clause_id"] for c in pkg["policy_evidence"]], ["CL-PROP"])
+
 
 if __name__ == "__main__":
     unittest.main()
