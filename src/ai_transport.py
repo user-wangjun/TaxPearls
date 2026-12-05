@@ -8,6 +8,7 @@ from threading import Lock
 import time
 from src.ai_reasoning import parameters as reasoning_parameters
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -17,6 +18,10 @@ _key_lock = Lock()
 _logger = logging.getLogger(__name__)
 REQUEST_GUARD = ContextVar('material_ai_guard', default=None)
 USAGE_OBSERVER = ContextVar('ai_usage_observer', default=None)
+_KIMI_FIXED_TEMPERATURE_MODELS = {
+    'kimi-k2.6', 'kimi-k2.7-code', 'kimi-k2.7-code-highspeed',
+    'kimi-k3', 'kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed',
+}
 
 
 def _key_identity(base_url, key):
@@ -62,12 +67,26 @@ def _context_rejection(exc):
         return False
 
 
+def uses_kimi_chat_parameters(settings):
+    return (settings.effective_model in _KIMI_FIXED_TEMPERATURE_MODELS
+            and urlsplit(settings.base_url).hostname in ('api.moonshot.cn', 'api.moonshot.ai'))
+
+
 def chat_payload(settings, messages, *, temperature=0, max_tokens=None):
-    payload = {"model": settings.effective_model, "messages": messages, "stream": False,
-               "max_tokens": max_tokens or settings.max_tokens, "temperature": temperature}
+    payload = {"model": settings.effective_model, "messages": messages, "stream": False}
+    output_limit = max_tokens or settings.max_tokens
+    kimi = uses_kimi_chat_parameters(settings)
+    if kimi:
+        payload["max_completion_tokens"] = output_limit
+    else:
+        payload.update(max_tokens=output_limit, temperature=temperature)
     if settings.json_mode:
         payload["response_format"] = {"type": "json_object"}
-    payload.update(reasoning_parameters(settings))
+    reasoning = reasoning_parameters(settings)
+    # Older environment profiles defaulted to disabling thinking. These models require it.
+    if kimi and payload['model'] != 'kimi-k2.6' and not settings.reasoning_effort:
+        reasoning.pop('thinking', None)
+    payload.update(reasoning)
     return json.dumps(payload, ensure_ascii=False).encode()
 
 

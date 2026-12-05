@@ -39,7 +39,12 @@ function harness() {
   vm.runInContext(fs.readFileSync("webapp/static/ai-keys.js", "utf8"), context);
   const controller = context.createAIKeyProbes({el:element, $, user:()=>({id:"admin",role:"platform_admin"}),
     api:(url, options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}))});
-  const catalog = {enabled:true,keys:[{id:"key-one",name:"wang",base_url:"https://api.deepseek.com",
+  const catalog = {enabled:true,providers:[
+    {id:"deepseek",name:"DeepSeek 官方",base_url:"https://api.deepseek.com",model:"deepseek-flash"},
+    {id:"kimi",name:"Kimi 国内站",base_url:"https://api.moonshot.cn/v1"},
+    {id:"aliyun",name:"阿里云百炼",base_url:"https://dashscope.aliyuncs.com/compatible-mode/v1"},
+    {id:"other",name:"测试服务商",base_url:"https://other.example/v1",model:"other-model"}
+  ],keys:[{id:"key-one",name:"wang",base_url:"https://api.deepseek.com",
     model:"deepseek-flash",masked_key:"••••",usages:[],health:null,balance:saved}]};
   return {controller,$,pending,catalog,
     brief:()=>descendants($("aiKeyCards")).find(node=>node.classes.has("probe-balance-brief")),
@@ -74,6 +79,7 @@ function harness() {
   custom.$("aiTemporaryProvider").value = "deepseek";
   custom.$("aiTemporaryProvider").events.change();
   assert.equal(custom.$("aiTemporaryURLField").hidden, true);
+
   assert.equal(custom.$("aiTemporaryURL").disabled, true);
   custom.$("aiTemporaryKey").value = "synthetic-official-key";
   custom.$("btnTemporaryBalance").events.click();
@@ -91,6 +97,15 @@ function harness() {
   assert.match(h.brief().textContent, /查询中/);
   h.pending.shift().resolve(fresh); await opening;
   assert.match(h.brief().textContent, /11.71/);
+  for (const provider of h.catalog.providers) {
+    for (const id of ["aiKeyAddProvider", "aiTemporaryProvider"]) {
+      assert.ok(h.$(id).children.some(option => option.value === provider.id));
+    }
+    h.$("aiKeyAddProvider").value = provider.id;
+    h.$("aiKeyAddProvider").events.change();
+    assert.equal(h.$("aiKeyAddURL").value, provider.base_url);
+    assert.equal(h.$("aiKeyAddModel").value, provider.model || "");
+  }
 
   const fields = h.$("aiKeyCards").querySelector(".probe-usage-choices");
   const boxes = fields.querySelectorAll("input");
@@ -155,6 +170,64 @@ function harness() {
   outstanding.resolve(fresh); await leaving;
   assert.equal(h.$("aiKeyCards").children.length,0, "logout must not restore balances");
   console.log("AI key balances: opening, refresh, failures, retry and stale-response protection passed.");
+
+  const providers = harness();
+  const loadProviders = providers.controller.load();
+  providers.pending.shift().resolve({...providers.catalog, billing_accounts:[
+    {id:"aliyun",name:"阿里云费用中心",configured:true},
+    {id:"xai",name:"Grok API 预付余额",configured:true},
+    {id:"aihubmix",name:"AIHubMix 钱包",configured:false}
+  ], keys:[
+    {...providers.catalog.keys[0], id:"kimi-key", base_url:"https://api.moonshot.cn/v1",
+      balance_protocol:"auto", detected_balance_protocol:"kimi"},
+    {...providers.catalog.keys[0], id:"aliyun-key", base_url:"https://dashscope.aliyuncs.com/compatible-mode/v1",
+      balance_protocol:"auto", detected_balance_protocol:"aliyun"}]});
+  await tick();
+  assert.equal(providers.pending.length, 3);
+  const kimiProbe = providers.pending.shift();
+  assert.equal(JSON.parse(kimiProbe.options.body).key_id, "kimi-key");
+  kimiProbe.resolve({...fresh, balances:[{currency:"CNY",total:"11.71",voucher:"13.71",cash:"-2"}]});
+  const billing = providers.pending.shift();
+  assert.equal(billing.url, kimiProbe.url);
+  assert.deepEqual(JSON.parse(billing.options.body), {operation:"balance",billing_provider:"aliyun"});
+  billing.resolve({...fresh, balances:[{currency:"CNY",total:"80",cash:"60"}]});
+  const xai = providers.pending.shift();
+  assert.equal(xai.url, kimiProbe.url);
+  assert.deepEqual(JSON.parse(xai.options.body), {operation:"balance",billing_provider:"xai"});
+  xai.resolve({...fresh, balances:[{currency:"USD",total:"18.25"}]});
+  await loadProviders;
+  assert.match(providers.$("aiKeyCards").textContent, /代金券余额 13\.71/);
+  assert.match(providers.$("aiKeyCards").textContent, /见账户余额/);
+  const accountArea = providers.$("aiBillingAccounts");
+  assert.match(accountArea.textContent, /现金余额 60/);
+  assert.match(accountArea.textContent, /USD 18\.25/);
+  assert.doesNotMatch(accountArea.textContent, /AIHubMix/);
+  assert.doesNotMatch(providers.$("aiKeyCards").textContent, /CNY 80/);
+  assert.ok(descendants(accountArea).filter(node => node.tag === "button").every(button => !button.disabled));
+  console.log("Kimi balance details and shared account billing queries passed.");
+
+  const queued = harness();
+  const loadQueued = queued.controller.load();
+  const key = queued.catalog.keys[0];
+  const customKey = {...key,base_url:"https://custom.example/v1",detected_balance_protocol:"unsupported"};
+  queued.pending.shift().resolve({...queued.catalog, keys:[
+    ...Array.from({length:4}, (_, index) => ({...key,id:`key-${index}`})),
+    {...customKey,id:"unsupported",balance_protocol:"auto"},
+    {...customKey,id:"compatible",balance_protocol:"credit_grants"},
+    {...key,id:"last"},
+  ]});
+  await tick();
+  assert.equal(queued.pending.length, 4, "limit automatic requests in flight");
+  assert.match(queued.$("aiKeyCards").textContent, /未适配余额查询/);
+  assert.match(queued.$("aiKeyCards").textContent, /等待查询/);
+  queued.pending.shift().reject(new Error("upstream timeout")); await tick();
+  assert.equal(queued.pending.length, 4, "continue after one failure");
+  assert.equal(JSON.parse(queued.pending[3].options.body).key_id, "compatible");
+  queued.controller.reset();
+  for (const request of queued.pending.splice(0)) request.resolve(fresh);
+  await loadQueued;
+  assert.equal(queued.pending.length, 0, "cancel queued work when the view resets");
+  console.log("Balance queue skips unsupported services, caps concurrency and stops on reset.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
 

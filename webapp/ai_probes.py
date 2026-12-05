@@ -2,20 +2,56 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+import base64
 import hashlib
+import hmac
 import json
+import os
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, build_opener
+from uuid import uuid4
 
-from src.ai_transport import NoRedirect, TransportError, _content
+from src.ai_transport import NoRedirect, TransportError, _content, chat_payload, uses_kimi_chat_parameters
 from src.settings import AISettings
 from src import ai_reasoning
 
 PROVIDERS = {
-    'deepseek': ('DeepSeek', 'https://api.deepseek.com', 'deepseek-flash'),
-    'openrouter': ('OpenRouter', 'https://openrouter.ai/api/v1', ''),
+    'deepseek': ('DeepSeek 官方', 'https://api.deepseek.com', 'deepseek-flash'),
+    'openrouter': ('OpenRouter 官方', 'https://openrouter.ai/api/v1', ''),
+    'kimi': ('Kimi 国内站', 'https://api.moonshot.cn/v1', ''),
+    'kimi_intl': ('Kimi 国际站', 'https://api.moonshot.ai/v1', ''),
+    'stepfun': ('阶跃星辰国内站', 'https://api.stepfun.com/v1', ''),
+    'stepfun_intl': ('阶跃星辰国际站', 'https://api.stepfun.ai/v1', ''),
+    'novita': ('Novita AI', 'https://api.novita.ai/openai/v1', ''),
+    'ai302': ('302.AI', 'https://api.302.ai/v1', ''),
+    'anyrouter': ('AnyRouter', 'https://anyrouter.dev/api/v1', ''),
+    'aihubmix': ('AIHubMix', 'https://aihubmix.com/v1', ''),
+    'xai': ('Grok (xAI)', 'https://api.x.ai/v1', ''),
+    'aliyun': ('阿里云百炼', 'https://dashscope.aliyuncs.com/compatible-mode/v1', ''),
+}
+_BALANCE_BASES = {url: provider for provider, (_, url, _) in PROVIDERS.items()}
+_BALANCE_BASES.update({'https://api.deepseek.com/v1': 'deepseek',
+                       'https://api.302.ai': 'ai302',
+                       'https://anyrouter.dev/v1': 'anyrouter'})
+_BALANCE_PATHS = {
+    'deepseek': '/user/balance', 'openrouter': '/key', 'kimi': '/users/me/balance',
+    'kimi_intl': '/users/me/balance', 'stepfun': '/accounts', 'stepfun_intl': '/accounts',
+    'novita': '/openapi/v1/billing/balance/detail', 'ai302': '/dashboard/balance',
+    'anyrouter': '/credits', 'credit_grants': '/dashboard/billing/credit_grants',
+}
+BILLING_ACCOUNTS = {
+    'aliyun': ('阿里云费用中心', ('ALIYUN_BILLING_ACCESS_KEY_ID', 'ALIYUN_BILLING_ACCESS_KEY_SECRET')),
+    'openrouter': ('OpenRouter 钱包', ('OPENROUTER_MANAGEMENT_KEY',)),
+    'xai': ('Grok API 预付余额', ('XAI_MANAGEMENT_KEY', 'XAI_TEAM_ID')),
+    'aihubmix': ('AIHubMix 钱包', ('AIHUBMIX_MANAGE_KEY',)),
+}
+ALIYUN_BILLING_URL = 'https://business.aliyuncs.com/'
+ALIYUN_BILLING_ERRORS = {
+    'NotAuthorized': 'forbidden', 'NoPermission': 'forbidden', 'NotApplicable': 'forbidden',
+    'InvalidAccessKeyId.NotFound': 'invalid_key', 'SignatureDoesNotMatch': 'invalid_key',
+    'InternalError': 'upstream_error',
 }
 MESSAGES = {
     'invalid_key': '密钥被拒绝或已失效。',
@@ -32,6 +68,8 @@ MESSAGES = {
     'empty': '模型未返回有效内容。',
     'oversized': '服务商响应超过大小上限。',
     'unsupported': '该服务地址未适配余额查询，请选择其支持的余额协议或到服务商后台查看。',
+    'billing_separate': '请在账户余额区域使用服务端配置的计费凭据查询。',
+    'billing_not_configured': '请在服务端配置该平台的账户查询凭据。',
 }
 
 
@@ -44,15 +82,19 @@ def identity(settings):
 
 
 def balance_protocol(settings):
-    parsed = urlsplit(settings.base_url)
-    if parsed.port not in (None, 443):
+    try:
+        parsed = urlsplit(settings.base_url)
+        port = parsed.port
+    except ValueError:
         return 'unsupported'
-    host = (parsed.hostname or '').lower()
-    if host == 'api.deepseek.com' and parsed.path.rstrip('/') in ('', '/v1'):
-        return 'deepseek'
-    if host == 'openrouter.ai' and parsed.path.rstrip('/') == '/api/v1':
-        return 'openrouter'
-    return 'unsupported'
+    if (parsed.scheme != 'https' or port not in (None, 443)
+            or parsed.username is not None or parsed.password is not None or parsed.query or parsed.fragment):
+        return 'unsupported'
+    host = parsed.hostname or ''
+    if (host in ('dashscope.aliyuncs.com', 'dashscope-intl.aliyuncs.com', 'dashscope-us.aliyuncs.com')
+            or host.endswith(('.dashscope.aliyuncs.com', '.maas.aliyuncs.com'))):
+        return 'aliyun'
+    return _BALANCE_BASES.get('https://' + host + parsed.path.rstrip('/'), 'unsupported')
 
 
 def configured(settings):
@@ -71,7 +113,8 @@ def catalog(settings, logs):
         except (ValueError, KeyError, TypeError):
             continue
     return {'enabled': settings.enabled, 'providers': [
-        {'id': key, 'name': item[0], 'model': item[2]} for key, item in PROVIDERS.items()
+        {'id': key, 'name': name, 'base_url': base_url, 'model': model}
+        for key, (name, base_url, model) in PROVIDERS.items()
     ], 'keys': [
         {'id': identity(item), 'name': '主用密钥' if item.api_key == settings.api_key.strip()
          else f'备用密钥 {index if settings.api_key.strip() else index + 1}',
@@ -98,17 +141,27 @@ def temporary(settings, provider, key, model, base_url=''):
 
 def _http_json(url, key, *, max_bytes=256 * 1024):
     request = Request(url, headers={'Authorization': 'Bearer ' + key,
-                                   'Accept': 'application/json'})
+                                   'Accept': 'application/json', 'Content-Type': 'application/json'})
+    return _request_json(request, max_bytes=max_bytes)
+
+
+def _request_json(request, *, max_bytes=256 * 1024, error_codes=None):
     try:
         with build_opener(NoRedirect()).open(request, timeout=20) as response:
             raw = response.read(max_bytes + 1)
         if len(raw) > max_bytes:
             raise TransportError('oversized')
-        return json.loads(raw)
+        return json.loads(raw, parse_float=Decimal)
     except HTTPError as exc:
-        status = exc.code
-        exc.close()
-        raise TransportError('http', status) from None
+        with exc:
+            if error_codes:
+                try:
+                    code = json.loads(exc.read(max_bytes))['Code']
+                except (ValueError, KeyError, TypeError, UnicodeError, OSError):
+                    code = None
+                if isinstance(code, str) and code in error_codes:
+                    raise TransportError(error_codes[code], exc.code) from None
+        raise TransportError('http', exc.code) from None
     except TimeoutError:
         raise TransportError('timeout') from None
     except URLError:
@@ -184,7 +237,7 @@ def models(settings, *, with_capabilities=False):
 
 
 def _amount(value):
-    if isinstance(value, bool) or not isinstance(value, (str, int, float)) or len(str(value)) > 64:
+    if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)) or len(str(value)) > 64:
         raise ValueError('amount')
     amount = Decimal(str(value))
     if not amount.is_finite() or amount.copy_abs() > Decimal('1e12') or amount.as_tuple().exponent < -12:
@@ -192,65 +245,163 @@ def _amount(value):
     return format(amount, 'f')
 
 
+def _account_amount(currency, amount, message, **detail):
+    return {'scope': 'account', 'message': message, 'balances': [
+        {'currency': currency, 'total': _amount(amount),
+         **{name: _amount(value) for name, value in detail.items()}}]}
+
+
 def _balance(settings, protocol):
+    if protocol in BILLING_ACCOUNTS and protocol != 'openrouter':
+        raise TransportError('billing_separate')
+    if protocol not in _BALANCE_PATHS:
+        raise TransportError('unsupported')
     base = settings.base_url.rstrip('/')
+    if protocol in ('deepseek', 'ai302'):
+        base = base.removesuffix('/v1')
+    elif protocol == 'novita':
+        base = 'https://api.novita.ai'
+    elif protocol == 'anyrouter':
+        base = PROVIDERS['anyrouter'][1]
+    if protocol not in ('deepseek', 'openrouter', 'credit_grants') and balance_protocol(settings) != protocol:
+        raise TransportError('unsupported')
+    payload = _http_json(base + _BALANCE_PATHS[protocol], settings.api_key)
     if protocol == 'deepseek':
-        if base.endswith('/v1'):
-            base = base[:-3]
-        data = _http_json(base + '/user/balance', settings.api_key)
-        if type(data['is_available']) is not bool or not 1 <= len(data['balance_infos']) <= 4:
+        if type(payload['is_available']) is not bool or not 1 <= len(payload['balance_infos']) <= 4:
             raise ValueError('schema')
         balances = []
-        for item in data['balance_infos']:
+        for item in payload['balance_infos']:
             if item['currency'] not in ('CNY', 'USD'):
                 raise ValueError('currency')
             balances.append({'currency': item['currency'], 'total': _amount(item['total_balance']),
                              'granted': _amount(item['granted_balance']),
                              'topped_up': _amount(item['topped_up_balance'])})
-        return {'scope': 'account', 'available': data['is_available'], 'balances': balances,
+        return {'scope': 'account', 'available': payload['is_available'], 'balances': balances,
                 'message': '账户余额；同一账户的多个 key 可能共享此余额，请勿相加。'}
     if protocol == 'openrouter':
-        data = _http_json(base + '/key', settings.api_key)['data']
+        data = payload['data']
         remaining = data['limit_remaining']
         return {'scope': 'key_limit', 'balances': [
             {'currency': 'USD', 'total': None if remaining is None else _amount(remaining),
              'usage': _amount(data['usage'])}],
             'message': '密钥剩余额度与累计用量；未设额度上限不代表账户余额无限。'}
     if protocol == 'credit_grants':
-        data = _http_json(base + '/dashboard/billing/credit_grants', settings.api_key)
         return {'scope': 'provider_reported', 'balances': [
-            {'currency': 'USD', 'total': _amount(data['total_available'])}],
+            {'currency': 'USD', 'total': _amount(payload['total_available'])}],
             'message': '兼容接口报告的可用金额（USD）；金额范围以该服务商定义为准。'}
+    if protocol in ('kimi', 'kimi_intl'):
+        if payload['status'] is not True or type(payload['code']) is not int or payload['code'] != 0:
+            raise ValueError('schema')
+        data = payload['data']
+        result = _account_amount('CNY' if protocol == 'kimi' else 'USD', data['available_balance'],
+                                 'Kimi 账户可用余额。', voucher=data['voucher_balance'], cash=data['cash_balance'])
+        return {**result, 'available': Decimal(result['balances'][0]['total']) > 0}
+    if protocol in ('stepfun', 'stepfun_intl'):
+        if payload['object'] != 'account':
+            raise ValueError('schema')
+        return _account_amount('CNY' if protocol == 'stepfun' else 'USD', payload['balance'], '阶跃星辰账户可用余额。')
+    if protocol == 'novita':
+        available, cash = (Decimal(_amount(payload[field])).scaleb(-4) for field in ('availableBalance', 'cashBalance'))
+        return _account_amount('USD', available, 'Novita AI 账户可用额度。', cash=cash)
+    if protocol == 'ai302':
+        return _account_amount('PTC', payload['data']['balance'], '302.AI 账户余额（1 PTC = 1 USD）。')
+    if protocol == 'anyrouter':
+        if payload['currency'] != 'usd':
+            raise ValueError('currency')
+        return _account_amount('USD', payload['balance'], 'AnyRouter 工作区余额。')
     raise TransportError('unsupported')
 
 
-def run(settings, operation, protocol='auto'):
+def _billing_credentials(provider):
+    return tuple(os.getenv('TAXPEARLS_' + name, '').strip() for name in BILLING_ACCOUNTS[provider][1])
+
+
+def billing_accounts():
+    return [{'id': provider, 'name': name, 'configured': all(_billing_credentials(provider))}
+            for provider, (name, _) in BILLING_ACCOUNTS.items()]
+
+
+def _aliyun_billing_request(access_id, access_secret):
+    params = {
+        'AccessKeyId': access_id, 'Action': 'QueryAccountBalance', 'Format': 'JSON',
+        'SignatureMethod': 'HMAC-SHA1', 'SignatureNonce': uuid4().hex, 'SignatureVersion': '1.0',
+        'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'), 'Version': '2017-12-14',
+    }
+    canonical = urlencode(sorted(params.items()), quote_via=quote)
+    # The BSS RPC protocol signs the percent-encoded canonical query a second time.
+    to_sign = 'GET&%2F&' + quote(canonical, safe='')
+    digest = hmac.digest((access_secret + '&').encode(), to_sign.encode(), 'sha1')
+    signature = quote(base64.b64encode(digest).decode('ascii'), safe='')
+    return Request(ALIYUN_BILLING_URL + '?' + canonical + '&Signature=' + signature,
+                   headers={'Accept': 'application/json'})
+
+
+def _aliyun_balance(access_id, access_secret):
+    request = _aliyun_billing_request(access_id, access_secret)
+    payload = _request_json(request, error_codes=ALIYUN_BILLING_ERRORS)
+    if payload['Success'] is False:
+        raise TransportError(ALIYUN_BILLING_ERRORS.get(payload.get('Code'), 'upstream_error'))
+    if payload['Success'] is not True or payload.get('Code') != '200':
+        raise ValueError('schema')
+    data = payload['Data']
+    if data['Currency'] not in ('CNY', 'USD', 'JPY'):
+        raise ValueError('currency')
+    return {'scope': 'cloud_account', 'balances': [
+        {'currency': data['Currency'], 'total': _amount(data['AvailableAmount']),
+         'cash': _amount(data['AvailableCashAmount'])}],
+        'message': '阿里云费用中心的账户可用额度。'}
+
+
+def _billing_balance(provider):
+    credentials = _billing_credentials(provider)
+    if not all(credentials):
+        raise TransportError('billing_not_configured')
+    if provider == 'aliyun':
+        return _aliyun_balance(*credentials)
+    key = credentials[0]
+    if provider == 'openrouter':
+        data = _http_json('https://openrouter.ai/api/v1/credits', key)['data']
+        total, used = (Decimal(_amount(data[field])) for field in ('total_credits', 'total_usage'))
+        return _account_amount('USD', total - used, 'OpenRouter 钱包剩余额度。', usage=used)
+    if provider == 'xai':
+        team = quote(credentials[1], safe='')
+        data = _http_json(f'https://management-api.x.ai/v1/billing/teams/{team}/prepaid/balance', key)
+        cents = Decimal(_amount(data['total']['val']))
+        if cents != cents.to_integral_value():
+            raise ValueError('cents')
+        return _account_amount('USD', cents.scaleb(-2), 'Grok API 团队预付余额。')
+    payload = _http_json('https://aihubmix.com/api/user/self', key)
+    if payload['success'] is not True:
+        raise TransportError('forbidden')
+    data = payload['data']
+    return _account_amount('USD', Decimal(_amount(data['quota'])) / 500000, 'AIHubMix 账户余额。',
+                           usage=Decimal(_amount(data['used_quota'])) / 500000)
+
+
+def _health(settings):
+    max_tokens = min(settings.max_tokens, 1024) if uses_kimi_chat_parameters(settings) else 64
+    if settings.reasoning_effort not in ('', 'default', 'none'):
+        max_tokens = settings.max_tokens
+    messages = [{'role': 'user', 'content': 'Return only this JSON object: {"probe":"ok"}'}]
+    request = Request(settings.base_url.rstrip('/') + '/chat/completions',
+                      data=chat_payload(settings, messages, max_tokens=max_tokens), method='POST',
+                      headers={'Authorization': 'Bearer ' + settings.api_key,
+                               'Content-Type': 'application/json'})
+    # Bypass production cooldown/failover: prove this exact key, with one request.
+    content = _content(build_opener(NoRedirect()), request, 20)
+    if json.loads(content) != {'probe': 'ok'}:
+        raise TransportError('schema')
+    return {'message': '该密钥已完成指定模型的文字与 JSON 调用；图片能力尚未检测。'}
+
+
+def _run_probe(operation, check, *, protocol=None):
     start = time.monotonic()
     result = {'operation': operation, 'checked_at': datetime.now(UTC).isoformat(timespec='seconds'),
               'status': 'ok', 'http_status': None}
+    if protocol is not None:
+        result['protocol'] = protocol
     try:
-        if operation == 'health':
-            payload = {'model': settings.effective_model, 'stream': False, 'temperature': 0,
-                       'max_tokens': 64, 'messages': [
-                           {'role': 'user', 'content': 'Return only this JSON object: {"probe":"ok"}'}]}
-            if settings.json_mode:
-                payload['response_format'] = {'type': 'json_object'}
-            payload.update(ai_reasoning.parameters(settings))
-            if settings.reasoning_effort not in ('', 'default', 'none'):
-                payload['max_tokens'] = settings.max_tokens
-            request = Request(settings.base_url.rstrip('/') + '/chat/completions',
-                              data=json.dumps(payload).encode(), method='POST',
-                              headers={'Authorization': 'Bearer ' + settings.api_key,
-                                       'Content-Type': 'application/json'})
-            # Bypass production cooldown/failover: prove this exact key, with one request.
-            content = _content(build_opener(NoRedirect()), request, 20)
-            if json.loads(content) != {'probe': 'ok'}:
-                raise TransportError('schema')
-            result['message'] = '该密钥已完成指定模型的文字与 JSON 调用；图片能力尚未检测。'
-        else:
-            protocol = balance_protocol(settings) if protocol == 'auto' else protocol
-            result['protocol'] = protocol
-            result.update(_balance(settings, protocol))
+        result.update(check())
     except TransportError as exc:
         status = exc.status
         kind = exc.kind
@@ -263,3 +414,12 @@ def run(settings, operation, protocol='auto'):
         result.update(status='schema', message=MESSAGES['schema'])
     result['elapsed_ms'] = round((time.monotonic() - start) * 1000)
     return result
+
+
+def run(settings, operation, protocol='auto', *, billing_provider=''):
+    if billing_provider:
+        return _run_probe('balance', lambda: _billing_balance(billing_provider), protocol=billing_provider)
+    if operation == 'health':
+        return _run_probe(operation, lambda: _health(settings))
+    protocol = balance_protocol(settings) if protocol == 'auto' else protocol
+    return _run_probe(operation, lambda: _balance(settings, protocol), protocol=protocol)
