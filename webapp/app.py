@@ -1955,13 +1955,14 @@ def archive_search(q: str = Query(default="", max_length=120), period: str = Que
                    date_from: date | None = None, date_to: date | None = None,
                    risk: str = Query(default="all", pattern="^(all|hit|high)$"),
                    page: int = Query(default=1, ge=1), page_size: int = Query(default=20, ge=1, le=100),
+                   include_tasks: bool = False,
                    session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
     user = _user(session)
     _allow(user, "org_admin", "accountant", "teacher")
     if date_from and date_to and date_from > date_to:
         raise HTTPException(422, "审计日期起始日不能晚于截止日。")
     return store.search_audits(user, q.strip(), period.strip(), date_from.isoformat() if date_from else None,
-                             date_to.isoformat() if date_to else None, risk, page, page_size)
+                             date_to.isoformat() if date_to else None, risk, page, page_size, include_tasks=include_tasks)
 
 
 @app.get("/api/audits/{audit_id}/report-versions")

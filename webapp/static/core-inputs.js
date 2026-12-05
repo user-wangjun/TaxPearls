@@ -23,7 +23,7 @@ async function readCoreCheckStream(response,onEvent) {
   }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 
-function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, policyUI=()=>null, openTaskPanel=()=>{}}) {
+function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, policyUI=()=>null}) {
   let linkedTask;
   try { linkedTask = new URLSearchParams(globalThis.location?.search || "").get("input_task"); } catch (_) {}
   const base = "/api/enterprise/input-tasks";
@@ -733,7 +733,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   const json = value => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});
   const button = (text, fn) => {const n=el("button","btn re",text);n.type="button";n.onclick=fn;return n;};
   function clearScope(){regionTaskId=null;regionEdited=false;$("coreRegion").value="";$("coreRegion").setAttribute("aria-invalid","false");for(const id of Object.values(scopeIds))$(id).value="";rangeKind.value="custom";writePeriodInputs("");syncRange();$("coreClient").value="";scopeDirty=attempted=false;displayErrors({});}
-  function reset() {clearTimeout(jobPoll);jobPoll=null;activeCheck?.abort();activeCheck=null;regionEdited=false;reportState=null;checkFolds.clear();checkFoldScope=null;checkPage=0;checkProgress=null;$("coreCheckResult").replaceChildren();$("coreCheckResult").hidden=true;$("coreActionStatus").replaceChildren();generation++;activeUpload?.abort();activeUpload=null;currentUpload?.finish(false);waitingUploads.splice(0).forEach(item=>item.finish(false));uploadRun=currentUpload=null;uploadsPaused=false;uploadStates.clear();uploadViews.clear();fileDetails.clear();current=null;busy=dirty=scopeDirty=attempted=false;closeCalendar();if(deleteDialog.open)deleteDialog.close("cancel");if(identityDialog.open)identityDialog.close("cancel");displayErrors({});renderIdentityCandidates();clients=[];$("coreClient").replaceChildren();$("coreTaskResult").replaceChildren();$("coreTaskHistory").replaceChildren();$("coreArchivedTasks").replaceChildren();$("coreArchivedTasks").hidden=true;taskControls(false);if(formOwner!==user()?.id||!enabled())clearScope();formOwner=user()?.id;}
+  function reset() {clearTimeout(jobPoll);jobPoll=null;activeCheck?.abort();activeCheck=null;regionEdited=false;reportState=null;checkFolds.clear();checkFoldScope=null;checkPage=0;checkProgress=null;$("coreCheckResult").replaceChildren();$("coreCheckResult").hidden=true;$("coreActionStatus").replaceChildren();generation++;activeUpload?.abort();activeUpload=null;currentUpload?.finish(false);waitingUploads.splice(0).forEach(item=>item.finish(false));uploadRun=currentUpload=null;uploadsPaused=false;uploadStates.clear();uploadViews.clear();fileDetails.clear();current=null;busy=dirty=scopeDirty=attempted=false;closeCalendar();if(deleteDialog.open)deleteDialog.close("cancel");if(identityDialog.open)identityDialog.close("cancel");displayErrors({});renderIdentityCandidates();clients=[];$("coreClient").replaceChildren();$("coreTaskResult").replaceChildren();$("coreTaskHistory").replaceChildren();taskControls(false);if(formOwner!==user()?.id||!enabled())clearScope();formOwner=user()?.id;}
   async function action(fn, saving=false, uploading=false, regionForNewTask=null) {
     if(busy||!enabled())return;
     if(waitingUploads.length&&!uploading){showError("还有等待上传的文件，请先继续上传或清除待上传文件。");return;}
@@ -1065,24 +1065,5 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   async function history(){const owner=user()?.id,ticket=generation,rows=await api(base);if(owner!==user()?.id||ticket!==generation||!enabled())return;const root=$("coreTaskHistory");root.replaceChildren();for(const archived of [false,true]){const group=rows.filter(row=>(row.status==="archived")===archived);if(archived&&!group.length)continue;root.append(el("h3","",archived?"已完成并归档的任务":"继续资料处理任务"));for(const row of group)root.append(button(`${row.task.company_name||"待识别企业"} · ${row.task.start_date||"待确认"} 至 ${row.task.end_date||"待确认"} · ${archived?"已完成并归档":states[row.status]||row.status}`,()=>action(()=>api(base+"/"+row.id))));}}
   async function refresh(){const active=enabled();if(formOwner!==user()?.id){reset();clearScope();formOwner=user()?.id;}$("coreInputs").hidden=!active;if(active){const owner=user()?.id,ticket=generation;if(policyUI()){const config=await api("/api/enterprise/materials/config");if(owner!==user()?.id||ticket!==generation)return;policyCatalog=config.policy_catalog;}const rows=await api("/api/clients");if(owner!==user()?.id||ticket!==generation||!enabled())return;clients=rows;const selected=$("coreClient").value;$("coreClient").replaceChildren();const empty=el("option","","新企业 / 从文件读取");empty.value="";$("coreClient").append(empty);for(const c of clients){const option=el("option","",`${c.name} · ${c.taxpayer_id}`);option.value=c.id;$("coreClient").append(option);}$("coreClient").value=selected;await history();if(!current){if(linkedTask&&/^[0-9a-f]{32}$/.test(linkedTask)){const id=linkedTask;linkedTask=null;await openTask(id);return;}let saved;try{saved=globalThis.sessionStorage?.getItem(resumeKey());}catch{}if(saved)await openTask(saved);}}}
   async function openTask(id){return action(()=>api(base+"/"+encodeURIComponent(id)));}
-  let archiveRequest=0;
-  async function renderArchived(){
-    const root=$("coreArchivedTasks"),owner=user()?.id,ticket=generation,request=++archiveRequest;
-    root.replaceChildren();root.hidden=!enabled();if(root.hidden)return;
-    const valid=()=>owner===user()?.id&&ticket===generation&&request===archiveRequest&&enabled();
-    root.append(el("h2","","最近已归档检查任务"),el("p","muted","保留归档时的报告和待复核事项；可打开任务查看材料，重新打开后补传或重检。"));
-    try{
-      const rows=await api(base);if(!valid())return;
-      const archived=rows.filter(row=>row.status==="archived"&&row.completion);
-      if(!archived.length)root.append(el("p","muted","暂无已归档检查任务。"));
-      for(const row of archived){
-        const item=el("section","data-item"),actions=el("div","row");
-        item.append(el("h3","",row.task.company_name||"待识别企业"),el("p","muted",`${row.task.start_date} 至 ${row.task.end_date} · 已完成并归档 · ${archiveTime(row.completion.completed_at)}`));
-        actions.append(button("查看归档任务",async()=>{if(await openTask(row.id))openTaskPanel();}));
-        for(const [format,label] of [["html","查看归档报告"],["pdf","下载归档 PDF"]]){const link=el("a","btn re",label);link.href=base+"/"+encodeURIComponent(row.id)+"/reports/"+row.completion.report_version+"?format="+format;link.target="_blank";link.rel="noopener noreferrer";actions.append(link);}
-        item.append(actions);root.append(item);
-      }
-    }catch(error){if(valid())root.append(el("p","material-note","归档任务读取失败："+error.message));}
-  }
-  return {refresh,reset,openTask,renderArchived};
+  return {refresh,reset,openTask};
 }

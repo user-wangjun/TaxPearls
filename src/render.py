@@ -248,9 +248,10 @@ def _stamp_footer_and_note(
     from pypdfium2 import PdfDocument, PdfMatrix
 
     points_per_mm = 72 / 25.4
-    # The stamp page is taller than the footer block so rounding or font-metric
-    # drift can never clip its last line; the stamp is aligned at the page edge.
-    footer_slack_mm = 2
+    # The stamp page gets extra headroom and is shifted DOWN so its overflow
+    # region lands below the report page edge; the text at the stamp top stays
+    # fully on-page even if the rendered block is taller than any measurement.
+    footer_slack_mm = 8
     footer_bytes = None
 
     with PdfDocument(pdf_bytes) as report:
@@ -268,7 +269,13 @@ def _stamp_footer_and_note(
                 wait_until="load",
             )
             stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
-            footer_bytes = stamp_page.pdf(width="210mm", height=f"{footer_mm + footer_slack_mm:.2f}mm")
+            # 在同一份排版里现场量首个页脚块的实际高度，再定盖章页高，
+            # 保证「测量」与「渲染」出自同一个布局，不会因字体状态差异被裁尾行。
+            rendered_mm = stamp_page.locator("body > div").first.evaluate(
+                "footer => footer.getBoundingClientRect().height"
+            ) * 25.4 / 96
+            stamp_height_mm = max(rendered_mm, footer_mm) + footer_slack_mm
+            footer_bytes = stamp_page.pdf(width="210mm", height=f"{stamp_height_mm:.2f}mm")
 
         note_bytes = None
         note_bottom = bottom_margin
@@ -296,8 +303,9 @@ def _stamp_footer_and_note(
                 with closing(target_page) as target:
                     if footer_doc is not None:
                         with closing(footer_doc.page_as_xobject(index, report)) as form:
-                            # 底边对齐：盖章原点即报告页左下角，缓冲区落在页底
                             stamp = form.as_pageobject()
+                            # 缓冲区压到报告页底边之外，文字仍完整落在页内
+                            stamp.transform(PdfMatrix().translate(0, -footer_slack_mm * points_per_mm))
                             target.insert_obj(stamp)
                     if note_doc is not None and index == page_count - 1:
                         with closing(note_doc.page_as_xobject(0, report)) as form:
@@ -350,6 +358,7 @@ def export_pdf(
                 return note.textContent.trim();
             }""")
             stamp_page = browser.new_page()
+            stamp_page.emulate_media(media="print")
             footer_mm = _footer_height_mm(stamp_page, _footer_template(report_no, footer_text, report_title))
             bottom_margin = _bottom_margin_mm(footer_mm)
             # 等待字体加载完成，避免中文回退或字重错乱

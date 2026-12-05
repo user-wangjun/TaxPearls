@@ -695,9 +695,6 @@ function all(root){return [root,...root.children.flatMap(all)];}
   assert.ok(all($("coreCheckResult")).some(n=>n.tag==="a"&&n.textContent==="查看报告"));
   assert.ok(all($("coreTaskHistory")).some(n=>n.textContent==="已完成并归档的任务"));
   assert.ok(all($("coreTaskResult")).some(n=>n.textContent?.includes("归档不代表检查通过")));
-  await controller.renderArchived();assert.equal($("coreArchivedTasks").hidden,false);
-  assert.ok(all($("coreArchivedTasks")).some(n=>n.textContent==="查看归档任务"));
-  assert.ok(all($("coreArchivedTasks")).some(n=>n.tag==="a"&&n.textContent==="下载归档 PDF"&&n.href.includes("/reports/"+sample.completion.report_version)));
   const archivedCalls=calls.length;await controller.openTask("task");await Promise.resolve();
   assert.ok(find("重新打开任务"));assert.equal(calls.slice(archivedCalls).filter(c=>c.options?.method==="POST").length,0,"reading an archive never starts AI or generates a report");
   controller.reset();assert.equal(archivedScopeInput.disabled,false,"resetting an archived task must unlock the next session's form");
