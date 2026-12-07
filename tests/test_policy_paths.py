@@ -168,6 +168,21 @@ class PolicyPathTests(unittest.TestCase):
         result = applicability.check(clause, policy, task, [], source_root=self.home)
         self.assertEqual(result['status'], 'needs_review', result)
 
+    def test_unsplit_mixed_policy_stays_needs_review_until_split_and_respects_region(self):
+        policy, clause = pg.get(self.db, 'Policy', 'P'), pg.get(self.db, 'Clause', 'C')
+        policy.update(validity_status='in_force', effective_from='2026-01-01', effective_to='2027-12-31',
+                      tax_type='MIXED', tax_types_json=None, region_code='CN-GD')
+        clause['extraction_status'] = 'verified'
+        task = {'data_scope': 'synthetic', 'tax_type': 'VAT', 'region_code': 'CN-44-GZ',
+                'period_start': '2026-01-01', 'period_end': '2026-01-31'}
+        result = applicability.check(clause, policy, task, [], source_root=self.home)
+        self.assertEqual(result['status'], 'needs_review', result)
+        self.assertTrue(any('跨税种政策尚未拆分' in r for r in result['reasons']), result)
+        self.assertEqual(
+            applicability.check(clause, policy, {**task, 'region_code': 'CN-33'}, [], source_root=self.home)['status'],
+            'excluded',
+        )
+
     def test_reviewed_open_end_covers_only_the_evidenced_task_period(self):
         evidence = {'source_url': 'https://example.test/review', 'quote': '合成复核依据，不是税法结论'}
         pg.verify_source(self.db, 'P', issuer='测试机关', validity_status='in_force',

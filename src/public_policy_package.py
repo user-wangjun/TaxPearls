@@ -14,6 +14,9 @@ from webapp import policy_graph as pg
 
 FORMAT = 'taxpearls-public-policy-v1'
 MAX_BYTES = 64 * 1024 * 1024
+SIX_TAXES_POLICY_ID = 'migration:policy:0e6903ab49e65e284d9a8b2aa294fba6'
+SIX_TAXES_CLASSIFICATION = ('EIT', 'FARMLAND_OCCUPATION', 'PIT', 'PROPERTY',
+                            'RESOURCE', 'STAMP', 'URBAN_LAND_USE', 'URBAN_MAINTENANCE')
 
 
 @lru_cache(maxsize=1)
@@ -220,6 +223,7 @@ def import_package(db, payload, repository):
     # Version/parent IDs are immutable, but their lexical order is not dependency order.
     db.execute('PRAGMA defer_foreign_keys=ON')
     files, pending, kept, documents = {}, {}, {}, {}
+    classify_six_taxes = None
     for item in payload['originals']:
         name = relative(item['path'])
         if not name.startswith('policy-originals/') or name in files:
@@ -251,7 +255,16 @@ def import_package(db, payload, repository):
                         check_text_location(location, raw, row['content'], documents=documents)
             existing = db.execute(f'SELECT * FROM "{table}" WHERE "{key}"=?', (row[key],)).fetchone()
             if existing:
-                if not _same_row(table, existing, row):
+                comparable = row
+                if (table == 'Policy' and row[key] == SIX_TAXES_POLICY_ID
+                        and row.get('tax_types_json')
+                        and json.loads(row['tax_types_json']) == list(SIX_TAXES_CLASSIFICATION)):
+                    # Older packages shipped this mixed policy without a classification.
+                    # Preserve any explicit local classification and all local source reviews.
+                    comparable = {**row, 'tax_types_json': existing['tax_types_json']}
+                    if existing['tax_types_json'] is None:
+                        classify_six_taxes = row['tax_types_json']
+                if not _same_row(table, existing, comparable):
                     raise ValueError(f'已有 {table} 节点内容冲突，未覆盖：{row[key]}')
                 if table == 'Policy':
                     retained = resolve_path(existing['raw_file_path'], root).read_bytes()
@@ -263,6 +276,9 @@ def import_package(db, payload, repository):
     created = []
     db.execute('SAVEPOINT public_policy_package')
     try:
+        if classify_six_taxes:
+            db.execute('UPDATE Policy SET tax_types_json=? WHERE policy_id=? AND tax_types_json IS NULL',
+                       (classify_six_taxes, SIX_TAXES_POLICY_ID))
         for name, raw in files.items():
             target = resolve_path(name, root)
             if not target.exists():

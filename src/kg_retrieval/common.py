@@ -47,8 +47,9 @@ def checked_task(task):
             raise ValueError("检查期间须为 YYYY-MM-DD。")
     if result["period_start"] > result["period_end"]:
         raise ValueError("检查期间起止倒置。")
+    from src.policy_metadata import TAX_TYPES
     result["tax_type"] = tax_type(result.get("tax_type", "VAT"))
-    if result["tax_type"] not in {'VAT','PIT','EIT','ACCOUNTING','TAX_ADMIN','SOCIAL_INSURANCE'}:
+    if result["tax_type"] not in set(TAX_TYPES.values()):
         raise ValueError('未注册的核查税种或会计核对范围。')
     if result.get("data_scope", "enterprise") not in {"synthetic", "enterprise"}:
         raise ValueError("数据范围无效。")
