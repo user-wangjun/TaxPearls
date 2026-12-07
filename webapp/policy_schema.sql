@@ -161,6 +161,18 @@ CREATE TABLE IF NOT EXISTS PolicyReview (
 );
 CREATE INDEX IF NOT EXISTS idx_policy_review_coverage ON PolicyReview(policy_id, coverage_start, coverage_end);
 
+-- Local relationship review audit log, separate from the eight transferable graph node types.
+CREATE TABLE IF NOT EXISTS RelationshipReview (
+  review_id TEXT PRIMARY KEY,
+  relationship_id TEXT NOT NULL REFERENCES Relationship(relationship_id),
+  decision TEXT NOT NULL CHECK(decision IN ('approved','rejected')),
+  relation_category TEXT NOT NULL CHECK(relation_category IN ('structural','change')),
+  evidence_note TEXT NOT NULL,
+  reviewed_by TEXT NOT NULL,
+  reviewed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_relationship_review_rel ON RelationshipReview(relationship_id, reviewed_at);
+
 -- 程序规则（不是SQL自动执行）：
 -- A. 所有AI抽取的规则/关系先candidate，经过来源/时间/条件/例外审验才approved。
 -- B. 评估器必须支持 TRUE、FALSE、UNKNOWN，缺数据不等于FALSE。

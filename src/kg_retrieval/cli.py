@@ -36,6 +36,24 @@ def write(path, payload):
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _backup_sqlite(path):
+    from datetime import datetime, timezone
+    db_path = Path(path).resolve()
+    backup_path = db_path.with_name(
+        f"{db_path.name}.before-rel-review-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.sqlite"
+    )
+    src = sqlite3.connect(db_path, timeout=30)
+    dst = sqlite3.connect(backup_path)
+    try:
+        src.backup(dst)
+        if dst.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ValueError("关系审核前数据库备份完整性检查失败。")
+    finally:
+        dst.close()
+        src.close()
+    return str(backup_path)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -44,6 +62,16 @@ def main(argv=None):
     sync.add_argument('--manifest', type=Path, required=True)
     sync.add_argument('--originals', type=Path, required=True)
     sync.add_argument('--output', type=Path)
+    rel_review = commands.add_parser('review-relationships', help='显式核验并审核知识图谱 Relationship 关系')
+    rel_review.add_argument('--db', type=Path, required=True)
+    rel_review.add_argument('--reviewer', required=True)
+    rel_review.add_argument('--decision', choices=('approved', 'rejected'), default='approved')
+    rel_review.add_argument('--scope', choices=('structural', 'change', 'all'), default='structural')
+    rel_review.add_argument('--relation-type', action='append')
+    rel_review.add_argument('--note', default='')
+    rel_review.add_argument('--dry-run', action='store_true')
+    rel_review.add_argument('--backup', action='store_true')
+    rel_review.add_argument('--output', type=Path)
     for name in ("seed-demo", "build-index", "retrieve", "evaluate", "import-corpus"):
         command = commands.add_parser(name)
         command.add_argument("--db", type=Path, required=True)
@@ -80,6 +108,41 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False))
         return 0
     from webapp import policy_graph
+    if args.command == "review-relationships":
+        if not args.db.is_file():
+            raise ValueError("数据库不存在，请先准备知识库。")
+        if not args.reviewer.strip():
+            raise ValueError("审核人不能为空。")
+        backup_file = _backup_sqlite(args.db) if args.backup and not args.dry_run else None
+        with connect(args.db) as db:
+            policy_graph.migrate(db)
+            if args.dry_run:
+                result = {"dry_run": True, "summary": policy_graph.relationship_review_summary(db)}
+            else:
+                if args.scope == "structural":
+                    relation_types = args.relation_type or sorted(policy_graph.STRUCTURAL_RELATIONS)
+                    allow_change = False
+                elif args.scope == "change":
+                    relation_types = args.relation_type or sorted(policy_graph.CHANGE_RELATIONS)
+                    allow_change = True
+                else:
+                    relation_types = args.relation_type or sorted(policy_graph.RELATIONS)
+                    allow_change = True
+                review_result = policy_graph.review_relationships_by_filter(
+                    db,
+                    relation_types=relation_types,
+                    decision=args.decision,
+                    reviewer=args.reviewer,
+                    note=args.note,
+                    allow_change_relations=allow_change,
+                )
+                result = {**review_result, "summary": policy_graph.relationship_review_summary(db)}
+                if backup_file:
+                    result["backup"] = backup_file
+        if args.output:
+            write(args.output, result)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     with connect(args.db, create=args.command == "seed-demo" or args.command == "import-corpus" and not args.db.exists()) as db:
         if args.command == "seed-demo":
             result = fixtures.seed(db, args.originals)
