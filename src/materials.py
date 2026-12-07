@@ -409,12 +409,7 @@ def _pdf_statement_columns(page, text, doc, keys, page_no):
             # Only these explicit operating components, never wider totals.
             if kind == '利润表' and label in {'其中：营业收入', '其中:营业收入', '其中：营业成本', '其中:营业成本'}:
                 label = label[3:]
-            label = financial_import.ITEM_ALIASES.get(kind, {}).get(label, label)
-            label = re.sub(r'[（(].*$', '', label)
-            name = kind + '.' + label
-            if kind == '现金流量表':
-                name = {'期初现金及现金等价物余额': '现金.期初现金及等价物',
-                        '期末现金及现金等价物余额': '现金.期末现金及等价物'}.get(label, name)
+            name = re.sub(r'[（(].*$', '', financial_import.statement_item_key(kind, label))
             if name not in keys:
                 continue
             if any(not any(abs(edge['x0'] - boundary) < 1 and edge['top'] <= row[0]['top'] and
