@@ -1,5 +1,6 @@
 id: R-021
 version: '2.0'
+effective_from: '2024-07-01'
 name: 毛利率偏离参考区间
 category: 指标偏离
 tax_type: 综合

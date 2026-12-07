@@ -7,9 +7,9 @@ import unittest
 
 import pypdfium2
 
-from src import material_formats, material_security, material_provenance, materials
+from src import engine, material_formats, material_security, material_provenance, materials
 from src.input_errors import InputError
-from tests.test_materials import COMPANY, FIXTURES, KEYS, selections
+from tests.test_materials import COMPANY, FIXTURES, KEYS, ROOT, selections
 from tests import test_enterprise_materials as enterprise_tests
 from tests import test_material_jobs as queue_tests
 from src.ai_extraction import Extraction, ExtractionError
@@ -566,8 +566,9 @@ class PDFExtractionJobs(unittest.TestCase):
             json={'expected_revision': item['revision']})
         self.assertEqual(confirmed.status_code, 200, confirmed.text)
         findings = {f['id']: f['status'] for f in confirmed.json()['findings']}
-        self.assertEqual(findings['R-009'], 'pass')
-        self.assertEqual(sum(status == 'skipped' for status in findings.values()), 24)
+        expected = {rule.id: 'skipped' for rule in engine.load_rules(ROOT / 'rules')}
+        expected.update({'R-009': 'pass', 'G-001': 'skipped'})
+        self.assertEqual(findings, expected)
         audit_id = confirmed.json()['audit_id']
         html = self.client.get('/api/report/' + audit_id + '/html')
         self.assertEqual(html.status_code, 200)

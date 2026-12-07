@@ -77,7 +77,7 @@ def digest(value):
 def metric_unit(name):
     if name.endswith('人数'):
         return '人'
-    if name.startswith('参考.') and '率' in name or name.endswith('税率'):
+    if name.startswith('参考.') and '率' in name or name.endswith(('税率', '征收率', '比例', '系数')):
         return '比例'
     return '元'
 
@@ -98,8 +98,9 @@ def compile_rule(rule):
     calculations, conditions = [], []
 
     def visit(logic):
-        if logic['type']=='all':
-            return {'and':[visit(child) for child in logic['conditions']]}
+        if logic['type'] in {'all', 'any'}:
+            op = 'and' if logic['type'] == 'all' else 'or'
+            return {op: [visit(child) for child in logic['conditions']]}
         number = len(conditions)+1
         cid, mid = f'{rid}:C{number}', f'{rid}:CALC{number}'
         needed = engine._validate_logic(logic)

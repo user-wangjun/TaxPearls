@@ -208,7 +208,7 @@ class PublicPolicyPackageTests(unittest.TestCase):
             if row['status'] == 'covered':
                 self.assertTrue(row['matched_policy_ids'])
         # Additional knowledge never silently enables more executable checks.
-        self.assertEqual(len(self.payload['tables']['TaxRule']), 1257)
+        self.assertEqual(len(self.payload['tables']['TaxRule']), 1269)
 
     def test_reference_review_preserves_quoted_errors_and_checks_evidence_offsets(self):
         ledger = json.loads((ROOT / 'docs/广东增值税引用效力日期复核.json').read_text(encoding='utf-8'))

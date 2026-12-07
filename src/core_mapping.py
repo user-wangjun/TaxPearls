@@ -14,6 +14,17 @@ def label(value):
     return re.sub(r"[\s：:（）()]", "", unicodedata.normalize("NFKC", str(value or ""))).lower()
 
 
+_VAT_SPECIAL_INVOICE_TYPES = frozenset(map(label, (
+    "专票", "增值税专票", "增值税专用发票", "纸质增值税专用发票",
+    "增值税电子专用发票", "电子增值税专用发票", "电子发票（增值税专用发票）",
+    "数电票（增值税专用发票）", "全面数字化的电子发票（增值税专用发票）",
+)))
+
+
+def is_vat_special_invoice(value):
+    return label(value) in _VAT_SPECIAL_INVOICE_TYPES
+
+
 ALIASES = {
     "account_balance": {
         "account_code": ["科目编码", "科目代码"],
@@ -37,7 +48,7 @@ ALIASES = {
     },
     "invoice_detail": {
         "invoice_code": ["发票代码", "invoice_code", "InvoiceCode", "Fpdm"],
-        "invoice_type": ["票种", "发票票种", "invoice_type"],
+        "invoice_type": ["票种", "发票票种", "发票种类", "invoice_type", "InvoiceType", "Fpzl"],
         "invoice_line_no": ["发票明细行号", "明细行号", "发票行号", "invoice_line_no"],
         "invoice_no": ["发票号码", "发票号", "数电票号码", "票号", "invoice_no", "InvoiceNumber"],
         "issue_date": ["开票日期", "发票开具日期", "开具日期", "issue_date", "IssueDate"],

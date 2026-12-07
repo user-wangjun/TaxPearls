@@ -34,6 +34,31 @@ class ConversionTests(unittest.TestCase):
         self.addCleanup(self.db.close)
         pg.sync_rules(self.db,list(RULES.values()))
 
+    def test_small_scale_special_invoice_binding_rechecks_ticket_type(self):
+        name = '小规模.开具专票不含税销售额'
+        definition = conversion.compile_rule(RULES['R-025'])['bases'][name]
+        task = {'id': 'task', 'company_id': 'client', 'tenant_id': 'org',
+                'start_date': '2026-01-01', 'end_date': '2026-01-31'}
+        invoice = {'id': 'ticket', 'task_id': 'task', 'company_id': 'client', 'tenant_id': 'org',
+                   'material_type': 'invoice_detail', 'direction': 'output', 'in_scope': True,
+                   'unit': '元', 'red_letter_status': '蓝字', 'void_status': '正常',
+                   'invoice_type': '电子发票（增值税专用发票）', 'amount_excluding_tax': '50000',
+                   'value_states': {'amount_excluding_tax': 'present'}}
+        processing = {'records': [invoice]}
+
+        def bind():
+            return rule_bindings.binding(name, ['ticket'], 'amount_excluding_tax', 'direct',
+                                         '对照票面确认', processing, task, 'reviewer')
+
+        task['metric_bindings'] = {name: bind()}
+        self.assertEqual(rule_bindings.resolve(definition, processing, task)['value'], '50000')
+        for ticket_type in (None, '增值税普通发票', '增值税普通发票（专票待确认）'):
+            with self.subTest(ticket_type=ticket_type):
+                invoice['invoice_type'] = ticket_type
+                with self.assertRaisesRegex(ValueError, '票种'):
+                    bind()
+                self.assertEqual(rule_bindings.resolve(definition, processing, task)['state'], 'unknown')
+
     def test_all_96_independent_annotated_cases_match_compiled_conditions(self):
         count=0
         for group in read_cases():
@@ -56,14 +81,14 @@ class ConversionTests(unittest.TestCase):
                     if 'UNKNOWN' in truth.values():result='UNKNOWN'
                     self.assertEqual(result,{'hit':'TRUE','pass':'FALSE','skipped':'UNKNOWN'}[case['expected']])
                     count+=1
-        self.assertEqual(count,96)
+        self.assertEqual(count,120)
 
     def test_conversion_is_idempotent_versioned_and_never_approves_policy(self):
         before={t:self.db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in pg.IDS}
         pg.sync_rules(self.db,list(RULES.values()))
         self.assertEqual(before,{t:self.db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in pg.IDS})
-        self.assertEqual(self.db.execute('SELECT count(*) FROM TaxRule WHERE conversion_json IS NOT NULL').fetchone()[0],24)
-        self.assertEqual(self.db.execute("SELECT count(*) FROM Condition WHERE condition_source='internal_screening'").fetchone()[0],28)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM TaxRule WHERE conversion_json IS NOT NULL').fetchone()[0],30)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM Condition WHERE condition_source='internal_screening'").fetchone()[0],37)
         self.assertEqual(self.db.execute("SELECT count(*) FROM TaxRule WHERE review_status!='candidate'").fetchone()[0],0)
         first=conversion.compile_rule(RULES['R-001'])
         changed=conversion.compile_rule(replace(RULES['R-001'],logic={**RULES['R-001'].logic,'threshold':0.2}))
@@ -322,6 +347,46 @@ class BindingHTTPTests(unittest.TestCase):
         self.assertEqual(r.status_code,200,r.text)
         return r.json()
 
+    def test_taxpayer_scope_filters_checks_and_preserves_only_current_results(self):
+        checks = self.client.get("/api/knowledge/checks?enterprise=true&taxpayer_type=general").json()
+        by_code = {row["rule_code"]: row["rule_id"] for row in checks}
+        self.assertNotIn("R-025", by_code)
+        task = self.task()
+        base = f"/api/enterprise/input-tasks/{task['id']}"
+
+        def change_scope(revision, kind):
+            fields = {key: task["task"][key] for key in ("company_name", "tax_no", "start_date", "end_date")}
+            response = self.client.post(base + "/scope", json={
+                **fields, "expected_revision": revision, "taxpayer_type": kind, "confirm": True,
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        def retrieve(revision, code):
+            return self.client.post("/api/knowledge/retrieve", json={
+                "rule_id": by_code[code], "task_id": task["id"], "expected_revision": revision,
+            })
+
+        general = change_scope(task["revision"], "general")
+        for code in ("R-005", "R-009"):
+            response = retrieve(general["revision"], code)
+            self.assertEqual(response.status_code, 200, response.text)
+            general["revision"] = response.json()["revision"]
+            self.assertEqual(response.json()["bundle"]["task"]["taxpayer_type"], "general")
+        small = change_scope(general["revision"], "small_scale")
+        self.assertNotIn(by_code["R-005"], small["tax_checks"])
+        self.assertTrue(small["tax_checks"][by_code["R-009"]]["stale"])
+        self.assertEqual(retrieve(small["revision"], "R-005").status_code, 422)
+        refused = self.client.post("/api/knowledge/check-runs", json={
+            "task_id": task["id"], "expected_revision": small["revision"],
+            "rule_ids": [by_code["R-005"]], "use_ai": True,
+        })
+        self.assertEqual(refused.status_code, 422, refused.text)
+        rechecked = self.client.post(base + "/recheck", json={"expected_revision": small["revision"]})
+        self.assertEqual(rechecked.status_code, 200, rechecked.text)
+        self.assertEqual(rechecked.json()["changed_rule_ids"], [by_code["R-009"]])
+        self.assertEqual(rechecked.json()["tax_checks"][by_code["R-009"]]["bundle"]["task"]["taxpayer_type"], "small_scale")
+
     def test_enterprise_catalog_excludes_policy_candidates_and_obsolete_calculations(self):
         from src import vat_reconciliation as vat
         self.client.get('/api/knowledge/checks').raise_for_status()
@@ -337,11 +402,55 @@ class BindingHTTPTests(unittest.TestCase):
         response=self.client.get('/api/knowledge/checks?enterprise=true')
         self.assertEqual(response.status_code,200,response.text)
         catalog=response.json()
-        self.assertEqual(len(catalog),25)
-        self.assertEqual(sum(bool(r['computation_converted']) for r in catalog),24)
+        self.assertEqual(len(catalog),31)
+        self.assertEqual(sum(bool(r['computation_converted']) for r in catalog),30)
         self.assertIn(vat.RULE,{r['rule_id'] for r in catalog})
         self.assertFalse(any(r['rule_id'].startswith('candidate-') for r in catalog))
         self.assertTrue(all(r['review_status']=='candidate' for r in catalog))
+        general=self.client.get('/api/knowledge/checks?enterprise=true&taxpayer_type=general').json()
+        self.assertEqual(len(general),28)
+        general_codes={r['rule_code'] for r in general}
+        self.assertFalse({'R-025','R-026','R-027'}&general_codes)
+        self.assertTrue({'R-002','R-019','R-028','R-029','R-030',vat.RULE}<=general_codes)
+        small=self.client.get('/api/knowledge/checks?enterprise=true&taxpayer_type=small_scale').json()
+        self.assertEqual(len(small),23)
+        small_codes={r['rule_code'] for r in small}
+        self.assertTrue({'R-001','R-025','R-026','R-027','R-030',vat.RULE}<=small_codes)
+        self.assertFalse({'R-002','R-005','R-006','R-014','R-017','R-019','R-028','R-029'}&small_codes)
+        self.assertEqual(self.client.get('/api/knowledge/checks?enterprise=true&taxpayer_type=bad').status_code,422)
+        task=self.task()
+        saved=self.client.post(f"/api/enterprise/input-tasks/{task['id']}/scope",json={
+            'company_name':task['task']['company_name'],'tax_no':task['task']['tax_no'],
+            'start_date':task['task']['start_date'],'end_date':task['task']['end_date'],
+            'range_kind':task['range_kind'],'taxpayer_type':'small_scale',
+            'expected_revision':task['revision'],'confirm':True})
+        self.assertEqual(saved.status_code,200,saved.text)
+        self.assertEqual(saved.json()['task']['taxpayer_type'],'small_scale')
+        r002_id=next(r['rule_id'] for r in general if r['rule_code']=='R-002')
+        with patch('webapp.knowledge_runs.ai_keys.apply',side_effect=lambda s,**_:s):
+            blocked=self.client.post('/api/knowledge/check-runs',json={
+                'task_id':task['id'],'expected_revision':saved.json()['revision'],
+                'rule_ids':[r002_id],'region_code':'CN','use_ai':True})
+        self.assertEqual(blocked.status_code,422,blocked.text)
+        from tests.test_vat_reconciliation import invoices
+        metrics_catalog={m['name']:m for m in self.client.get('/api/knowledge/business-metrics').json()}
+        self.assertEqual(metrics_catalog['增值税.期初留抵税额']['source_kind'],'vat_declaration')
+        self.assertEqual(metrics_catalog['小规模.起征点免税申报销售额']['source_kind'],'vat_declaration')
+        self.assertEqual(metrics_catalog['小规模.开具专票不含税销售额']['source_kind'],'invoice_detail')
+        wb = load_workbook(BytesIO(invoices([('OUT-SP','L1','50000','蓝字','正常')])))
+        wb.active['K5'] = '票种'
+        wb.active['K6'] = '增值税专用发票'
+        raw = BytesIO()
+        wb.save(raw)
+        wb.close()
+        inv_task=self.upload(self.task(),'invoice_detail',raw.getvalue())
+        recs=inv_task['processing']['records']
+        vat_row_id=next(r['id'] for r in recs if r['material_type']=='vat_declaration' and r['item_key']=='1')
+        bound_dec=self.bind(inv_task,'增值税.期初留抵税额',[vat_row_id],'declared_value')
+        self.assertIn('增值税.期初留抵税额',bound_dec['task']['metric_bindings'])
+        out_inv_id=next(r['id'] for r in recs if r['material_type']=='invoice_detail')
+        bound_inv=self.bind(bound_dec,'小规模.开具专票不含税销售额',[out_inv_id],'amount_excluding_tax')
+        self.assertIn('小规模.开具专票不含税销售额',bound_inv['task']['metric_bindings'])
 
     def test_uploaded_sources_compute_real_rule_without_fabricating_policy_approval(self):
         task=self.task()
@@ -349,7 +458,7 @@ class BindingHTTPTests(unittest.TestCase):
         task=self.bind(task,'营业收入',[r['id'] for r in records if r['material_type']=='account_balance'],'current_credit')
         task=self.bind(task,'增值税.销售额',[r['id'] for r in records if r['material_type']=='vat_declaration' and r['item_key']=='1'],'declared_value')
         catalog=self.client.get('/api/knowledge/checks').json()
-        self.assertEqual(sum(bool(r['computation_converted']) for r in catalog),24)
+        self.assertEqual(sum(bool(r['computation_converted']) for r in catalog),30)
         rid=next(r['rule_id'] for r in catalog if r['rule_code']=='R-001')
         response=self.client.post('/api/knowledge/retrieve',json={'task_id':task['id'],'expected_revision':task['revision'],'rule_id':rid,'region_code':'CN-31'})
         self.assertEqual(response.status_code,200,response.text)

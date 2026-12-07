@@ -267,6 +267,8 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     check["disposition"] = ("excluded" if any(x["trigger_state"] == "TRUE" and x["effect"] == "exclude" for x in exceptions)
                             else "needs_review" if evaluation == "UNKNOWN" else "condition_met" if evaluation == "TRUE" else "condition_not_met")
     safe_task = {key: task.get(key) for key in ("audit_task_id", "tax_type", "region_code", "period_start", "period_end", "data_scope")}
+    if task.get("taxpayer_type"):
+        safe_task["taxpayer_type"] = task["taxpayer_type"]
     bundle = {"schema_version": 1, "task": safe_task, "check": check, "facts": list(facts.values()),
               "metric_definitions": context["metrics"],
               "conditions": conditions, "exceptions": exceptions, "policy_evidence": evidence, "policy_leads": leads,

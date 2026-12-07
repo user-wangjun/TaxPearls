@@ -52,9 +52,10 @@ class RelatedGraphTests(unittest.TestCase):
         self.assertEqual((findings[0].rule.id, findings[0].status), ("G-001", "hit"))
         self.assertIn("T-1", findings[0].evidence[-1].value)
         self.assertIn("关联交易!第2行", findings[0].evidence[-1].source)
-        yaml_results = engine.run(engine.load_rules(ROOT / "rules"), data)
-        self.assertEqual(len(yaml_results), 24)
-        self.assertTrue(all(item.rule.id.startswith("R-") for item in yaml_results))
+        rules = engine.load_rules(ROOT / "rules")
+        yaml_results = engine.run(rules, data)
+        self.assertEqual({item.rule.id for item in yaml_results}, {rule.id for rule in rules})
+        self.assertNotIn("G-001", {item.rule.id for item in yaml_results})
 
     def test_unreviewed_relation_or_unsubstantiated_trade_never_hits(self):
         wb = graph_workbook()

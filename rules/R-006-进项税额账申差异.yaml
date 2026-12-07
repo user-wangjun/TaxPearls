@@ -1,5 +1,8 @@
 id: R-006
 version: '2.0'
+effective_from: '2026-01-01'
+taxpayer_types:
+- general
 name: 进项税额账申差异
 category: 内部勾稽
 tax_type: 增值税

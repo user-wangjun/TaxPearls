@@ -1,5 +1,6 @@
 id: R-018
 version: '2.0'
+effective_from: '2019-01-01'
 name: 工资表与个税工资申报差异
 category: 外部交叉
 tax_type: 个人所得税
