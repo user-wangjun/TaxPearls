@@ -45,6 +45,11 @@ ITEM_ALIASES = {
         '现金及现金等价物年末余额': '现金.期末现金及等价物'},
 }
 
+def statement_item_key(kind, label):
+    mapped = ITEM_ALIASES.get(kind, {}).get(label, label)
+    return mapped if '.' in mapped else f'{kind}.{mapped}'
+
+
 # Exact source titles, not a translation of company names or arbitrary cells.
 ANNUAL_TITLES = {
     prefix + title: (kind, basis)
@@ -707,8 +712,7 @@ def _statement(sheet, model, meta, kind):
             if not label:
                 continue
             address = _address(sheet, r, value_column)
-            mapped_label = ITEM_ALIASES.get(kind, {}).get(label, label)
-            key = mapped_label if '.' in mapped_label else f'{kind}.{mapped_label}'
+            key = statement_item_key(kind, label)
             canonical = decl_by_label.get(label) if kind == config.SHEET_DECLARATION else key
             supported = (label in config.DECLARATION_ITEMS.values()) if kind == config.SHEET_DECLARATION else (key in model['keys'])
             shape = _cell_shape(sheet, r, value_column, model, address)
