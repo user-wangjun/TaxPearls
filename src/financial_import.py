@@ -19,17 +19,30 @@ FINANCIAL = {config.SHEET_ACCOUNTS, config.SHEET_INCOME,
              config.SHEET_BALANCE, config.SHEET_CASHFLOW, config.SHEET_DECLARATION}
 ALIASES = {'科目余额': config.SHEET_ACCOUNTS, '科目发生额及余额表': config.SHEET_ACCOUNTS,
            '损益表': config.SHEET_INCOME}
+BASIS_SHEETS = {
+    prefix + label: (target, basis)
+    for prefix, basis in (('合并', 'consolidated'), ('母公司', 'parent'))
+    for label, target in ((config.SHEET_INCOME, config.SHEET_INCOME), ('损益表', config.SHEET_INCOME),
+                          (config.SHEET_BALANCE, config.SHEET_BALANCE), (config.SHEET_CASHFLOW, config.SHEET_CASHFLOW))
+}
 UNITS = {'元': '1', '人民币元': '1', '千元': '1000', '人民币千元': '1000',
          '万元': '10000', '人民币万元': '10000', '百万元': '1000000',
          '人民币百万元': '1000000', '亿元': '100000000', '人民币亿元': '100000000'}
 CURRENCY_LABELS = {'币种', '币别', '本位币', '记账本位币', '货币代码', '货币', 'currency'}
 ITEM_ALIASES = {
-    config.SHEET_BALANCE: {'资产总计': '资产总额', '负债合计': '负债总额',
+    config.SHEET_BALANCE: {'资产总计': '资产总额', '负债合计': '负债总额', '存货': '存货.期末余额',
         '所有者权益合计': '所有者权益', '股东权益合计': '所有者权益',
         '所有者权益(或股东权益)合计': '所有者权益', '所有者权益（或股东权益）合计': '所有者权益'},
     config.SHEET_CASHFLOW: {'经营活动产生的现金流量净额': '经营净额',
         '投资活动产生的现金流量净额': '投资净额', '筹资活动产生的现金流量净额': '筹资净额',
-        '汇率变动对现金及现金等价物的影响': '汇率影响'},
+        '投资活动使用的现金流量净额': '投资净额', '筹资活动(使用)/产生的现金流量净额': '筹资净额',
+        '汇率变动对现金及现金等价物的影响': '汇率影响',
+        '期初现金及现金等价物余额': '现金.期初现金及等价物',
+        '年初现金及现金等价物余额': '现金.期初现金及等价物',
+        '现金及现金等价物年初余额': '现金.期初现金及等价物',
+        '期末现金及现金等价物余额': '现金.期末现金及等价物',
+        '年末现金及现金等价物余额': '现金.期末现金及等价物',
+        '现金及现金等价物年末余额': '现金.期末现金及等价物'},
 }
 
 # Exact source titles, not a translation of company names or arbitrary cells.
@@ -99,7 +112,7 @@ def options(value, sheets):
     if not isinstance(value, dict) or set(value) - set(sheets):
         raise InputError('财务映射须为原工作表到选项的映射，不能指定未知工作表。')
     for name, choice in value.items():
-        if not isinstance(choice, dict) or set(choice) - {'unit', 'period', 'columns', 'excluded'}:
+        if not isinstance(choice, dict) or set(choice) - {'unit', 'period', 'columns', 'excluded', 'items'}:
             raise InputError('财务映射含未知选项。')
         if 'excluded' in choice and type(choice['excluded']) is not bool:
             raise InputError('工作表排除选项须为布尔值。')
@@ -112,7 +125,26 @@ def options(value, sheets):
                 not isinstance(k, str) or not isinstance(v, str) or not re.fullmatch(r'[A-Z]{1,2}', v)
                 for k, v in columns.items()):
             raise InputError('金额栏次须选原表中的列字母。')
+        items = choice.get('items', {})
+        if (not isinstance(items, dict) or len(items) > 200
+                or any(not isinstance(k, str) or not isinstance(v, str) or not v.strip() or '!' not in k
+                       for k, v in items.items())
+                or len(set(items.values())) != len(items)):
+            raise InputError('行项目映射须为原单元格到唯一标准指标的一一对应关系。')
     return deepcopy(value)
+
+
+def allowed_sheet_keys(kind, keys):
+    available = sorted(keys or ())
+    if kind == config.SHEET_INCOME:
+        return [k for k in available if k.startswith('利润表.')]
+    if kind == config.SHEET_BALANCE:
+        return [k for k in available if k.startswith('资产负债表.') or k in {'存货.期末余额', '权益.期末未分配利润'}]
+    if kind == config.SHEET_CASHFLOW:
+        return [k for k in available if k.startswith('现金流量表.') or k in {'现金.期初现金及等价物', '现金.期末现金及等价物'}]
+    if kind == config.SHEET_DECLARATION:
+        return [k for k in available if k in config.DECLARATION_ITEMS]
+    return []
 
 
 def token(value):
@@ -124,9 +156,10 @@ def table_kind(rows):
     grid = [[token(value) for value in row] for row in rows[:10]]
     header = next((i for i, row in enumerate(grid) if any(v in {
         '项目', '资产', '科目编码', '科目代码', '科目编号'} for v in row)), len(grid))
-    titles = {ANNUAL_TITLES[value][0] if value in ANNUAL_TITLES else ALIASES.get(value, value)
+    titles = {ANNUAL_TITLES[value][0] if value in ANNUAL_TITLES else BASIS_SHEETS[value][0] if value in BASIS_SHEETS
+              else ALIASES.get(value, value)
               for row in grid[:header] for value in row
-              if value in FINANCIAL | ALIASES.keys() | ANNUAL_TITLES.keys()}
+              if value in FINANCIAL | ALIASES.keys() | ANNUAL_TITLES.keys() | BASIS_SHEETS.keys()}
     account_headers = [row for row in grid if
         sum(v in {'科目编码', '科目代码', '科目编号'} for v in row) == 1 and
         sum(v in {'科目名称', '会计科目'} for v in row) == 1]
@@ -283,8 +316,14 @@ def _metadata(sheet, kind):
     names = [re.split(r'\d{4}年|单位[:：]', n)[0].strip() for n in names]
     if len(set(names)) > 1:
         raise InputError(f'{sheet.title}：表头企业名称冲突。')
-    return {'name': names[0] if len(set(names)) == 1 else '',
+    sheet_title = token(sheet.title)
+    basis = BASIS_SHEETS[sheet_title][1] if sheet_title in BASIS_SHEETS else next(
+        (BASIS_SHEETS[v][1] for row in grid[:header] for v in row if v in BASIS_SHEETS), None)
+    meta = {'name': names[0] if len(set(names)) == 1 else '',
             **_period_metadata(text, sheet.title), **_money_metadata(text, sheet.title)}
+    if basis:
+        meta['statement_basis'] = basis
+    return meta
 
 
 def _headers(sheet):
@@ -410,6 +449,25 @@ def _check_row_currency(sheet, row, columns):
                                   '未证明人民币口径，不按表头单位换算；请排除此表或提供人民币原表。')
 
 
+def _cell_shape(sheet, row, column, model, address):
+    if address in model.get('formula_values', {}):
+        return 'formula'
+    raw = sheet.cell(row, column + 1).value
+    if raw is None or (isinstance(raw, str) and raw.strip() in {'', '-', '—', '–'}):
+        return 'empty'
+    try:
+        val = number(raw, address)
+    except InputError:
+        return 'text'
+    if val is None:
+        return 'empty'
+    if val == 0:
+        return 'zero'
+    if 0 < abs(val) < 10:
+        return 'small_number'
+    return 'negative' if val < 0 else 'positive'
+
+
 def _cell(model, sheet, row, column, label, meta):
     address = _address(sheet, row, column)
     cell = sheet.cell(row, column + 1)
@@ -466,6 +524,8 @@ def _accounts(sheet, model, meta):
     if len(candidates) != 1:
         raise InputError(f'{sheet.title}：无法唯一识别科目、名称和本期借贷列，不使用累计列替代。')
     header, code_column, name_column, mapping, first_header = candidates[0]
+    if meta['options'].get('items'):
+        raise InputError(f'{sheet.title}：科目余额表不支持行项目映射选项。')
     choice = meta['options'].get('columns', {})
     available = {'account:' + k: [{'value': get_column_letter(c + 1), 'label': k} for c in v]
                  for k, v in mapping.items()}
@@ -516,11 +576,13 @@ def _accounts(sheet, model, meta):
 
 
 def _item(value):
-    text = token(value)
-    return re.sub(r'^(?:[一二三四五六七八九十]+[、.．]|(?:加|减):)', '', text)
+    text = re.sub(r'^(?:[一二三四五六七八九十]+[、.．]|(?:加|减|其中):)', '', token(value))
+    return re.sub(r'[（(](?:净亏损|亏损总额|亏损|净流出|损失|负值)以[“"\']?[－-][”"\']?号?填列[)）]$', '', text)
 
 
 def _annual_statement(sheet, model, meta, kind):
+    if meta['options'].get('items'):
+        raise InputError(f'{sheet.title}：此年度报表模板不支持行项目映射选项。')
     layout = meta['annual_columns']
     header, label_column, value_column = layout['header'], layout['item'], layout['current']
     group_id = f'{header}:{get_column_letter(label_column + 1)}'
@@ -632,28 +694,64 @@ def _statement(sheet, model, meta, kind):
     if not meta['unit'] or (not meta['period'] and (kind != config.SHEET_BALANCE or not meta['as_of'])):
         raise MappingRequired('金额单位或实际期间缺失，请对照原件明确选择；用户指定不是原文证明。')
     currency_columns = _currency_columns(sheet, {group[0] for group in groups})
+    allowed = set(allowed_sheet_keys(kind, model['keys']))
+    item_choices = meta['options'].get('items', {})
+    consumed_items = set()
+    sheet_rows = []
+    decl_by_label = {v: k for k, v in config.DECLARATION_ITEMS.items()}
     for header, label_column, value_column, heading in groups:
         for r in range(header + 1, sheet.max_row + 1):
-            label = _item(sheet.cell(r, label_column + 1).value)
+            raw_cell = sheet.cell(r, label_column + 1).value
+            raw_item = str(raw_cell).strip() if raw_cell is not None else ''
+            label = _item(raw_cell)
             if not label:
                 continue
+            address = _address(sheet, r, value_column)
             mapped_label = ITEM_ALIASES.get(kind, {}).get(label, label)
-            key = f'{kind}.{mapped_label}'
-            supported = label in config.DECLARATION_ITEMS.values() if kind == config.SHEET_DECLARATION else key in model['keys']
-            # Unknown rows remain visible in the mapping, never masquerade as rule inputs.
-            if not supported:
-                model['unmapped'].append({'sheet': sheet.title, 'row': r, 'item': label,
-                                          'address': _address(sheet, r, value_column)})
+            key = mapped_label if '.' in mapped_label else f'{kind}.{mapped_label}'
+            canonical = decl_by_label.get(label) if kind == config.SHEET_DECLARATION else key
+            supported = (label in config.DECLARATION_ITEMS.values()) if kind == config.SHEET_DECLARATION else (key in model['keys'])
+            shape = _cell_shape(sheet, r, value_column, model, address)
+            if supported:
+                _check_row_currency(sheet, r, currency_columns)
+                if key in seen:
+                    raise InputError(f'{sheet.title}：项目重复「{label}」，不静默选择首行。')
+                seen.add(key)
+                ref = _cell(model, sheet, r, value_column, label + ' · ' + heading, meta)
+                target = model['declarations'] if kind == config.SHEET_DECLARATION else model['rows']
+                target.append({'name': label if kind == config.SHEET_DECLARATION else key,
+                               'refs': [ref], 'factor': meta['factor'],
+                               'detail': f'原表项目 {label}；栏次 {heading}；单位 {meta["unit"]}；期间 {meta["period"] or "未提供"}'})
+                sheet_rows.append({'row': r, 'address': address, 'raw_item': raw_item, 'item': label,
+                                   'status': 'mapped', 'mapped_key': canonical, 'shape': shape})
                 continue
-            _check_row_currency(sheet, r, currency_columns)
-            if key in seen:
-                raise InputError(f'{sheet.title}：项目重复「{label}」，不静默选择首行。')
-            seen.add(key)
-            ref = _cell(model, sheet, r, value_column, label + ' · ' + heading, meta)
-            target = model['declarations'] if kind == config.SHEET_DECLARATION else model['rows']
-            target.append({'name': label if kind == config.SHEET_DECLARATION else key,
-                                  'refs': [ref], 'factor': meta['factor'],
-                                  'detail': f'原表项目 {label}；栏次 {heading}；单位 {meta["unit"]}；期间 {meta["period"] or "未提供"}'})
+            if address in item_choices:
+                chosen_key = item_choices[address]
+                if chosen_key not in allowed:
+                    raise InputError(f'{sheet.title}：行项目映射目标「{chosen_key}」不属于当前表类或不在检测范围。')
+                dedup_key = config.DECLARATION_ITEMS[chosen_key] if kind == config.SHEET_DECLARATION else chosen_key
+                if dedup_key in seen:
+                    raise InputError(f'{sheet.title}：指标「{chosen_key}」重复映射，不能多行同占。')
+                _check_row_currency(sheet, r, currency_columns)
+                seen.add(dedup_key)
+                consumed_items.add(address)
+                ref = _cell(model, sheet, r, value_column, (raw_item or label) + ' · ' + heading, meta)
+                target = model['declarations'] if kind == config.SHEET_DECLARATION else model['rows']
+                target.append({'name': dedup_key,
+                               'refs': [ref], 'factor': meta['factor'],
+                               'detail': f'原表项目 {raw_item or label}（行项目人工确认 → {chosen_key}）；栏次 {heading}；单位 {meta["unit"]}；期间 {meta["period"] or "未提供"}'})
+                sheet_rows.append({'row': r, 'address': address, 'raw_item': raw_item, 'item': label,
+                                   'status': 'manual_mapped', 'mapped_key': chosen_key, 'shape': shape})
+                continue
+            # Unknown rows remain visible in the mapping, never masquerade as rule inputs.
+            model['unmapped'].append({'sheet': sheet.title, 'row': r, 'item': label, 'address': address})
+            sheet_rows.append({'row': r, 'address': address, 'raw_item': raw_item, 'item': label,
+                               'status': 'unmapped', 'mapped_key': None, 'shape': shape})
+    if set(item_choices) - consumed_items:
+        raise InputError(f'{sheet.title}：行项目映射包含不存在、非未映射或跨表单元格。')
+    model['row_contexts'][sheet.title] = sheet_rows
+    mapped_canonical = {row['mapped_key'] for row in sheet_rows if row.get('mapped_key')}
+    model['sheet_key_options'][sheet.title] = {'kind': kind, 'allowed': sorted(allowed), 'mapped': sorted(mapped_canonical)}
 
 
 def evaluate(document, edits=None):
@@ -722,6 +820,8 @@ def read(workbook, company, keys, import_options=None, formula_values=None):
         title = token(sheet.title)
         if title in FINANCIAL | ALIASES.keys():
             kinds[sheet.title] = ALIASES.get(title, title)
+        elif title in BASIS_SHEETS:
+            kinds[sheet.title] = BASIS_SHEETS[title][0]
         elif title not in known:
             # Software-specific worksheet names are not business evidence;
             # require an explicit source title or unique account header instead.
@@ -745,7 +845,7 @@ def read(workbook, company, keys, import_options=None, formula_values=None):
     selected = options(import_options or {}, [s.title for s in exports])
     model = {'version': VERSION, 'cells': {}, 'accounts': [], 'rows': [], 'declarations': [],
              'keys': sorted(keys or []), 'warnings': [], 'sheets': [], 'unmapped': [], 'pending': [],
-             'formula_values': formula_values or {}}
+             'row_contexts': {}, 'sheet_key_options': {}, 'formula_values': formula_values or {}}
     companies = {company['name']} if company.get('name') else set()
     source_periods = {company['period']} if company.get('period') else set()
     for sheet in exports:
