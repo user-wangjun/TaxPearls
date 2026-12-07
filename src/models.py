@@ -148,6 +148,7 @@ class Rule:
     effective_to: str | None = None
     rule_level: str = "unspecified"
     region: str = ""
+    taxpayer_types: list[str] = field(default_factory=list)
     legal_origin: dict[str, Any] | None = None
     legal_context: dict[str, Any] | None = None
 

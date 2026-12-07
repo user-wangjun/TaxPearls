@@ -331,6 +331,38 @@
             "第二十一条",
             "第二十八条"
           ]
+        },
+        {
+          "rule_id": "R-025",
+          "article_labels": [
+            "第二十三条"
+          ]
+        },
+        {
+          "rule_id": "R-026",
+          "article_labels": [
+            "第十一条",
+            "第十二条",
+            "第十四条"
+          ]
+        },
+        {
+          "rule_id": "R-027",
+          "article_labels": [
+            "第九条"
+          ]
+        },
+        {
+          "rule_id": "R-028",
+          "article_labels": [
+            "第二十一条"
+          ]
+        },
+        {
+          "rule_id": "R-029",
+          "article_labels": [
+            "第二十二条"
+          ]
         }
       ],
       "candidate_rule_links": [],
@@ -686,7 +718,15 @@
         "last_article_label": "第五十四条",
         "article_sequence": "continuous_1_to_54"
       },
-      "existing_rule_citations": [],
+      "existing_rule_citations": [
+        {
+          "rule_id": "R-029",
+          "article_labels": [
+            "第二十三条",
+            "第二十四条"
+          ]
+        }
+      ],
       "candidate_rule_links": [
         {
           "rule_id": "R-001",
@@ -944,7 +984,14 @@
         "last_article_label": null,
         "article_sequence": "announcement_without_article_numbers"
       },
-      "existing_rule_citations": [],
+      "existing_rule_citations": [
+        {
+          "rule_id": "R-025",
+          "article_labels": [
+            "一、"
+          ]
+        }
+      ],
       "candidate_rule_links": [
         {
           "rule_id": "R-001",
@@ -3627,6 +3674,18 @@
         },
         {
           "rule_id": "R-019",
+          "article_labels": [
+            "第二十五条"
+          ]
+        },
+        {
+          "rule_id": "R-028",
+          "article_labels": [
+            "第二十五条"
+          ]
+        },
+        {
+          "rule_id": "R-030",
           "article_labels": [
             "第二十五条"
           ]
@@ -8621,7 +8680,16 @@
           "sha256": "a5cc74b9298326feb67394ebd4653a024870acfd7a248bb4d1256a8cec2fe968"
         }
       ],
-      "temporal_note": "版本日期取自原文施行和废止条款；不代表已经人工批准。"
+      "temporal_note": "版本日期取自原文施行和废止条款；不代表已经人工批准。",
+      "existing_rule_citations": [
+        {
+          "rule_id": "R-027",
+          "article_labels": [
+            "四、",
+            "六、"
+          ]
+        }
+      ]
     },
     {
       "id": "VAT-REGISTER-REPEAL-2026-62",

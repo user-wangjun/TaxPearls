@@ -1204,6 +1204,16 @@ class PolicySourceReviewBody(BaseModel):
     evidence: dict[str, str] = Field(default_factory=dict, max_length=10)
 
 
+class RelationshipReviewBody(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    relationship_ids: list[str] | None = Field(default=None, min_length=1, max_length=500)
+    relation_types: list[str] | None = Field(default=None, min_length=1, max_length=20)
+    decision: Literal['approved', 'rejected'] = 'approved'
+    note: str = Field(default='', max_length=500)
+    allow_change_relations: bool = False
+    limit: int | None = Field(default=None, ge=1, le=500)
+
+
 @app.get("/api/knowledge/schema")
 def knowledge_schema(session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
     _user(session)
@@ -1263,6 +1273,68 @@ def knowledge_verify_source(policy_id: str, body: PolicySourceReviewBody,
                                                 coverage_end=body.coverage_end.isoformat() if body.coverage_end else None,
                                                 evidence=body.evidence)
             store._log(db, user, "verify_policy_source", "knowledge", policy_id, json.dumps(result, ensure_ascii=False))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return result
+
+
+@app.get("/api/knowledge/relationships/summary")
+def knowledge_relationships_summary(session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
+    user = _user(session)
+    _allow(user, "platform_admin")
+    with store.connect() as db:
+        current_actor(db, user, {"platform_admin"})
+        return policy_graph.relationship_review_summary(db)
+
+
+@app.post("/api/knowledge/relationships/review")
+def knowledge_relationships_review(body: RelationshipReviewBody,
+                                   session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
+    user = _user(session)
+    _allow(user, "platform_admin")
+    if bool(body.relationship_ids) == bool(body.relation_types):
+        raise HTTPException(
+            422,
+            "关系 ID 列表与按类型批量筛选不能同时指定。" if body.relationship_ids else "须指定待审核的关系 ID 列表或关系类型。",
+        )
+    try:
+        with store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            current_actor(db, user, {"platform_admin"})
+            if body.relationship_ids:
+                result = policy_graph.review_relationships(
+                    db,
+                    body.relationship_ids,
+                    decision=body.decision,
+                    reviewer=user["id"],
+                    note=body.note,
+                    allow_change_relations=body.allow_change_relations,
+                )
+            else:
+                result = policy_graph.review_relationships_by_filter(
+                    db,
+                    relation_types=body.relation_types,
+                    decision=body.decision,
+                    reviewer=user["id"],
+                    note=body.note,
+                    allow_change_relations=body.allow_change_relations,
+                    limit=body.limit or 500,
+                )
+            store._log(
+                db,
+                user,
+                "review_policy_relationships",
+                "knowledge",
+                body.decision,
+                json.dumps(
+                    {
+                        "updated": result["updated"],
+                        "unchanged": result["unchanged"],
+                        "by_relation_type": result["by_relation_type"],
+                    },
+                    ensure_ascii=False,
+                ),
+            )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     return result

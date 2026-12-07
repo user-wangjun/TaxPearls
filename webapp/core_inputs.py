@@ -146,6 +146,9 @@ def require_scope(payload):
         raise ValueError("请先核对企业与检查区间：" + "；".join(list(errors.values()) or ["文件读取的字段须确认后才能开始检查。 "]))
 
 
+TAXPAYER_TYPES = {"", "general", "small_scale"}
+
+
 def scope_values(value):
     result = {}
     for key in core_materials.SCOPE_FIELDS:
@@ -158,6 +161,11 @@ def scope_values(value):
         if not isinstance(kind, str) or len(kind) > 20:
             raise InputError("检查范围方式无效。")
         result["range_kind"] = kind.strip()
+    if "taxpayer_type" in value:
+        taxpayer = value.get("taxpayer_type")
+        if not isinstance(taxpayer, str) or taxpayer.strip() not in TAXPAYER_TYPES:
+            raise InputError("纳税人身份选项无效。")
+        result["taxpayer_type"] = taxpayer.strip()
     return result
 
 
@@ -200,6 +208,7 @@ def create_task(db, store, user, value, *, task_id=None):
         "start_date",
         "end_date",
         "range_kind",
+        "taxpayer_type",
         "client_id",
         "applicable_forms",
     }:
@@ -658,6 +667,7 @@ def register(app, get_store, get_user, allow, static_dir):
             if set(value) - {
                 *core_materials.SCOPE_FIELDS,
                 "range_kind",
+                "taxpayer_type",
                 "client_id",
                 "expected_revision",
                 "confirm",
@@ -678,8 +688,11 @@ def register(app, get_store, get_user, allow, static_dir):
                 previous_task = deepcopy(task)
                 fields = scope_values(value)
                 for key, val in fields.items():
-                    if key != "range_kind" and val != task.get(key):
-                        task.setdefault("scope_origins", {})[key] = {"kind": "manual"}
+                    if key != "range_kind" and val != (task.get(key) or ""):
+                        if val:
+                            task.setdefault("scope_origins", {})[key] = {"kind": "manual"}
+                        elif isinstance(task.get("scope_origins"), dict):
+                            task["scope_origins"].pop(key, None)
                 task.update(fields)
                 range_changed = (
                     previous_task.get("start_date") != task.get("start_date")
@@ -708,10 +721,20 @@ def register(app, get_store, get_user, allow, static_dir):
                 task["company_id"] = company["id"] if company else batch["client_id"]
                 task["scope_confirmed"] = confirm
                 payload["processing"] = core_materials.prepare(task, payload["documents"])
-                if any(previous_task[key] != task[key] for key in core_materials.SCOPE_FIELDS):
+                if any(previous_task.get(key, "") != task.get(key, "") for key in (*core_materials.SCOPE_FIELDS, "taxpayer_type")):
+                    if previous_task.get("taxpayer_type", "") != task.get("taxpayer_type", "") and payload.get("tax_checks"):
+                        from webapp.knowledge_evidence import task_check_ids
+                        allowed = task_check_ids(payload)
+                        if allowed is not None:
+                            # Earlier revisions retain the results from the previous taxpayer scope.
+                            payload["tax_checks"] = {rid: slot for rid, slot in payload["tax_checks"].items()
+                                                     if rid in allowed}
                     for slot in payload.get("tax_checks", {}).values():
                         slot.setdefault("input_scope", {key: previous_task[key] for key in core_materials.SCOPE_FIELDS})
                         slot["stale"] = True
+                    if "tax_checks" in payload:
+                        from webapp.core_reports import summary
+                        payload["tax_check_summary"] = summary(payload["tax_checks"])
                 if task != previous_task:
                     db.execute("UPDATE material_batches SET client_id=? WHERE id=?", (task["company_id"], task_id))
                     batches._append(db, batch, user, "edit", payload)

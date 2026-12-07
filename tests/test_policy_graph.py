@@ -366,6 +366,70 @@ class PolicyGraphTests(unittest.TestCase):
         links = [e for e in pg.graph(self.db)["edges"] if e.get("relation_type") == "HAS_CLAUSE"]
         self.assertEqual(len(links), 1)
 
+    def test_relationship_review_distinguishes_structural_and_change_edges(self):
+        self.install()
+        other = Path(self.directory.name) / "amend.txt"
+        other.write_text("修订第一条适用标准。", encoding="utf-8")
+        pg.import_bundle(self.db, {
+            "Policy": [{"policy_id": "P2", "title": "虚构修订通知", "issuer": "测试数据",
+                        "source_url": "https://example.test/amend", "effective_from": "2026-02-01",
+                        "validity_status": "in_force", "raw_file_path": str(other),
+                        "file_sha256": hashlib.sha256(other.read_bytes()).hexdigest()}],
+            "Clause": [{"clause_id": "CL2", "policy_id": "P2", "clause_label": "第一条", "sort_index": 1,
+                        "content": "修订第一条适用标准。", "source_location": "原件第1行", "extraction_status": "verified"}],
+            "Relationship": [{"relationship_id": "L-AMEND", "from_type": "Policy", "from_id": "P2",
+                              "relation_type": "AMENDS", "to_type": "Policy", "to_id": "P1",
+                              "evidence_clause_id": "CL2", "effective_from": "2026-02-01"}],
+        })
+        summary = pg.relationship_review_summary(self.db)
+        self.assertEqual(summary["total"], 3)
+        self.assertEqual(summary["by_category"]["structural"]["candidate"], 2)
+        self.assertEqual(summary["by_category"]["change"]["candidate"], 1)
+        with self.assertRaises(ValueError):
+            pg.review_relationships(self.db, ["L1", "MISSING"], reviewer="admin")
+        self.assertEqual(pg.get(self.db, "Relationship", "L1")["review_status"], "candidate")
+        res = pg.review_relationships_by_filter(self.db, reviewer="admin", note="核对结构外键")
+        self.assertEqual(res["updated"], 2)
+        self.assertEqual(pg.get(self.db, "Relationship", "L1")["review_status"], "approved")
+        self.assertEqual(pg.get(self.db, "Relationship", "L-AMEND")["review_status"], "candidate")
+        repeat = pg.review_relationships(self.db, ["L1", "L2"], reviewer="admin")
+        self.assertEqual((repeat["updated"], repeat["unchanged"]), (0, 2))
+        with self.assertRaises(ValueError):
+            pg.review_relationships(self.db, ["L-AMEND"], reviewer="admin")
+        with self.assertRaises(ValueError):
+            pg.review_relationships(self.db, ["L-AMEND"], reviewer="admin", allow_change_relations=True, note="   ")
+        change_res = pg.review_relationships_by_filter(
+            self.db, relation_types=["AMENDS"], reviewer="admin", note="核验修订依据条款", allow_change_relations=True
+        )
+        self.assertEqual(change_res["updated"], 1)
+        self.assertEqual(pg.get(self.db, "Relationship", "L-AMEND")["review_status"], "approved")
+        post = pg.relationship_review_summary(self.db)
+        self.assertEqual(post["by_status"]["approved"], 3)
+        self.assertEqual(post["review_records"], 3)
+
+    def test_cli_review_relationships_dry_run_backup_and_scopes(self):
+        from src.kg_retrieval import cli
+        db_path = Path(self.directory.name) / "cli-review.db"
+        disk = sqlite3.connect(db_path)
+        disk.row_factory = sqlite3.Row
+        pg.migrate(disk)
+        pg.import_bundle(disk, self.bundle)
+        disk.commit()
+        disk.close()
+        self.assertEqual(cli.main(["review-relationships", "--db", str(db_path), "--reviewer", "cli-admin", "--dry-run"]), 0)
+        check = sqlite3.connect(db_path)
+        self.assertEqual(check.execute("SELECT count(*) FROM Relationship WHERE review_status='candidate'").fetchone()[0], 2)
+        check.close()
+        out_json = Path(self.directory.name) / "review-out.json"
+        self.assertEqual(cli.main([
+            "review-relationships", "--db", str(db_path), "--reviewer", "cli-admin",
+            "--scope", "structural", "--note", "结构核验", "--backup", "--output", str(out_json),
+        ]), 0)
+        payload = json.loads(out_json.read_text(encoding="utf-8"))
+        self.assertEqual(payload["updated"], 2)
+        self.assertTrue(Path(payload["backup"]).is_file())
+        self.assertEqual(payload["summary"]["by_status"]["approved"], 2)
+
 
 class PolicyGraphHTTPTests(unittest.TestCase):
     def test_import_and_review_roll_back_if_audit_log_fails(self):
@@ -438,6 +502,59 @@ class PolicyGraphHTTPTests(unittest.TestCase):
                 reopened = Store(path)
                 with reopened.connect() as db:
                     self.assertEqual(pg.get(db, "TaxRule", "T1")["review_status"], "approved")
+
+    def test_relationship_review_http_endpoints_enforce_admin_and_change_guards(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path(directory) / "fictional.txt"
+            original.write_text("仅用于技术测试。", encoding="utf-8")
+            amend = Path(directory) / "amend.txt"
+            amend.write_text("修订测试条文。", encoding="utf-8")
+            store = Store(Path(directory) / "test.db")
+            store.create_user("platform", "policy-test-2026", "平台", "platform_admin", "platform")
+            store.create_user("accountant", "policy-test-2026", "会计", "accountant", "org-a")
+            with patch.object(app_module, "store", store), TestClient(app_module.app) as client:
+                client.post("/api/login", json={"username": "accountant", "password": "policy-test-2026"})
+                self.assertEqual(client.get("/api/knowledge/relationships/summary").status_code, 403)
+                self.assertEqual(client.post("/api/knowledge/relationships/review", json={"relation_types": ["HAS_CLAUSE"]}).status_code, 403)
+                client.post("/api/logout")
+                client.post("/api/login", json={"username": "platform", "password": "policy-test-2026"})
+                bundle = demonstration(original)
+                bundle["Policy"].append({
+                    "policy_id": "P2", "title": "修订测试", "issuer": "测试数据",
+                    "source_url": "https://example.test/p2", "effective_from": "2026-02-01",
+                    "validity_status": "in_force", "raw_file_path": str(amend),
+                    "file_sha256": hashlib.sha256(amend.read_bytes()).hexdigest(),
+                })
+                bundle["Clause"].append({
+                    "clause_id": "CL2", "policy_id": "P2", "clause_label": "第一条", "sort_index": 1,
+                    "content": "修订测试条文。", "source_location": "原件第1行", "extraction_status": "verified",
+                })
+                bundle["Relationship"].append({
+                    "relationship_id": "L-CHG", "from_type": "Policy", "from_id": "P2",
+                    "relation_type": "AMENDS", "to_type": "Policy", "to_id": "P1",
+                    "evidence_clause_id": "CL2", "effective_from": "2026-02-01",
+                })
+                self.assertEqual(client.post("/api/knowledge/candidates", json={"bundle": bundle}).status_code, 200)
+                summary = client.get("/api/knowledge/relationships/summary")
+                self.assertEqual(summary.status_code, 200)
+                self.assertGreaterEqual(summary.json()["by_category"]["structural"]["candidate"], 2)
+                self.assertEqual(client.post("/api/knowledge/relationships/review", json={}).status_code, 422)
+                self.assertEqual(client.post("/api/knowledge/relationships/review", json={
+                    "relationship_ids": ["L1"], "relation_types": ["APPLIES_TO"],
+                }).status_code, 422)
+                ok = client.post("/api/knowledge/relationships/review", json={
+                    "relationship_ids": ["L1", "L2"], "note": "核验规则关联边",
+                })
+                self.assertEqual(ok.status_code, 200, ok.text)
+                self.assertEqual(ok.json()["updated"], 2)
+                self.assertEqual(client.post("/api/knowledge/relationships/review", json={
+                    "relation_types": ["AMENDS"], "note": "未开变更开关",
+                }).status_code, 422)
+                chg_ok = client.post("/api/knowledge/relationships/review", json={
+                    "relation_types": ["AMENDS"], "allow_change_relations": True, "note": "已核对修订原文",
+                })
+                self.assertEqual(chg_ok.status_code, 200, chg_ok.text)
+                self.assertGreaterEqual(chg_ok.json()["updated"], 1)
 
 
 if __name__ == "__main__":

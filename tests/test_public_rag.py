@@ -386,11 +386,46 @@ class RetrievalTests(unittest.TestCase):
         for table in ['audits', 'material_originals', 'core_input_tasks', 'clients', 'taxrule']:
             self.assertNotIn(table, text)
 
-    def test_public_interpretation_evidence_is_mandatory_even_without_matching_words(self):
+    def test_public_interpretation_adds_context_even_without_matching_words(self):
         self.db.execute("UPDATE Clause SET content='合成解释：本公告当期按月拆分，不是原季度。' WHERE clause_id='refund'")
         self.db.execute("INSERT INTO Relationship(relationship_id,from_type,from_id,relation_type,to_type,to_id,evidence_clause_id,review_status) VALUES('interpret','Policy','national','INTERPRETS','Policy','national','refund','candidate')")
         payload, _=rag.retrieve(self.db,'进项税额抵扣',as_of='2024-06-01')
-        self.assertIn('refund',[n['clause_id'] for n in payload['nodes']])
+        self.assertEqual([n['clause_id'] for n in payload['nodes']], ['credit', 'refund'])
+        self.assertEqual(payload['nodes'][1]['context_link_review'], 'candidate')
+
+    def test_unrelated_supplement_does_not_block_direct_evidence(self):
+        self.db.execute("UPDATE Clause SET content=? WHERE clause_id='gd-rate'",
+                        ('合成登记管理附录。' * 500,))
+        self.db.execute("""INSERT INTO Relationship(relationship_id,from_type,from_id,relation_type,to_type,to_id,
+                        evidence_clause_id,review_status)
+                        VALUES('supplement','Policy','gd','SUPPLEMENTS','Policy','national','gd-rate','approved')""")
+        for region in ('CN', 'CN-GD'):
+            with self.subTest(region=region):
+                payload, manifest = rag.retrieve(self.db, '进项税额抵扣', region=region,
+                                                 as_of='2025-06-01', budget=3000)
+                self.assertEqual([n['clause_id'] for n in payload['nodes']], ['credit'])
+                self.assertLessEqual(manifest['utf8_bytes'], 3000)
+
+    def test_cross_period_keeps_both_versions_and_repeal_evidence(self):
+        self.db.execute("UPDATE Policy SET effective_to='2023-12-31' WHERE policy_id='national'")
+        self.db.execute("""INSERT INTO Policy(policy_id,title,issuer,region_code,source_url,validity_status,
+                        effective_from) VALUES('replacement','合成替代办法','测试','CN',
+                        'https://example.invalid/replacement','in_force','2024-01-01')""")
+        self.db.execute("UPDATE Clause SET policy_id='replacement' WHERE clause_id='new'")
+        self.db.execute("""INSERT INTO Clause(clause_id,policy_id,clause_label,sort_index,content,extraction_status)
+                        VALUES('replacement-effect','replacement','施行条款',2,
+                        '合成：自2024年1月1日起施行，原规定同时废止。','parsed')""")
+        self.db.execute("""INSERT INTO Relationship(relationship_id,from_type,from_id,relation_type,to_type,to_id,
+                        evidence_clause_id,effective_from,review_status)
+                        VALUES('replacement-repeal','Policy','replacement','REPEALS','Policy','national',
+                        'replacement-effect','2024-01-01','approved')""")
+        payload, _ = rag.retrieve(self.db, '2023-06-01和2024-06-01分别适用哪些研发费用加计扣除口径？')
+        nodes = {n['clause_id']: n for n in payload['nodes']}
+        self.assertLessEqual({'old', 'new', 'replacement-effect'}, set(nodes))
+        self.assertEqual(nodes['old']['applicable_periods'], [{'start': '2023-06-01', 'end': '2023-06-01'}])
+        self.assertEqual(nodes['new']['applicable_periods'], [{'start': '2024-06-01', 'end': '2024-06-01'}])
+        current, _ = rag.retrieve(self.db, '研发费用加计扣除', as_of='2024-06-01')
+        self.assertEqual([n['clause_id'] for n in current['nodes']], ['new'])
 
     def test_later_repeal_explains_recorded_end_date_without_applying_future_conditions(self):
         self.db.execute("UPDATE Policy SET effective_to='2025-12-31' WHERE policy_id='national'")
@@ -508,6 +543,14 @@ class RetrievalTests(unittest.TestCase):
 
 
 class SourceCheckTests(unittest.TestCase):
+    def test_foreign_currency_settlement_recalls_sales_currency_vocabulary(self):
+        for question in ('用美元结算销售额', '欧元结算的增值税怎么查', '外币折算规则'):
+            with self.subTest(question=question):
+                subjects = rag.subject_queries(question)
+                self.assertTrue(any('人民币以外的货币' in subject for subject in subjects))
+                self.assertFalse(any('出口' in subject for subject in subjects))
+        self.assertEqual(rag.subject_queries('美元和欧元哪个更稳定'), [])
+
     def test_casual_search_terms_preserve_distinct_topics(self):
         subjects = rag.subject_queries('发工资后请客户吃饭，又拿到专票问进项抵扣；另用商品换设备，价税合计怎么计算？')
         for concept in ('交际应酬', '工资薪金', '进项税额', '非货币', '价外税'):

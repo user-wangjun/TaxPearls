@@ -41,6 +41,8 @@ RELATION_LABELS = {"HAS_CLAUSE": "包含条款", "HAS_SUBCLAUSE": "下级条款"
                    "APPLIES_TO": "适用主体", "USES_METRIC": "使用指标", "HAS_CONDITION": "判断条件",
                    "HAS_EXCEPTION": "例外情形", "SOURCE_CLAUSE": "原文来源", "AMENDS": "修订",
                    "REPEALS": "废止", "INTERPRETS": "解释", "SUPPLEMENTS": "补充"}
+CHANGE_RELATIONS = frozenset({"AMENDS", "REPEALS", "INTERPRETS", "SUPPLEMENTS"})
+STRUCTURAL_RELATIONS = frozenset(set(RELATIONS) - CHANGE_RELATIONS)
 
 
 def canonical(value):
@@ -352,6 +354,185 @@ def verify_source(db, policy_id, *, issuer, validity_status, effective_from, eff
         db.execute('INSERT INTO PolicyReview VALUES (?,?,?,?,?,?,?,?,?,?)', (review_id, *record.values()))
     return {"policy_id": policy_id, "verified_clauses": clause_ids, "validity_status": validity_status,
             'review_id': review_id}
+
+
+def relationship_category(relation_type):
+    return "change" if relation_type in CHANGE_RELATIONS else "structural"
+
+
+def relationship_review_summary(db):
+    """Summarize Relationship review status by category and relation type."""
+    by_status = {"candidate": 0, "approved": 0, "rejected": 0}
+    by_category = {
+        "structural": {"candidate": 0, "approved": 0, "rejected": 0, "total": 0},
+        "change": {"candidate": 0, "approved": 0, "rejected": 0, "total": 0},
+    }
+    by_relation_type = {}
+    total = 0
+    rows = db.execute(
+        "SELECT relation_type, review_status, count(*) AS cnt "
+        "FROM Relationship GROUP BY relation_type, review_status ORDER BY relation_type, review_status"
+    ).fetchall()
+    for row in rows:
+        rel_type, status, count = row[0], row[1], int(row[2])
+        cat = relationship_category(rel_type)
+        total += count
+        by_status[status] = by_status.get(status, 0) + count
+        by_category[cat][status] = by_category[cat].get(status, 0) + count
+        by_category[cat]["total"] += count
+        bucket = by_relation_type.setdefault(rel_type, {"candidate": 0, "approved": 0, "rejected": 0, "total": 0})
+        bucket[status] = bucket.get(status, 0) + count
+        bucket["total"] += count
+    has_log = db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='RelationshipReview'"
+    ).fetchone()
+    review_records = int(db.execute("SELECT count(*) FROM RelationshipReview").fetchone()[0]) if has_log else 0
+    return {
+        "total": total,
+        "by_status": by_status,
+        "by_category": by_category,
+        "by_relation_type": by_relation_type,
+        "review_records": review_records,
+    }
+
+
+def review_relationships(db, relationship_ids, *, decision="approved", reviewer, note="", allow_change_relations=False):
+    """Explicitly review Relationship edges after verifying structural/evidence integrity."""
+    if decision not in {"approved", "rejected"}:
+        raise ValueError("审核结论须为 approved 或 rejected。")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("审核人不能为空。")
+    if not isinstance(relationship_ids, (list, tuple, set)) or not relationship_ids:
+        raise ValueError("须提供待审核的关系 ID 列表。")
+    ordered_ids = []
+    seen = set()
+    for rid in relationship_ids:
+        if not isinstance(rid, str) or not rid.strip():
+            raise ValueError("关系 ID 不能为空。")
+        if rid not in seen:
+            seen.add(rid)
+            ordered_ids.append(rid)
+    clean_reviewer = reviewer.strip()
+    clean_note = note.strip() if isinstance(note, str) else ""
+    if not isinstance(note, str):
+        raise ValueError("审核说明须为字符串。")
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
+    now = datetime.now(timezone.utc).isoformat()
+    updated = 0
+    unchanged = 0
+    by_type = {}
+    db.execute("SAVEPOINT relationship_review")
+    try:
+        for rid in ordered_ids:
+            row = get(db, "Relationship", rid)
+            _check_relationship(db, row)
+            rel_type = row["relation_type"]
+            category = relationship_category(rel_type)
+            if category == "change":
+                if not allow_change_relations:
+                    raise ValueError("修订/废止/解释/补充关系须显式开启变更边审验并提供核对说明。")
+                if decision == "approved":
+                    if not clean_note:
+                        raise ValueError("审核通过政策变更关系须填写依据说明。")
+                    if not row.get("evidence_clause_id") or not row.get("effective_from"):
+                        raise ValueError("政策变更关系缺少依据条款或生效日期，不能审核通过。")
+                    evidence = get(db, "Clause", row["evidence_clause_id"])
+                    if not (evidence.get("content") or "").strip():
+                        raise ValueError("政策变更关系的依据条款正文为空，不能审核通过。")
+            if row["review_status"] == decision:
+                unchanged += 1
+                continue
+            db.execute("UPDATE Relationship SET review_status=? WHERE relationship_id=?", (decision, rid))
+            seq = db.execute("SELECT count(*) FROM RelationshipReview WHERE relationship_id=?", (rid,)).fetchone()[0] + 1
+            record = {
+                "relationship_id": rid,
+                "seq": seq,
+                "decision": decision,
+                "relation_category": category,
+                "evidence_note": clean_note,
+                "reviewed_by": clean_reviewer,
+                "reviewed_at": now,
+            }
+            review_id = fingerprint(record)
+            db.execute(
+                "INSERT INTO RelationshipReview (review_id, relationship_id, decision, relation_category, evidence_note, reviewed_by, reviewed_at) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (review_id, rid, decision, category, clean_note, clean_reviewer, now),
+            )
+            updated += 1
+            by_type[rel_type] = by_type.get(rel_type, 0) + 1
+        db.execute("RELEASE relationship_review")
+    except (ValueError, sqlite3.Error, TypeError, KeyError) as exc:
+        db.execute("ROLLBACK TO relationship_review")
+        db.execute("RELEASE relationship_review")
+        raise ValueError(str(exc)) from None
+    return {
+        "decision": decision,
+        "reviewed_by": clean_reviewer,
+        "reviewed_at": now,
+        "updated": updated,
+        "unchanged": unchanged,
+        "by_relation_type": by_type,
+    }
+
+
+def review_relationships_by_filter(
+    db,
+    *,
+    relation_types=None,
+    current_status="candidate",
+    decision="approved",
+    reviewer,
+    note="",
+    allow_change_relations=False,
+    limit=None,
+):
+    """Filter relationships by type/status and apply explicit, atomic review."""
+    if decision not in {"approved", "rejected"}:
+        raise ValueError("审核结论须为 approved 或 rejected。")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("审核人不能为空。")
+    if current_status not in {"candidate", "approved", "rejected", None}:
+        raise ValueError("原审核状态筛选无效。")
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+        raise ValueError("批量审核数量上限须为正整数。")
+    if relation_types is None:
+        target_types = sorted(RELATIONS if allow_change_relations else STRUCTURAL_RELATIONS)
+    else:
+        target_types = list(dict.fromkeys(relation_types))
+        if not target_types or any(t not in RELATIONS for t in target_types):
+            raise ValueError("不支持的关系类型。")
+        if not allow_change_relations and any(t in CHANGE_RELATIONS for t in target_types):
+            raise ValueError("修订/废止/解释/补充关系须显式开启变更边审验并提供核对说明。")
+    placeholders = ",".join("?" for _ in target_types)
+    sql = f"SELECT relationship_id FROM Relationship WHERE relation_type IN ({placeholders})"
+    args = [*target_types]
+    if current_status is not None:
+        sql += " AND review_status=?"
+        args.append(current_status)
+    sql += " ORDER BY relationship_id"
+    if limit is not None:
+        sql += " LIMIT ?"
+        args.append(limit)
+    ids = [row[0] for row in db.execute(sql, args).fetchall()]
+    if not ids:
+        return {
+            "decision": decision,
+            "reviewed_by": reviewer.strip(),
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "updated": 0,
+            "unchanged": 0,
+            "by_relation_type": {},
+        }
+    return review_relationships(
+        db,
+        ids,
+        decision=decision,
+        reviewer=reviewer,
+        note=note,
+        allow_change_relations=allow_change_relations,
+    )
 
 
 def import_corpus(db, manifest_path, document_ids, originals_dir):

@@ -122,9 +122,14 @@ class PublicPolicyPackageTests(unittest.TestCase):
 
     def test_snapshot_is_complete_and_contains_only_public_graph(self):
         self.assertEqual(set(self.payload['tables']), set(pg.IDS))
-        self.assertEqual(len(self.payload['originals']), 932)
-        self.assertEqual(len(self.payload['tables']['Policy']), 155)
-        self.assertEqual(len(self.payload['tables']['Clause']), 2350)
+        self.assertEqual(len(self.payload['originals']), 940)
+        self.assertEqual(len(self.payload['tables']['Policy']), 159)
+        self.assertEqual(len(self.payload['tables']['Clause']), 2388)
+        by_pid = {p['policy_id']: p for p in self.payload['tables']['Policy']}
+        for prefix in ('UMCT-LAW-2020', 'UMCT-2021-28', 'UMCT-2021-26', 'EDU-SURCHARGE-2011'):
+            self.assertTrue(any(pid.startswith(prefix + ':organized:') for pid in by_pid))
+        p12 = by_pid['migration:policy:0e6903ab49e65e284d9a8b2aa294fba6']
+        self.assertIn('URBAN_MAINTENANCE', json.loads(p12['tax_types_json']))
         self.assertEqual(self.db.execute('SELECT count(*) FROM knowledge_point').fetchone()[0], 113)
         self.assertEqual(self.db.execute('SELECT secret FROM local_accounts').fetchone()[0], 'private-sentinel')
         self.assertFalse(self.first['business_tables_changed'])
@@ -203,7 +208,7 @@ class PublicPolicyPackageTests(unittest.TestCase):
             if row['status'] == 'covered':
                 self.assertTrue(row['matched_policy_ids'])
         # Additional knowledge never silently enables more executable checks.
-        self.assertEqual(len(self.payload['tables']['TaxRule']), 1257)
+        self.assertEqual(len(self.payload['tables']['TaxRule']), 1269)
 
     def test_reference_review_preserves_quoted_errors_and_checks_evidence_offsets(self):
         ledger = json.loads((ROOT / 'docs/广东增值税引用效力日期复核.json').read_text(encoding='utf-8'))
@@ -343,6 +348,20 @@ class PublicPolicyPackageTests(unittest.TestCase):
         with self.assertRaises(ValueError), self.db:
             import_package(self.db, modified, ROOT)
         self.assertEqual(self.db.total_changes, before)
+
+    def test_six_taxes_snapshot_upgrade_fills_missing_tax_types_and_preserves_local_review(self):
+        from src.public_policy_package import SIX_TAXES_POLICY_ID
+        expected = next(p['tax_types_json'] for p in self.payload['tables']['Policy']
+                        if p['policy_id'] == SIX_TAXES_POLICY_ID)
+        for old, new in ((None, expected), ('["URBAN_MAINTENANCE"]', '["URBAN_MAINTENANCE"]')):
+            with self.subTest(old=old), self.db:
+                self.db.execute("""UPDATE Policy SET tax_types_json=?, issuer='人工复核机关',
+                    validity_status='in_force', effective_from='2023-01-01' WHERE policy_id=?""",
+                                (old, SIX_TAXES_POLICY_ID))
+                import_package(self.db, self.payload, ROOT)
+                row = self.db.execute("""SELECT tax_types_json, issuer, validity_status, effective_from
+                    FROM Policy WHERE policy_id=?""", (SIX_TAXES_POLICY_ID,)).fetchone()
+                self.assertEqual(tuple(row), (new, '人工复核机关', 'in_force', '2023-01-01'))
 
     def test_retained_file_tamper_stops_without_database_changes(self):
         file = self.home/self.payload['originals'][0]['path']

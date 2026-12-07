@@ -253,7 +253,9 @@ class InvoiceSourceParsing(unittest.TestCase):
         self.assertIn("剔除作废 1 张", data.detail_of("发票.销项净额"))
         self.assertIn("未确认用途的采购税额不计入", data.detail_of("凭证.本期确认抵扣税额"))
         findings = engine.run(engine.load_rules(ROOT / "rules"), data)
-        self.assertEqual(next(finding for finding in findings if finding.rule.id == "R-019").status, "pass")
+        finding = next(finding for finding in findings if finding.rule.id == "R-019")
+        self.assertEqual(finding.status, "skipped")
+        self.assertIn("存货.期初余额", finding.skip_reason)
 
     def test_excel_rejects_duplicate_number_and_tax_inclusive_mismatch(self):
         duplicate = [

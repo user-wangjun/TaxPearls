@@ -60,10 +60,10 @@ def workbook(values, rule):
 class RuleCases(unittest.TestCase):
     def test_all_96_annotated_cases(self):
         report = verify()
-        self.assertEqual(report["rules"], 24)
-        self.assertEqual(report["cases"], 96)
+        self.assertEqual(report["rules"], 30)
+        self.assertEqual(report["cases"], 120)
         self.assertEqual(report["failed"], 0, [r for r in report["results"] if not r["ok"]])
-        self.assertEqual(report["statuses"], {"pass": 48, "hit": 24, "skipped": 24})
+        self.assertEqual(report["statuses"], {"pass": 60, "hit": 30, "skipped": 30})
 
     def test_all_cases_through_excel(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -156,6 +156,14 @@ class RuleCases(unittest.TestCase):
         values.pop("年度.前年末资产")
         self.assertEqual(engine.evaluate(rule, dataset_for(rule, values)).status, "skipped")
 
+    def test_small_scale_or_rule_readiness_checks_its_children(self):
+        rule = RULES["R-025"]
+        data = dataset_for(rule, GROUPS[rule.id]["baseline"])
+        self.assertEqual(engine.readiness(rule, data), [])
+        data.metrics.pop("小规模.开具专票不含税销售额")
+        self.assertTrue(engine.readiness(rule, data))
+        self.assertEqual(engine.evaluate(rule, data).status, "skipped")
+
     def test_evidence_and_sorting(self):
         rule = RULES["R-001"]
         data = dataset_for(rule, {**GROUPS[rule.id]["baseline"], "营业收入": 1200000})
@@ -191,6 +199,22 @@ class RuleValidation(unittest.TestCase):
         for key in engine.REQUIRED_FIELDS:
             self.invalid(lambda d: d.pop(key))
         self.invalid(lambda d: d.update(threshhold=1))
+
+    def test_effective_dates_validation(self):
+        self.invalid(lambda d: d.update(effective_to="2026-12-31", effective_from=None))
+        for bad in ("2026/01/01", "2026-02-30", 20260101):
+            self.invalid(lambda d, v=bad: d.update(effective_from=v))
+        self.invalid(lambda d: d.update(effective_from="2026-07-01", effective_to="2026-06-30"))
+
+    def test_taxpayer_types_validation(self):
+        self.invalid(lambda d: d.update(taxpayer_types="general"))
+        self.invalid(lambda d: d.update(taxpayer_types=["unknown"]))
+        self.invalid(lambda d: d.update(taxpayer_types=["general", "general"]))
+        self.assertTrue(engine.rule_matches_taxpayer(RULES["R-001"], ""))
+        self.assertTrue(engine.rule_matches_taxpayer(RULES["R-001"], "small_scale"))
+        self.assertTrue(engine.rule_matches_taxpayer(RULES["R-002"], ""))
+        self.assertTrue(engine.rule_matches_taxpayer(RULES["R-002"], "general"))
+        self.assertFalse(engine.rule_matches_taxpayer(RULES["R-002"], "small_scale"))
 
     def test_bad_severity_id_category_and_types(self):
         for key, value in [("severity", "urgent"), ("severity", []), ("id", "bad"), ("id", 1),

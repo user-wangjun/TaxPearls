@@ -4,7 +4,7 @@ import json
 import os
 from unittest.mock import patch
 
-from src import policies, materials
+from src import engine, policies, materials
 from tests.test_policies import vat, cit, rd, facts
 from tests.test_enterprise_materials import EnterpriseMaterialFixture
 from tests.test_materials import accounts, COMPANY
@@ -25,7 +25,7 @@ class EnterprisePolicyTests(EnterpriseMaterialFixture):
         self.assertEqual(response.status_code,200,response.text)
         return response.json()
 
-    def test_upload_before_analysis_explicit_review_frozen_report_and_original_24(self):
+    def test_upload_before_analysis_explicit_review_frozen_report_and_original(self):
         item=self.policy_upload()
         self.assertEqual(item['analysis']['policy_assessment']['results'][0]['status'],'needs_review')
         self.assertTrue(item['analysis']['can_confirm'])
@@ -35,7 +35,8 @@ class EnterprisePolicyTests(EnterpriseMaterialFixture):
         result=self.confirm(item)
         self.assertEqual(result.status_code,200,result.text)
         self.assertEqual(result.json()['policy_assessment'],assessment)
-        self.assertEqual(len([r for r in result.json()['findings'] if r['id'].startswith('R-')]),24)
+        self.assertEqual({r['id'] for r in result.json()['findings'] if r['id'].startswith('R-')},
+                         {rule.id for rule in engine.load_rules(module.RULES_DIR)})
         audit_id=result.json()['audit_id']
         frozen=material_batches.confirmed(self.store,self.admin,audit_id)
         self.assertEqual(frozen['policy_assessment'],assessment)
@@ -58,7 +59,7 @@ class EnterprisePolicyTests(EnterpriseMaterialFixture):
         self.assertEqual(result.status_code,200,result.text)
         self.assertEqual(result.json()['policy_assessment']['results'][0]['status'],'needs_review')
 
-    def test_identity_conflict_survives_forged_review_and_freezes_without_blocking_24_rules(self):
+    def test_identity_conflict_survives_forged_review_and_freezes_without_blocking_rules(self):
         values = {**vat(), **facts(six_tax='property', six_eligibility='new_general',
             six_new='yes', six_before_settlement='yes', cit_nonrestricted='yes',
             six_people='100', six_assets='1000000', six_other_reliefs='yes')}
@@ -77,7 +78,8 @@ class EnterprisePolicyTests(EnterpriseMaterialFixture):
         result = self.confirm(item)
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json()['policy_assessment'], assessment)
-        self.assertEqual(len([r for r in result.json()['findings'] if r['id'].startswith('R-')]), 24)
+        self.assertEqual({r['id'] for r in result.json()['findings'] if r['id'].startswith('R-')},
+                         {rule.id for rule in engine.load_rules(module.RULES_DIR)})
         audit_id = result.json()['audit_id']
         archived = self.store.get_report_version(audit_id, 1)
         self.assertIn('跨政策核对：存在业务事实冲突', archived['html'])

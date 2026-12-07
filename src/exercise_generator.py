@@ -51,6 +51,16 @@ BASE = {
     "参考.毛利率下限": .2, "参考.毛利率上限": .4,
     "年度.本年净利润": 105000, "年度.上年净利润": 105000, "年度.前年净利润": 105000,
     "年度.本年末资产": 2000000, "年度.上年末资产": 2000000, "年度.前年末资产": 2000000,
+    "小规模.计税期全部应税销售额": 200000, "小规模.适用起征点限额": 300000,
+    "小规模.开具专票不含税销售额": 50000, "小规模.起征点免税申报销售额": 150000,
+    "小规模.3%减按1%计税不含税销售额": 200000, "小规模.3%征收率计税不含税销售额": 100000,
+    "小规模.5%征收率计税不含税销售额": 0, "小规模.起征点及其他减免税额": 0,
+    "增值税.小规模申报应纳税额": 5000, "小规模.连续12个月累计应税销售额": 4000000,
+    "增值税.上期期末留抵税额": 0, "增值税.留抵退税等核减额": 0,
+    "增值税.直接明确不得抵扣进项": 0, "增值税.无法划分共用进项税额": 0,
+    "增值税.免税及简易项目销售额": 0, "增值税.当期全部销售额": 1000000,
+    "增值税.实缴及免抵计税依据": 30000, "附加税.适用合计税率": .12,
+    "附加税.优惠征收系数": 1, "附加税.账面或申报合计额": 3600,
 }
 
 
@@ -176,15 +186,23 @@ def _inject(logic, rule, values, level, hit=True):
     if _matches(logic, rule, values, hit):
         return
     kind = logic["type"]
-    if kind == "all":
+    if kind in {"all", "any"}:
+        need_all = (kind == "all" and hit) or (kind == "any" and not hit)
+        last_error = None
         for _ in range(12):
             for child in logic["conditions"]:
-                _inject(child, rule, values, level, hit)
-                if not hit and _matches(logic, rule, values, False):
+                try:
+                    _inject(child, rule, values, level, hit)
+                except ValueError as exc:
+                    if need_all:
+                        raise
+                    last_error = exc
+                    continue
+                if not need_all and _matches(logic, rule, values, hit):
                     return
             if _matches(logic, rule, values, hit):
                 return
-        raise ValueError("复合规则无法满足全部条件，未生成题目。")
+        raise last_error or ValueError("复合规则无法满足全部条件，未生成题目。")
     if kind == "ratio_range":
         lo, hi = _value(logic["min"], values), _value(logic["max"], values)
         if lo > hi:

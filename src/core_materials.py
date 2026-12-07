@@ -18,7 +18,7 @@ import pypdfium2
 from openpyxl.utils import get_column_letter
 
 from . import material_formats
-from .core_mapping import ALIASES, label
+from .core_mapping import ALIASES, is_vat_special_invoice, label
 from .ai_transport import chat_content, TransportError
 from .settings import AISettings
 from .input_errors import InputError
@@ -755,6 +755,10 @@ def invoice_pdf_records(page, page_number, meta, file_id, mapper, issues):
             return []
     if not row.get("invoice_no"):
         return []
+    heading = content.lstrip().split("\n", 1)[0]
+    heading = re.split(r"(?:发票号码|数电票号码|票号)[:：]?\d", heading, maxsplit=1)[0]
+    if is_vat_special_invoice(heading):
+        row["invoice_type"], quotes["invoice_type"] = heading, heading
     # Common electronic invoice total row: 合 计 ￥100.00 ￥13.00.
     total = re.search(r"(?:^|\n)合计[¥￥]?([-+]?\d[\d,，]*\.\d+)[¥￥]([-+]?\d[\d,，]*\.\d+)(?:\n|$)", content)
     if total:

@@ -1,5 +1,6 @@
 id: R-023
 version: '2.0'
+effective_from: '2024-07-01'
 name: 期间费用收入比异常
 category: 指标偏离
 tax_type: 综合
