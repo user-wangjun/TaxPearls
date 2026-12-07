@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from src.public_policy_package import bootstrap
 from webapp import app as main, university_members
-from webapp.knowledge_sync import PREFIX
+from webapp.knowledge_sync import GROUPS, PREFIX
 from webapp.login_guard import LoginGuard
 from webapp.storage import Store, _now, _passwords
 
@@ -35,13 +35,15 @@ class PublicKnowledgeStartupTests(unittest.TestCase):
             tables = json.load(stream)['tables']
         policies = {row['policy_id'] for row in tables['Policy']}
         clauses = {row['clause_id'] for row in tables['Clause']}
+        rule_codes = {row['rule_code'] for row in tables['TaxRule'] if row.get('conversion_json')}
+        knowledge_points = {PREFIX + code for code in rule_codes | GROUPS.keys()}
         with TestClient(main.app) as client:
             self.assertEqual(main.app.state.public_knowledge['status'], 'installed')
             with self.store.connect() as db:
                 self.assertEqual({r[0] for r in db.execute('SELECT policy_id FROM Policy')}, policies)
                 self.assertEqual({r[0] for r in db.execute('SELECT clause_id FROM Clause')}, clauses)
                 self.assertEqual(db.execute('SELECT count(*) FROM users').fetchone()[0], 0)
-                self.assertEqual(db.execute('SELECT count(*) FROM knowledge_point').fetchone()[0], 28)
+                self.assertEqual({r[0] for r in db.execute('SELECT id FROM knowledge_point')}, knowledge_points)
                 self.assertEqual(db.execute("SELECT count(*) FROM TaxRule WHERE review_status='approved'").fetchone()[0], 0)
             teacher = self.store.create_user('teacher@startup.test', password, '启动测试教师', 'org_admin', 'campus')
             student = self.store.create_user('student@startup.test', password, '启动测试学生', 'student', 'campus')
