@@ -1270,6 +1270,60 @@ class CoreReportTests(unittest.TestCase):
         again = self.client.post(base + '/complete', json={'expected_revision': reopened.json()['revision'], 'report_version': 1})
         self.assertEqual(again.status_code, 200, again.text)
 
+    def test_history_combines_completed_tasks_with_audits(self):
+        from src import engine, loader, render
+        from tests.test_core_inputs import TAX
+
+        tid, checked = self.checked()
+        base = '/api/enterprise/input-tasks/' + tid
+        actor = self.store.authenticate('kg-admin', 'Knowledge-test-2026!')[0]
+        data = loader.load(ROOT / 'samples/样例企业-审计材料.xlsx')
+        findings = engine.run(engine.load_rules(ROOT / 'rules'), data)
+        counts = render.build_view_model(data, findings)['summary']
+        self.store.save_audit('audit-newer', actor, None, data, findings, counts, '2026-02-03 00:00:00')
+        self.store.save_audit('audit-older', actor, None, data, findings, counts, '2026-01-31 00:00:00')
+
+        def history(**filters):
+            response = self.client.get('/api/archive', params={'include_tasks': True, **filters})
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        revision = {'expected_revision': checked['revision']}
+        self.assertEqual(self.client.post(base + '/reports', json=revision).status_code, 200)
+        self.assertEqual(history(q=tid)['total'], 0)
+        with patch('webapp.members.now', return_value='2026-02-01T16:00:01+00:00'):
+            response = self.client.post(base + '/complete', json={**revision, 'report_version': 1})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(history(page_size=1)['total'], 3)
+        self.assertEqual(history(page_size=1)['items'][0]['id'], 'audit-newer')
+        row = history(page=2, page_size=1)['items'][0]
+        self.assertEqual((row['id'], row['kind'], row['report_version']), (tid, 'check_task', 1))
+        self.assertEqual(row['audited_at'], '2026-02-02 00:00:01')
+        self.assertEqual(history(page=3, page_size=1)['items'][0]['id'], 'audit-older')
+        self.assertEqual(history(page=4, page_size=1)['items'], [])
+        for term in (TAX.lower(), row['company_name'], f'tp-kg-{tid[:8]}-v1'):
+            self.assertEqual(history(q=term)['items'], [row])
+        self.assertEqual(history(q=tid, period='2026-01', date_from='2026-02-02', date_to='2026-02-02')['items'], [row])
+        self.assertEqual(history(q=tid, period='2026-02')['total'], 0)
+        self.assertEqual(history(q=tid, date_to='2026-02-01')['total'], 0)
+        self.assertEqual(history(q=tid, risk='hit')['total'], 0)
+        self.assertEqual(history(q=tid, risk='high')['total'], 0)
+        self.assertEqual(self.client.get('/api/archive').json()['total'], 2)
+
+        self.login('kg-other')
+        self.assertEqual(history()['total'], 0)
+        self.login('kg-admin')
+        saved = response.json()
+        reopened = self.client.post(base + '/reopen', json={'expected_revision': saved['revision']})
+        self.assertEqual(reopened.status_code, 200, reopened.text)
+        self.assertEqual(history()['total'], 2)
+        self.assertEqual(self.client.get(base + '/reports/1').status_code, 200)
+        completed = self.client.post(base + '/complete', json={
+            'expected_revision': reopened.json()['revision'], 'report_version': 1,
+        })
+        self.assertEqual(completed.status_code, 200, completed.text)
+        self.assertEqual(history(q=tid)['total'], 1)
+
     def test_complete_rejects_changed_evidence_and_rolls_back_failed_event(self):
         tid, result = self.checked()
         base = '/api/enterprise/input-tasks/' + tid

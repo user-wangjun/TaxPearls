@@ -265,6 +265,15 @@ def authorize_client(store, actor, client_id):
         operations.bind_client(db, actor, client_id)
 
 
+def _scope(actor):
+    where = 'b.org_id=? AND (b.client_id IS NULL OR c.org_id=b.org_id)'
+    args = [actor['org_id']]
+    if actor['role'] == 'accountant':
+        where += ' AND ((b.client_id IS NULL AND b.owner_id=?) OR c.accountant_id=?)'
+        args.extend([actor['id'], actor['id']])
+    return where, args
+
+
 def listing(store, actor, *, workflow='all', include_latest=False):
     """Read authorized metadata and optionally the current payload in one snapshot.
 
@@ -275,13 +284,9 @@ def listing(store, actor, *, workflow='all', include_latest=False):
     with store.connect() as db:
         db.execute('BEGIN')
         current_actor(db, actor, ROLES)
-        where = 'b.org_id=? AND (b.client_id IS NULL OR c.org_id=b.org_id)'
+        where, args = _scope(actor)
         if workflow in {'core', 'legacy'}:
             where += (' AND EXISTS' if workflow == 'core' else ' AND NOT EXISTS') + ' (SELECT 1 FROM core_input_tasks ci WHERE ci.id=b.id)'
-        args = [actor['org_id']]
-        if actor['role'] == 'accountant':
-            where += ' AND ((b.client_id IS NULL AND b.owner_id=?) OR c.accountant_id=?)'
-            args.extend([actor['id'], actor['id']])
         columns, join = 'b.id,b.revision,b.created_at', ''
         if include_latest:
             columns += ',b.org_id,r.kind,r.payload_cipher'

@@ -7,6 +7,7 @@ function createAIKeyProbes({api, el, $, user}) {
   let modelsEpoch = 0;
   let upstreamModels = [], activeModel = -1;
   let modelCapabilities = {}, capabilityCredential = "", revealedSavedKey = "";
+  const billingSection = $("aiBillingSection"), billingAccounts = $("aiBillingAccounts");
   const effortLabels = {default:"上游默认",none:"关闭思考",enabled:"开启思考",
     minimal:"极低（minimal）",low:"低（low）",medium:"中（medium）",high:"高（high）",
     xhigh:"超高（xhigh）",max:"最大（max）"};
@@ -67,6 +68,8 @@ function createAIKeyProbes({api, el, $, user}) {
   function reset() {
     revision++;
     $("aiKeyCards").replaceChildren();
+    billingSection.hidden = true;
+    billingAccounts.replaceChildren();
     $("aiTemporaryKey").value = "";
     $("aiTemporaryURL").value = "";
     $("aiTemporaryProvider").value = "configured";
@@ -115,6 +118,8 @@ function createAIKeyProbes({api, el, $, user}) {
         const detail = [];
         if (balance.granted !== undefined) detail.push("赠金 " + balance.granted);
         if (balance.topped_up !== undefined) detail.push("充值余额 " + balance.topped_up);
+        if (balance.voucher !== undefined) detail.push("代金券余额 " + balance.voucher);
+        if (balance.cash !== undefined) detail.push("现金余额 " + balance.cash);
         if (balance.usage !== undefined) detail.push("累计用量 " + balance.usage);
         if (detail.length) box.append(el("p", "muted", detail.join(" · ") + " " + balance.currency));
       }
@@ -125,7 +130,8 @@ function createAIKeyProbes({api, el, $, user}) {
       (result.http_status ? ` · HTTP ${result.http_status}` : "") +
       (result.protocol ? ` · 协议 ${result.protocol}` : "")));
   }
-  async function probe(body, box, button, operation, summary) {
+  async function probe(body, box, button, summary) {
+    const {operation} = body;
     const token = revision, owner = user()?.id;
     button.disabled = true;
     box.replaceChildren(el("p", "muted", operation === "health" ? "正在测活…" : "正在查询金额…"));
@@ -149,18 +155,56 @@ function createAIKeyProbes({api, el, $, user}) {
       }
     } finally { if (current(token, owner)) button.disabled = false; }
   }
+  function renderBillingAccount(account) {
+    const row = el("article"), heading = el("div", "probe-heading");
+    const result = el("div");
+    result.setAttribute("role", "status");
+    heading.append(el("h4", null, account.name));
+    row.append(heading, result);
+    billingAccounts.append(row);
+    if (!account.configured) {
+      result.append(el("p", "muted", "配置服务端账户查询凭据后可查询。"));
+      return;
+    }
+    const button = el("button", "btn pdf", "查询余额");
+    button.type = "button";
+    button.disabled = true;
+    result.append(el("p", "muted", "等待查询…"));
+    const query = () => probe({operation:"balance", billing_provider:account.id}, result, button);
+    button.addEventListener("click", query);
+    heading.append(button);
+    return query;
+  }
+  function renderProviderOptions(select, configuredLabel) {
+    const selection = select.value;
+    const providers = [{id:"configured",name:configuredLabel}, ...(defaults.providers || []), {id:"custom",name:"自定义"}];
+    select.replaceChildren(...providers.map(provider => {
+      const option = el("option", null, provider.name);
+      option.value = provider.id;
+      return option;
+    }));
+    select.value = providers.some(provider => provider.id === selection) ? selection : "configured";
+  }
   async function load() {
     if (user()?.role !== "platform_admin") return;
     const token = ++revision, owner = user().id;
     $("aiTemporaryKey").value = ""; $("aiTemporaryResult").replaceChildren();
+    billingSection.hidden = true;
+    billingAccounts.replaceChildren();
     $("aiKeyStatus").textContent = "正在读取密钥配置…"; $("aiKeyCards").replaceChildren();
     try {
       const data = await api("/api/admin/ai-keys");
       if (!current(token, owner)) return;
       defaults = data;
+      renderProviderOptions($("aiKeyAddProvider"), "当前配置");
+      renderProviderOptions($("aiTemporaryProvider"), "当前配置地址");
+      temporaryAddress();
       $("aiKeyStatus").textContent = `${data.keys.length} 把密钥 · 业务 AI ${data.enabled ? "已启用" : "未启用，可手动检测"}`;
       if (!data.keys.length) $("aiKeyCards").append(el("p", "muted", "服务端尚未配置密钥，可使用下面的临时密钥检测。"));
       const balanceQueries = [];
+      const providers = new Set(data.keys.map(key => key.detected_balance_protocol));
+      const accounts = (data.billing_accounts || []).filter(account => account.configured || providers.has(account.id));
+      const billingProviders = new Set(accounts.map(account => account.id));
       for (const key of data.keys) {
         const card = el("article", "sheet probe-card");
         const identity = el("div", "probe-identity"), icon = el("span", "probe-service-icon", "AI");
@@ -179,8 +223,9 @@ function createAIKeyProbes({api, el, $, user}) {
           edit = el("button", "btn pdf", "编辑"), drop = el("button", "btn probe-delete", "删除");
         test.type = money.type = edit.type = drop.type = "button";
         test.disabled = !!key.problem;
-        test.addEventListener("click", () => probe({key_id:key.id, operation:"health"}, health, test, "health", badge));
-        money.addEventListener("click", () => probe({key_id:key.id, operation:"balance"}, balance, money, "balance", brief));
+        test.addEventListener("click", () => probe({key_id:key.id, operation:"health"}, health, test, badge));
+        const queryBalance = () => probe({key_id:key.id, operation:"balance"}, balance, money, brief);
+        money.addEventListener("click", queryBalance);
         edit.addEventListener("click", () => openEditor(key));
         const purpose = el("details", "probe-purpose"), summary = el("summary",null,usageName(key.usages));
         summary.setAttribute("aria-label", "修改用途：" + usageName(key.usages));
@@ -221,18 +266,32 @@ function createAIKeyProbes({api, el, $, user}) {
             if (user()?.id === owner) $("aiKeyStatus").textContent = "删除失败：" + err.message;
           } finally { drop.disabled = false; }
         });
-        actions.append(test, money, edit, drop);
+        const separateBilling = key.balance_protocol === "auto" && key.detected_balance_protocol !== "openrouter" &&
+          billingProviders.has(key.detected_balance_protocol);
+        const unsupported = key.balance_protocol === "auto" && key.detected_balance_protocol === "unsupported";
+        actions.append(test);
+        if (!separateBilling && !unsupported) actions.append(money);
+        actions.append(edit, drop);
         const details = el("details", "probe-details"), detailBody = el("div", "probe-detail-body");
         details.append(el("summary", null, "检测详情")); detailBody.append(health, balance); details.append(detailBody);
         card.append(identity, brief, purpose, actions, details);
         if (key.problem) { card.append(el("p", "probe-failed probe-config-problem", key.problem)); details.open = true; }
         display(health, key.health, "health", badge);
         $("aiKeyCards").append(card);
-        // Saved balances are historical snapshots. Always query this exact key
-        // on entry/refresh, and let probe clear amounts before showing progress.
-        balanceQueries.push(probe({key_id:key.id, operation:"balance"}, balance, money, "balance", brief));
+        if (separateBilling) brief.textContent = "见账户余额";
+        else if (unsupported) brief.textContent = "未适配余额查询";
+        else {
+          money.disabled = true;
+          brief.textContent = "等待查询…";
+          balanceQueries.push(queryBalance);
+        }
       }
-      await Promise.all(balanceQueries);
+      billingSection.hidden = !accounts.length;
+      balanceQueries.push(...accounts.map(renderBillingAccount).filter(Boolean));
+      const nextBalance = async () => {
+        while (current(token, owner) && balanceQueries.length) await balanceQueries.shift()();
+      };
+      await Promise.all(Array.from({length:Math.min(4, balanceQueries.length)}, nextBalance));
     } catch (err) { if (current(token, owner)) $("aiKeyStatus").textContent = err.message; }
   }
   $("btnRefreshAIKeys").addEventListener("click", load);
@@ -260,9 +319,7 @@ function createAIKeyProbes({api, el, $, user}) {
   function addressPreset(value) {
     const url = value.trim().replace(/\/+$/, "");
     if (url === (defaults.default_base_url || "").replace(/\/+$/, "")) return "configured";
-    if (url === "https://api.deepseek.com") return "deepseek";
-    if (url === "https://openrouter.ai/api/v1") return "openrouter";
-    return "custom";
+    return defaults.providers?.find(provider => provider.base_url === url)?.id || "custom";
   }
   function closeModelChoices() {
     $("aiKeyModelChoices").hidden = true;
@@ -365,8 +422,9 @@ function createAIKeyProbes({api, el, $, user}) {
   $("aiKeyAddProvider").addEventListener("change", () => {
     clearModels();
     const provider = $("aiKeyAddProvider").value;
-    $("aiKeyAddURL").value = provider === "deepseek" ? "https://api.deepseek.com" : provider === "openrouter" ? "https://openrouter.ai/api/v1" : provider === "configured" ? defaults.default_base_url || "" : "";
-    $("aiKeyAddModel").value = provider === "deepseek" ? "deepseek-flash" : provider === "configured" ? defaults.default_model || "" : "";
+    const preset = defaults.providers?.find(item => item.id === provider);
+    $("aiKeyAddURL").value = (provider === "configured" ? defaults.default_base_url : preset?.base_url) || "";
+    $("aiKeyAddModel").value = (provider === "configured" ? defaults.default_model : preset?.model) || "";
     renderReasoning("default");
     if (provider === "custom") $("aiKeyAddURL").focus();
   });
@@ -419,7 +477,7 @@ function createAIKeyProbes({api, el, $, user}) {
   }
   $("aiTemporaryProvider").addEventListener("change", () => {
     temporaryAddress();
-    $("aiTemporaryModel").value = $("aiTemporaryProvider").value === "deepseek" ? "deepseek-flash" : "";
+    $("aiTemporaryModel").value = defaults.providers?.find(item => item.id === $("aiTemporaryProvider").value)?.model || "";
     $("aiTemporaryResult").replaceChildren();
   });
   for (const id of ["aiTemporaryURL", "aiTemporaryModel", "aiTemporaryProtocol"]) {
@@ -440,7 +498,7 @@ function createAIKeyProbes({api, el, $, user}) {
       if (operation === "health" && body.provider !== "configured" && !body.model) {
         $("aiTemporaryResult").replaceChildren(el("p", "probe-failed", "请先填写模型名称。")); return;
       }
-      $("aiTemporaryKey").value = ""; probe(body, $("aiTemporaryResult"), button, operation);
+      $("aiTemporaryKey").value = ""; probe(body, $("aiTemporaryResult"), button);
     });
   }
   return {load, reset};

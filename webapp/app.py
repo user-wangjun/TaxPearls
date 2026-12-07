@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Annotated, Literal
+from enum import StrEnum
 from urllib.parse import quote, urlsplit
 
 from fastapi import BackgroundTasks, Cookie, FastAPI, HTTPException, Query, Request
@@ -150,15 +151,20 @@ email_login_limiter = RateLimiter({"email": (10, 15 * 60), "ip": (60, 15 * 60)})
 ai_probe_limiter = RateLimiter({'actor': (30, 60), 'target': (4, 60)})
 
 
+AIProvider = StrEnum('AIProvider', {name: name for name in ('configured', *ai_probes.PROVIDERS, 'custom')})
+AIBalanceProtocol = Literal['auto', 'deepseek', 'openrouter', 'credit_grants']
+
+
 class AIProbeBody(BaseModel):
     model_config = ConfigDict(extra='forbid')
     operation: Literal['health', 'balance']
+    billing_provider: str = Field(default='', max_length=32)
     key_id: str = Field(default='', max_length=64)
     api_key: str = Field(default='', max_length=4096, repr=False)
-    provider: Literal['configured', 'deepseek', 'openrouter', 'custom'] = 'configured'
+    provider: AIProvider = AIProvider.configured
     base_url: str = Field(default='', max_length=500)
     model: str = Field(default='', max_length=200)
-    balance_protocol: Literal['auto', 'deepseek', 'openrouter', 'credit_grants'] = 'auto'
+    balance_protocol: AIBalanceProtocol = 'auto'
 
 
 class AIKeyUsageBody(BaseModel):
@@ -178,11 +184,11 @@ class AIKeyCreateBody(AIKeyUsageBody):
     model_config = ConfigDict(extra='forbid')
     name: str = Field(min_length=1, max_length=80)
     api_key: str = Field(min_length=1, max_length=4096, repr=False)
-    provider: Literal['configured', 'deepseek', 'openrouter', 'custom'] = 'configured'
+    provider: AIProvider = AIProvider.configured
     model: str = Field(default='', max_length=200)
     base_url: str = Field(default='', max_length=500)
     usage: Literal['all', 'extraction', 'knowledge', 'report', 'tutor', 'none'] | None = None
-    balance_protocol: Literal['auto', 'deepseek', 'openrouter', 'credit_grants'] = 'auto'
+    balance_protocol: AIBalanceProtocol = 'auto'
     json_mode: bool | None = Field(default=None, strict=True)
     vision: bool | None = Field(default=None, strict=True)
     disable_thinking: bool | None = Field(default=None, strict=True)
@@ -197,7 +203,7 @@ class AIKeyEditBody(AIKeyUsageBody):
     base_url: str | None = Field(default=None, max_length=500)
     model: str | None = Field(default=None, max_length=200)
     usage: Literal['all', 'extraction', 'knowledge', 'report', 'tutor', 'none'] | None = None
-    balance_protocol: Literal['auto', 'deepseek', 'openrouter', 'credit_grants'] | None = None
+    balance_protocol: AIBalanceProtocol | None = None
     json_mode: bool | None = Field(default=None, strict=True)
     vision: bool | None = Field(default=None, strict=True)
     disable_thinking: bool | None = Field(default=None, strict=True)
@@ -342,12 +348,7 @@ def ai_key_models(body: AIModelsBody, request: Request,
     return data
 
 
-@app.post('/api/admin/ai-keys/probe')
-def ai_key_probe(body: AIProbeBody, request: Request,
-                 session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
-    user = _user(session)
-    _allow(user, 'platform_admin')
-    _ai_key_origin(request)
+def _ai_model_probe_target(body):
     try:
         settings = _environment_settings.AISettings.from_env()
         if body.key_id:
@@ -358,9 +359,10 @@ def ai_key_probe(body: AIProbeBody, request: Request,
             target = selected_entry['settings'] if selected_entry else None
             if target is None:
                 raise HTTPException(404, '密钥配置已变更，请刷新列表后重试。')
-            with store.connect() as db:
-                if body.operation == 'health' and not ai_keys._reasoning_valid(db, target):
-                    raise HTTPException(422, '已保存的思考程度不被上游支持，请编辑配置后测活。')
+            if body.operation == 'health':
+                with store.connect() as db:
+                    if not ai_keys._reasoning_valid(db, target):
+                        raise HTTPException(422, '已保存的思考程度不被上游支持，请编辑配置后测活。')
         else:
             if not body.api_key.strip():
                 raise HTTPException(422, '请选择已配置密钥或填写临时密钥。')
@@ -372,21 +374,37 @@ def ai_key_probe(body: AIProbeBody, request: Request,
             raise HTTPException(422, '检测配置无效，请核对密钥格式、接口地址与模型名称。')
     except ValueError:
         raise HTTPException(503, 'AI 环境配置无效，请检查服务端配置。') from None
-    target_id = ai_probes.identity(target)
-    if body.key_id and body.balance_protocol == 'auto':
-        protocol = selected_entry['balance_protocol']
-    else:
-        protocol = body.balance_protocol
-    if not ai_probe_limiter.allow(actor=user['id'], target=target_id + ':' + body.operation):
-        raise HTTPException(429, '检测过于频繁，请一分钟后重试。')
-    result = ai_probes.run(target, body.operation, protocol)
+    protocol = selected_entry['balance_protocol'] if body.key_id and body.balance_protocol == 'auto' else body.balance_protocol
+    return settings, target, protocol
+
+
+@app.post('/api/admin/ai-keys/probe')
+def ai_key_probe(body: AIProbeBody, request: Request,
+                 session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
     user = _user(session)
     _allow(user, 'platform_admin')
-    # Audit sanitized outcomes only; temporary credentials/results are never persisted.
+    _ai_key_origin(request)
+    billing_provider = body.billing_provider
+    if billing_provider:
+        if body.operation != 'balance' or body.model_fields_set - {'operation', 'billing_provider'}:
+            raise HTTPException(422, '账户余额查询只需指定计费服务商。')
+        if billing_provider not in ai_probes.BILLING_ACCOUNTS:
+            raise HTTPException(404, '该服务商没有配置账户查询接口。')
+        target, protocol = None, 'auto'
+        target_id, actor = billing_provider + '-billing', 'billing:' + user['id']
+    else:
+        settings, target, protocol = _ai_model_probe_target(body)
+        target_id, actor = ai_probes.identity(target), user['id']
+    if not ai_probe_limiter.allow(actor=actor, target=target_id + ':' + body.operation):
+        raise HTTPException(429, '检测过于频繁，请一分钟后重试。')
+    result = ai_probes.run(target, body.operation, protocol, billing_provider=billing_provider)
+    user = _user(session)
+    _allow(user, 'platform_admin')
+    # Only saved model keys retain a sanitized monetary snapshot.
     if body.key_id and not any(ai_probes.identity(entry['settings']) == body.key_id
                                for entry in ai_keys.entries(settings, store)):
         raise HTTPException(409, '检测期间密钥已删除，请刷新列表。')
-    store.log(user, 'ai_key_probe', 'ai_key_' + body.operation, target_id if body.key_id else 'temporary',
+    store.log(user, 'ai_key_probe', 'ai_key_' + body.operation, target_id if body.key_id or billing_provider else 'temporary',
               json.dumps(result, ensure_ascii=False) if body.key_id else
               json.dumps({'operation': body.operation, 'status': result['status']}, ensure_ascii=False))
     return result
@@ -2027,13 +2045,14 @@ def archive_search(q: str = Query(default="", max_length=120), period: str = Que
                    date_from: date | None = None, date_to: date | None = None,
                    risk: str = Query(default="all", pattern="^(all|hit|high)$"),
                    page: int = Query(default=1, ge=1), page_size: int = Query(default=20, ge=1, le=100),
+                   include_tasks: bool = False,
                    session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
     user = _user(session)
     _allow(user, "org_admin", "accountant", "teacher")
     if date_from and date_to and date_from > date_to:
         raise HTTPException(422, "审计日期起始日不能晚于截止日。")
     return store.search_audits(user, q.strip(), period.strip(), date_from.isoformat() if date_from else None,
-                             date_to.isoformat() if date_to else None, risk, page, page_size)
+                             date_to.isoformat() if date_to else None, risk, page, page_size, include_tasks=include_tasks)
 
 
 @app.get("/api/audits/{audit_id}/report-versions")
