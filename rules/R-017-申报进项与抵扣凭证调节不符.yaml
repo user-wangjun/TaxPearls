@@ -1,5 +1,8 @@
 id: R-017
 version: '2.0'
+effective_from: '2026-01-01'
+taxpayer_types:
+- general
 name: 申报进项与抵扣凭证调节不符
 category: 外部交叉
 tax_type: 增值税

@@ -205,7 +205,7 @@ class ExerciseWebTests(unittest.TestCase):
 
     def test_catalog_and_all_twenty_four_generated_cases_atomic_report_archive(self):
         catalog=self.client.get("/api/exercises/rules")
-        self.assertEqual(catalog.status_code,200);self.assertEqual(len(catalog.json()["rules"]),24)
+        self.assertEqual(catalog.status_code,200);self.assertEqual(len(catalog.json()["rules"]),len(engine.load_rules(ROOT/"rules")))
         self.assertEqual(catalog.headers["Cache-Control"],"private, no-store")
         for rule in catalog.json()["rules"]:
             with self.subTest(rule=rule["id"]):

@@ -51,7 +51,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
       sample.revision++;return structuredClone(sample);
     }
     if(url.endsWith("/identity-validation")){if(identityFailure instanceof Error)throw identityFailure;return identityFailure||{valid:true,errors:{}};}
-    if(url==="/api/knowledge/checks?enterprise=true")return checkRules;
+    if(url==="/api/knowledge/checks?enterprise=true"||url.startsWith("/api/knowledge/checks?enterprise=true&taxpayer_type="))return checkRules;
     if(url==="/api/knowledge/retrieval/status")return {ai_configured:aiReady,acceptance:{passed:acceptance}};
     if(url==="/api/knowledge/check-runs"){
       if(failAI)throw new Error("测试AI连接失败");
@@ -700,6 +700,17 @@ function all(root){return [root,...root.children.flatMap(all)];}
   controller.reset();assert.equal(archivedScopeInput.disabled,false,"resetting an archived task must unlock the next session's form");
   await controller.refresh();await controller.openTask("task");assert.equal(archivedScopeInput.disabled,true);
   await find("重新打开任务").onclick();assert.ok(find("开始检查"));assert.equal(find("重新打开任务"),undefined);assert.equal(archivedScopeInput.disabled,false);
+  $("coreTaxpayerType").value="small_scale";$("coreTaxpayerType").listeners.change();
+  const beforeTaxpayerCheck=calls.length;
+  await find("开始检查").onclick();
+  const scopeCall=calls.slice(beforeTaxpayerCheck).find(c=>c.url.endsWith("/scope"));
+  assert.equal(JSON.parse(scopeCall.options.body).taxpayer_type,"small_scale");
+  assert.ok(calls.slice(beforeTaxpayerCheck).some(c=>c.url==="/api/knowledge/checks?enterprise=true&taxpayer_type=small_scale"));
+  sample.task.taxpayer_type="small_scale";await controller.openTask("task");
+  assert.equal($("coreTaxpayerType").value,"small_scale");
+  actor={id:"taxpayer-reset-user",role:"org_admin"};controller.reset();
+  assert.equal($("coreTaxpayerType").value,"","resetting clears taxpayer_type when switching user");
+  await controller.openTask("task");assert.equal($("coreTaxpayerType").value,"small_scale");
   console.log("Core frontend: task completion/archive/reopen, archive failure, read-only history and frozen report links;");
   console.log("Core frontend: scope validation, continuous upload/progress, serial revisions, pause/resume/cancel, automatic AI workflow, revision chaining, partial failures, session isolation, unsaved/session guards, no internal JSON, material tables, exact decimals, paginated invoice edits and review saves passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});

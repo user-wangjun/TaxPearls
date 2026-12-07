@@ -751,6 +751,7 @@
               <input id="coreTaxNo" maxlength="20" placeholder="填写纳税人识别号">
             </div>
             <label class="field">企业所在地（选填）<select id="coreRegion" data-search-label="省份" aria-label="企业所在地"><option value="">未选择：先匹配国家级政策</option></select><small class="core-material-hint">选择实际所在地后，可进一步核对当地政策。</small></label>
+            <label class="field">纳税人身份（选填）<select id="coreTaxpayerType" aria-label="纳税人身份"><option value="">未选择：先按通用方式核对</option><option value="general">一般纳税人</option><option value="small_scale">小规模纳税人</option></select><small class="core-material-hint">选择身份后，检查时会自动跳过不适用规则。</small></label>
           </div>
           <div class="core-task-group">
             <div class="core-task-heading"><h3>检查区间</h3></div>
@@ -1166,7 +1167,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261207-financial-alignment"></script>
+<script defer src="/auth.js?v=20261207-rule-expansion"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>

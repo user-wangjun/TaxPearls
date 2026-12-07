@@ -4,6 +4,7 @@ from decimal import Decimal, localcontext
 import json
 
 from src import config, tax_conditions
+from src.core_mapping import is_vat_special_invoice
 from src.kg_retrieval.common import digest
 from src.rule_conversion import metric_unit
 
@@ -19,7 +20,7 @@ def source_kind(name):
         return 'account_balance'
     if name in config.DECLARATION_ITEMS:
         return 'vat_declaration'
-    if name in {'发票.销项净额','发票.销项税额净额','发票.采购不含税净额','发票.采购税额净额'}:
+    if name in {'发票.销项净额','发票.销项税额净额','发票.采购不含税净额','发票.采购税额净额','小规模.开具专票不含税销售额'}:
         return 'invoice_detail'
     return None
 
@@ -45,10 +46,13 @@ def binding(name, ids, field, aggregation, basis, processing, task, reviewer):
         if set(codes)!=set(config.ACCOUNT_MAP[name]['accounts']) or len(codes)!=len(set(codes)):
             raise ValueError('原规则要求的科目须完整且各取一次，不能遗漏科目或混选父子级重复汇总。')
     if kind=='invoice_detail':
-        direction = 'output' if '销项' in name else 'input'
+        direction = 'output' if ('销项' in name or '开具' in name) else 'input'
         expected_field = 'tax_amount' if '税额' in name else 'amount_excluding_tax'
         if field!=expected_field or any(catalog[i].get('direction')!=direction for i in ids):
             raise ValueError('发票取数方向或金额税额字段与指标定义不符。')
+        if name=='小规模.开具专票不含税销售额' and any(
+                not is_vat_special_invoice(catalog[i].get('invoice_type')) for i in ids):
+            raise ValueError('小规模开具专票销售额要求所选明细的票种均明确为增值税专用发票。')
     return {'name':name,'record_ids':ids,'field':field,'aggregation':aggregation,'basis':basis.strip(),
             'reviewed_by':reviewer,'period_start':task['start_date'],'period_end':task['end_date'],
             'source_signature':digest([{k:catalog[i].get(k) for k in ['id',field,'source_file_id','source_position','unit','duplicate_of','in_scope','direction','red_letter_status','void_status']} for i in ids])}

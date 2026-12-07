@@ -126,9 +126,9 @@ def pdf_table(kind="vat_declaration"):
     return bytes(output)
 
 
-def invoice_pdf(*, number="12345678901234567890", total="113.00", other_number=None):
+def invoice_pdf(*, number="12345678901234567890", total="113.00", other_number=None, heading="电子发票（普通发票）"):
     """Chinese ticket with side-by-side parties and item amounts unlike totals."""
-    lines = [(40, 710, "电子发票（普通发票）"), (40, 680, "发票号码："+number),
+    lines = [(40, 710, heading), (40, 680, "发票号码："+number),
              (330, 680, "开票日期：2026年01月15日"),
              (40, 640, "购买方信息"), (330, 640, "销售方信息"),
              (40, 620, "名称：购方企业"), (330, 620, "名称：销方企业"),
@@ -763,6 +763,7 @@ class CoreParserTests(unittest.TestCase):
         self.assertEqual((record["amount_excluding_tax"], record["tax_amount"], record["amount_including_tax"]), ("100.00", "13.00", "113.00"))
         self.assertIsNone(record["red_letter_status"])
         self.assertIsNone(record["void_status"])
+        self.assertFalse(core_mapping.is_vat_special_invoice(record.get("invoice_type")))
         self.assertTrue(record["requires_source_review"])
         self.assertIn("PDF第1页", record["field_sources"]["invoice_no"]["position"])
         self.assertIn("合计", record["field_sources"]["tax_amount"]["quote"])
@@ -772,6 +773,11 @@ class CoreParserTests(unittest.TestCase):
         checked = core_materials.prepare(self.task, [doc])
         self.assertEqual(checked["records"][0]["direction"], "output")
         self.assertIn("invoice_coverage_gap", {i["code"] for i in checked["issues"]})
+
+        heading = "电子发票（增值税专用发票）"
+        special = core_materials.parse(invoice_pdf(heading=heading), "专票.pdf", "invoice_detail", "special", self.mapper)
+        self.assertEqual(special["records"][0]["invoice_type"], heading)
+        self.assertEqual(special["records"][0]["field_sources"]["invoice_type"]["quote"], heading)
 
     def test_pdf_invoice_conflicting_totals_and_multiple_tickets_block(self):
         doc = core_materials.parse(invoice_pdf(total="114.00"), "票.pdf", "invoice_detail", "bad", self.mapper)

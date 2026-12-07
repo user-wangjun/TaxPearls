@@ -1,5 +1,8 @@
 id: R-002
 version: '2.0'
+effective_from: '2026-01-01'
+taxpayer_types:
+- general
 name: 一般计税应纳税额账申勾稽
 category: 内部勾稽
 tax_type: 增值税
