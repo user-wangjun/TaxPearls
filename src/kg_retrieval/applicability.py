@@ -54,7 +54,8 @@ def check(clause, policy, task, changes, *, source_cache=None, source_root=None,
               "effective_to": clause.get("effective_to") or policy.get("effective_to")}
     try:
         validate(policy)
-        policy_types = metadata(policy, 'tax_types_json', []) or [tax_type(policy['tax_type'])]
+        explicit_types = metadata(policy, 'tax_types_json', [])
+        policy_types = explicit_types or [tax_type(policy['tax_type'])]
         scope = metadata(policy, 'scope_json', {})
         source_metadata = metadata(policy, 'source_metadata_json', {})
     except (ValueError, TypeError):
@@ -62,9 +63,12 @@ def check(clause, policy, task, changes, *, source_cache=None, source_root=None,
         return result
     policy_type=tax_type(policy['tax_type'])
     supporting=policy_type in {'TAX_ADMIN','ACCOUNTING','SOCIAL_INSURANCE'} and policy_type!=task['tax_type']
-    if task["tax_type"] not in policy_types and not supporting:
+    unsplit_mixed = policy_type == 'MIXED' and not explicit_types and task['tax_type'] != 'MIXED'
+    if task["tax_type"] not in policy_types and not supporting and not unsplit_mixed:
         result.update(status="excluded", reasons=["税种不属于本次检查范围。"])
         return result
+    if unsplit_mixed:
+        result["reasons"].append("跨税种政策尚未拆分具体适用税种，须结合条款核实。")
     match = region_matches(policy.get("region_code"), task.get("region_code"))
     selected_region = canonical_region(task.get('region_code'))
     included = [canonical_region(r) for r in scope.get('included_regions', [])]

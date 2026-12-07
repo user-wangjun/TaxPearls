@@ -308,6 +308,10 @@ def interleave_ranked(groups, key):
 def subject_queries(query):
     """Retrieval vocabulary for distinct subjects, never an applicability rule."""
     groups = []
+    if (re.search('外币|美元|欧元|日元|港元|港币|英镑|人民币以外', query)
+            and re.search('销售额|结算|折算|汇率|增值税', query)):
+        groups.append(['销售额以人民币计算 人民币以外的货币结算',
+                       '以人民币以外的货币结算销售额 应当折合成人民币计算'])
     calculation = bool(re.search('销项.{0,8}减.{0,8}进项|一般计税.{0,10}应纳税额', query))
     if re.search('含税价|价税合计|含税销售额|不含税', query):
         groups.append(['价外税 销售额不包括增值税税额', '含税销售额 销售额 税率 征收率'])
@@ -594,7 +598,7 @@ def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budg
         merged = interleave_ranked(period_orders, lambda cid: cid)
         seen = set(merged)
         ordered = merged + [cid for cid in ordered if cid not in seen]
-    dependencies, pending_links, later_changes = {}, set(), []
+    dependencies, related_sources, pending_links, later_changes = {}, {}, set(), []
     comparison_date = as_of or scope.get('period_end')
     for edge in db.execute("SELECT * FROM Relationship WHERE from_type='Policy' AND to_type='Policy' "
                            "AND relation_type IN ('INTERPRETS','REPEALS','AMENDS','SUPPLEMENTS')"):
@@ -609,8 +613,13 @@ def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budg
             continue
         if not source:
             continue
-        for pid in (edge['from_id'], edge['to_id']):
-            dependencies.setdefault(pid, set()).add(source)
+        if edge['relation_type'] in {'AMENDS', 'REPEALS'}:
+            # The affected version needs proof of the change. The document
+            # announcing it can stand on its own original text.
+            dependencies.setdefault(edge['to_id'], set()).add(source)
+        else:
+            for pid in (edge['from_id'], edge['to_id']):
+                related_sources.setdefault(pid, set()).add(source)
         if edge['review_status'] != 'approved':
             pending_links.add(source)
     primary_order, ordered, expanded, expanding = ordered, [], set(), set()
@@ -624,6 +633,12 @@ def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budg
         expanded.add(cid)
         ordered.append(cid)
     for cid in primary_order:
+        expand(cid)
+    # Interpretations and supplements can add context when they fit. Put
+    # unranked context after the actual hits and their change evidence.
+    related = {source for cid in primary_order
+               for source in related_sources.get(clauses[cid]['policy_id'], set())}
+    for cid in sorted(related & eligible.keys()):
         expand(cid)
     payload = {'mode': 'public_rag', 'question': question, 'previous_questions': list(previous_questions),
                'region': region, 'as_of': as_of,
