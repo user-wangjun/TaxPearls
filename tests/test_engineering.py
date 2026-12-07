@@ -15,7 +15,7 @@ from copy import deepcopy
 from fastapi.testclient import TestClient
 from starlette.datastructures import UploadFile
 
-from src import loader, materials, render
+from src import engine, loader, materials, render
 from src.models import Company, Dataset
 from webapp import app as module
 from webapp.storage import Store, serialize_dataset, deserialize_dataset
@@ -109,10 +109,12 @@ class EngineeringTests(unittest.TestCase):
         self.assertIsNone(self.store.enabled_rule_ids())
         self.assertEqual(self.client.put('/api/rules/R-001/state', json={'enabled':False}).status_code, 200)
         enabled = self.store.enabled_rule_ids()
-        self.assertEqual(len(enabled), 23)
-        self.assertNotIn('R-001', enabled)
-        self.store.change_rule_state('R-025', True, self.admin, {'R-025', *enabled, 'R-001'})
-        self.assertNotIn('R-001', self.store.enabled_rule_ids())
+        configured = {rule.id for rule in engine.load_rules(ROOT / 'rules')}
+        self.assertEqual(enabled, configured - {'R-001'})
+        future_rule = 'R-031'
+        self.assertNotIn(future_rule, configured)
+        self.store.change_rule_state(future_rule, True, self.admin, configured | {future_rule})
+        self.assertEqual(self.store.enabled_rule_ids(), enabled | {future_rule})
 
     def test_material_sources_round_trip_and_legacy_do_not_invent_tables(self):
         data = Dataset(Company('来源测试', 'TEST', '', '2026'), [], {}, {}, sources=['关联资料.xlsx'])

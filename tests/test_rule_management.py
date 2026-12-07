@@ -67,8 +67,8 @@ class RuleManagementTests(unittest.TestCase):
                 initial = client.get('/api/knowledge/rule-catalog')
                 self.assertEqual(initial.status_code, 200, initial.text)
                 converted = [row for row in initial.json() if row['source'] == 'converted']
-                self.assertEqual(len(converted), 24)
-                self.assertEqual(len({row['rule_code'] for row in converted}), 24)
+                self.assertEqual(len(converted), 30)
+                self.assertEqual(len({row['rule_code'] for row in converted}), 30)
                 first = next(row for row in converted if row['rule_code'] == 'R-001')
                 self.assertEqual(first['review_status'], 'candidate')
                 self.assertTrue(first['legacy']['enabled'])
@@ -146,8 +146,9 @@ class RuleManagementTests(unittest.TestCase):
                     db.execute("UPDATE users SET active=1,role='platform_admin',org_id='org-a' WHERE id=?",(actor['id'],))
                     db.execute('UPDATE users SET '+change+' WHERE id=?',(actor['id'],))
                 with self.assertRaises(AccessDenied):
-                    store.set_rule_override(base.id,'2.1',candidate.logic,candidate.threshold_basis,
-                                            actor,'2.0',rule_snapshot=asdict(candidate))
+                    store.set_rule_override(base.id, '2.1', candidate.logic, candidate.threshold_basis,
+                                            actor, '2.0', candidate.effective_from, candidate.effective_to,
+                                            rule_snapshot=asdict(candidate))
                 self.assertEqual(store.rule_versions(),{})
                 self.assertEqual(store.rule_overrides(),{})
 
@@ -186,7 +187,8 @@ class RuleManagementTests(unittest.TestCase):
                 candidate = replace(base, version=version)
                 try:
                     target.set_rule_override(base.id, version, candidate.logic, candidate.threshold_basis,
-                                             actor, base.version, rule_snapshot=asdict(candidate))
+                                             actor, base.version, candidate.effective_from, candidate.effective_to,
+                                             rule_snapshot=asdict(candidate))
                     return "saved"
                 except ValueError as exc:
                     self.assertIn("规则版本已变化", str(exc))

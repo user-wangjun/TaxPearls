@@ -67,9 +67,10 @@ class PolicyTests(unittest.TestCase):
                 capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_catalog_preserves_24_rule_definitions_and_verified_official_evidence(self):
+    def test_catalog_preserves_rule_definitions_and_verified_official_evidence(self):
         baseline = [(p.name, p.read_bytes()) for p in (ROOT / 'rules').glob('*.yaml')]
-        self.assertEqual(len(engine.load_rules(ROOT / 'rules')), 24)
+        self.assertEqual({rule.id for rule in engine.load_rules(ROOT / 'rules')},
+                         {f'R-{number:03d}' for number in range(1, 31)})
         cat = policies.public_catalog()
         self.assertEqual(len(cat['policies']), 7)
         self.assertEqual(len(cat['sources']), 12)

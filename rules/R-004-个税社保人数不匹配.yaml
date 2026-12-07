@@ -1,5 +1,6 @@
 id: R-004
 version: '2.0'
+effective_from: '2019-01-01'
 name: 个税申报人数与社保人数差异
 category: 外部交叉
 tax_type: 个人所得税

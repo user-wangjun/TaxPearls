@@ -1,6 +1,7 @@
 """确定性 YAML 核对引擎；金额使用 Decimal，不执行 YAML 中的代码。"""
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
@@ -37,8 +38,9 @@ REQUIRED_FIELDS = {
     "id", "name", "category", "tax_type", "severity", "logic", "evidence",
     "legal_basis", "suggestion", "inputs", "scope", "threshold_basis", "references", "version",
 }
-OPTIONAL_FIELDS = {"description", "rule_level", "region"}
+OPTIONAL_FIELDS = {"description", "rule_level", "region", "effective_from", "effective_to", "taxpayer_types"}
 VALID_SEVERITY = {"high", "medium", "low"}
+VALID_TAXPAYER_TYPES = {"general", "small_scale"}
 OPS = {"add", "sub", "mul", "div", "min", "max"}
 
 
@@ -104,12 +106,12 @@ def _validate_logic(logic, depth=0) -> set[str]:
     if depth > 8 or not isinstance(logic, dict):
         raise RuleError("logic 必须为映射且嵌套不超过 8 层")
     kind = logic.get("type")
-    if kind == "all":
+    if kind in {"all", "any"}:
         if set(logic) != {"type", "conditions"}:
-            raise RuleError("all 仅支持 type 和 conditions")
+            raise RuleError(f"{kind} 仅支持 type 和 conditions")
         children = logic["conditions"]
         if not isinstance(children, list) or len(children) < 2:
-            raise RuleError("all.conditions 至少需要两项")
+            raise RuleError(f"{kind}.conditions 至少需要两项")
         return set().union(*(_validate_logic(c, depth + 1) for c in children))
     fields = {
         "deviation": {"left", "right", "threshold"},
@@ -178,6 +180,8 @@ def load_rules(rules_dir: str | Path) -> list[Rule]:
             if "description" in doc and not isinstance(doc["description"], str):
                 raise RuleError("description 必须为字符串")
             validate_rule_region(doc.get("rule_level", "unspecified"), doc.get("region", ""))
+            validate_rule_dates(doc.get("effective_from"), doc.get("effective_to"))
+            validate_taxpayer_types(doc.get("taxpayer_types", []))
             seen.add(doc["id"])
             rules.append(Rule(**doc, source_file=path.name))
         except (yaml.YAMLError, RuleError, ValueError, TypeError) as exc:
@@ -198,6 +202,40 @@ def validate_rule_region(level, region):
         raise RuleError("只有省市级规则可以填写 region 适用地域")
 
 
+def validate_rule_dates(effective_from, effective_to):
+    """Ensure optional rule effective dates are valid ISO dates in chronological order."""
+    if effective_to is not None and effective_from is None:
+        raise RuleError("effective_to 必须同时提供 effective_from")
+    for field_name, value in (("effective_from", effective_from), ("effective_to", effective_to)):
+        if value is None:
+            continue
+        if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise RuleError(f"{field_name} 必须是 YYYY-MM-DD 格式字符串")
+        try:
+            date.fromisoformat(value)
+        except ValueError as exc:
+            raise RuleError(f"{field_name} 不是有效日期：{value}") from exc
+    if effective_from and effective_to and effective_from > effective_to:
+        raise RuleError("effective_to 不能早于 effective_from")
+
+
+def validate_taxpayer_types(taxpayer_types):
+    """Ensure optional rule taxpayer_types only contain known taxpayer identities."""
+    if not isinstance(taxpayer_types, list) or any(
+        not isinstance(item, str) or item not in VALID_TAXPAYER_TYPES for item in taxpayer_types
+    ):
+        raise RuleError(f"taxpayer_types 必须是 {sorted(VALID_TAXPAYER_TYPES)} 的字符串列表")
+    if len(taxpayer_types) != len(set(taxpayer_types)):
+        raise RuleError("taxpayer_types 不得重复")
+
+
+def rule_matches_taxpayer(rule: Rule, taxpayer_type: str | None) -> bool:
+    """Return True when rule applies to all taxpayers or the selected taxpayer type."""
+    if not taxpayer_type or not rule.taxpayer_types:
+        return True
+    return taxpayer_type in rule.taxpayer_types
+
+
 def validate_rule_update(rule: Rule) -> Rule:
     """Validate a runtime rule update against the immutable rule contract.
 
@@ -209,6 +247,8 @@ def validate_rule_update(rule: Rule) -> Rule:
     if not isinstance(rule.version, str) or not rule.version.strip():
         raise RuleError("version 必须是非空字符串")
     validate_rule_region(rule.rule_level, rule.region)
+    validate_rule_dates(rule.effective_from, rule.effective_to)
+    validate_taxpayer_types(rule.taxpayer_types)
     if not isinstance(rule.threshold_basis, str) or not rule.threshold_basis.strip():
         raise RuleError("threshold_basis 必须是非空字符串")
     deps = _validate_logic(rule.logic)
@@ -252,12 +292,14 @@ def _expr(expr, dataset, rule):
 
 def _logic(logic, dataset, rule):
     kind = logic["type"]
-    if kind == "all":
+    if kind in {"all", "any"}:
         # 不短路：缺失任一必需证据均未执行，不能掩盖材料缺失。
         results = [_logic(c, dataset, rule) for c in logic["conditions"]]
-        hit = all(r[0] for r in results)
-        calc = "；且 ".join(f"[{r[2]} → {'命中' if r[0] else '未命中'}]" for r in results)
-        return hit, None, calc, "所有子条件同时命中"
+        hit = all(r[0] for r in results) if kind == "all" else any(r[0] for r in results)
+        sep = "；且 " if kind == "all" else "；或 "
+        calc = sep.join(f"[{r[2]} → {'命中' if r[0] else '未命中'}]" for r in results)
+        label = "所有子条件同时命中" if kind == "all" else "任一子条件命中"
+        return hit, None, calc, label
     if kind == "ratio_range":
         num, nl = _expr(logic["numerator"], dataset, rule)
         den, dl = _expr(logic["denominator"], dataset, rule)
@@ -308,7 +350,7 @@ def readiness(rule: Rule, dataset: Dataset) -> list[str]:
 
     def check(logic):
         kind = logic['type']
-        if kind == 'all':
+        if kind in {'all', 'any'}:
             for child in logic['conditions']:
                 check(child)
             return

@@ -1,18 +1,18 @@
 {
-  "compressed_sha256": "ede2a58b9b9f846ec8006151229822b8c031c0cc97720e8be7ae6ea094ec6bc7",
-  "content_sha256": "89257af332ff83f9d9b2bfca04d2800fe035d241e45a741af0dba2ffa50ff157",
   "format": "taxpearls-public-policy-v1",
-  "original_file_count": 940,
   "schema_version": 1,
   "snapshot": "snapshot.json.gz",
+  "compressed_sha256": "395653e4735a88314d7a6b70cb15b0550d946ea299d512e43ddc16b5d7bbf929",
+  "content_sha256": "72f7b60fb30f36b1357b2cb1c062c6799ec48defe2b6e5164af97fb513ca8851",
   "table_counts": {
     "Clause": 2388,
-    "Condition": 3731,
+    "Condition": 3740,
     "Entity": 27,
     "Exception": 470,
-    "Metric": 3943,
+    "Metric": 4004,
     "Policy": 159,
-    "Relationship": 13235,
-    "TaxRule": 1257
-  }
+    "Relationship": 13328,
+    "TaxRule": 1269
+  },
+  "original_file_count": 940
 }

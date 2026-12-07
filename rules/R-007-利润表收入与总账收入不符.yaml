@@ -1,5 +1,6 @@
 id: R-007
 version: '2.0'
+effective_from: '2024-07-01'
 name: 利润表收入与总账收入不符
 category: 内部勾稽
 tax_type: 综合

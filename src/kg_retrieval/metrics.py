@@ -68,6 +68,7 @@ def build_task_bundle(db, payload, task, rule_id, **options):
     fact_assessment = None
     task = {**task, "period_start": payload["task"]["start_date"], "period_end": payload["task"]["end_date"],
             "data_scope": "synthetic" if any(marker in payload["task"]["company_name"] for marker in ("纯合成测试", "仿真")) else "enterprise"}
+    task["taxpayer_type"] = payload["task"].get("taxpayer_type", "")
     if rule_id == vat.RULE:
         definitions, facts, checked = vat.resolve(definitions, payload)
         fact_assessment = vat.assess(facts, checked)
@@ -92,7 +93,8 @@ def mark_stale(payload):
         current = vat.resolve(definitions, payload)[1] if package.get("check", {}).get("rule_id") == vat.RULE else collect(definitions, payload["processing"], payload["task"])
         previous = {f["metric_id"]: f for f in package.get("facts", [])}
         scope = {key: payload["task"].get(key) for key in core_materials.SCOPE_FIELDS}
-        scope_changed = slot.get("input_scope", scope) != scope
+        scope_changed = (slot.get("input_scope", scope) != scope
+                         or (package.get("task", {}).get("taxpayer_type") or "") != (payload["task"].get("taxpayer_type") or ""))
         period_changed = any(package.get("task", {}).get(key, payload["task"][source]) != payload["task"][source]
                              for key, source in (("period_start", "start_date"), ("period_end", "end_date")))
         supporting_changed = evidence(payload) != package.get("supporting_materials", [])

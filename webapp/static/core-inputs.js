@@ -177,6 +177,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   const regions={"CN-11":"北京市","CN-12":"天津市","CN-13":"河北省","CN-14":"山西省","CN-15":"内蒙古自治区","CN-21":"辽宁省","CN-22":"吉林省","CN-23":"黑龙江省","CN-31":"上海市","CN-32":"江苏省","CN-33":"浙江省","CN-34":"安徽省","CN-35":"福建省","CN-36":"江西省","CN-37":"山东省","CN-41":"河南省","CN-42":"湖北省","CN-43":"湖南省","CN-44":"广东省","CN-45":"广西壮族自治区","CN-46":"海南省","CN-50":"重庆市","CN-51":"四川省","CN-52":"贵州省","CN-53":"云南省","CN-54":"西藏自治区","CN-61":"陕西省","CN-62":"甘肃省","CN-63":"青海省","CN-64":"宁夏回族自治区","CN-65":"新疆维吾尔自治区"};
   for(const [value,name] of Object.entries(regions)){const option=el("option","",name);option.value=value;$("coreRegion").append(option);}
   $("coreRegion").addEventListener("change",()=>{regionEdited=true;$("coreRegion").setAttribute("aria-invalid","false");});
+  const taxpayerTypes={"":"未选择：先按通用方式核对",general:"一般纳税人",small_scale:"小规模纳税人"};
+  $("coreTaxpayerType").addEventListener("change",()=>{scopeDirty=true;$("coreTaxpayerType").setAttribute("aria-invalid","false");});
   const scopeIds={company_name:"coreCompanyName",tax_no:"coreTaxNo",start_date:"coreStart",end_date:"coreEnd"};
   const rangeKind=$("coreRangeKind"),rangeMonth=$("coreRangeMonth"),rangeYear=$("coreRangeYear"),rangeQuarter=$("coreRangeQuarter");
   const rangeTrigger=$("coreDateRange"),calendar=$("coreRangeCalendar");
@@ -229,8 +231,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     closeCalendar();if(custom){updateRangeDisplay();return;}
     const range=selectedRange(kind);
     $("coreStart").value=range?.[0]||"";$("coreEnd").value=range?.[1]||"";updateRangeDisplay();}
-  const scopeRead=()=>({...Object.fromEntries(Object.entries(scopeIds).map(([key,id])=>[key,$(id).value.trim()])),range_kind:rangeKind.value||"custom"});
-  const scopeWrite=()=>{for(const [key,id] of Object.entries(scopeIds))$(id).value=current.task[key]||"";const kind=current.task.range_kind||current.range_kind;rangeKind.value=["month","quarter","year","custom"].includes(kind)?kind:"custom";writePeriodInputs(current.task.start_date||"");syncRange();$("coreClient").value=clients.some(c=>c.id===current.task.company_id)?current.task.company_id:"";scopeDirty=false;
+  const scopeRead=()=>({...Object.fromEntries(Object.entries(scopeIds).map(([key,id])=>[key,$(id).value.trim()])),range_kind:rangeKind.value||"custom",taxpayer_type:$("coreTaxpayerType").value||""});
+  const scopeWrite=()=>{for(const [key,id] of Object.entries(scopeIds))$(id).value=current.task[key]||"";const kind=current.task.range_kind||current.range_kind;rangeKind.value=["month","quarter","year","custom"].includes(kind)?kind:"custom";$("coreTaxpayerType").value=Object.hasOwn(taxpayerTypes,current.task.taxpayer_type||"")?(current.task.taxpayer_type||""):"";$("coreTaxpayerType").setAttribute("aria-invalid","false");writePeriodInputs(current.task.start_date||"");syncRange();$("coreClient").value=clients.some(c=>c.id===current.task.company_id)?current.task.company_id:"";scopeDirty=false;
     if(regionTaskId!==current.id){const saved=[...new Set(Object.values(current.tax_checks||{}).map(s=>s.bundle?.task?.region_code).filter(code=>code==="CN"||regions[code]))];$("coreRegion").value=saved.length===1&&saved[0]!=="CN"?saved[0]:"";regionTaskId=current.id;regionEdited=false;}
   };
   const deleteDialog=$("coreDeleteDialog");let deleteDecision=null;
@@ -442,6 +444,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     if(Object.keys(errors).length){inputFor(Object.keys(errors)[0]).focus?.();return;}
     const region=$("coreRegion").value||"CN";
     if(region!=="CN"&&!regions[region]){const message="企业所在地选项无效，请重新选择；也可留空，先匹配国家级政策。";$("coreRegion").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreRegion").focus?.();return;}
+    const taxpayerType=$("coreTaxpayerType").value||"";
+    if(!Object.hasOwn(taxpayerTypes,taxpayerType)){const message="纳税人身份选项无效，请重新选择。";$("coreTaxpayerType").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreTaxpayerType").focus?.();return;}
+    const checksUrl=taxpayerType?`/api/knowledge/checks?enterprise=true&taxpayer_type=${encodeURIComponent(taxpayerType)}`:"/api/knowledge/checks?enterprise=true";
     const owner=user()?.id,ticket=generation,id=current.id;
     const valid=()=>owner===user()?.id&&ticket===generation&&enabled()&&current?.id===id;
     const stage=message=>{checkProgress.message=message;renderChecks();};
@@ -452,7 +457,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       if(Object.keys(current.scope_errors||{}).length||current.task.scope_confirmed===false)
         throw new Error("企业与检查区间尚未核对通过，请补全页面提示后重试。");
       stage("正在读取检查项目与 AI 配置…");
-      const [rules,status]=await Promise.all([api("/api/knowledge/checks?enterprise=true"),api("/api/knowledge/retrieval/status")]);
+      const [rules,status]=await Promise.all([api(checksUrl),api("/api/knowledge/retrieval/status")]);
       if(!valid())return current;
       if(!Array.isArray(rules)||!rules.length)throw new Error("尚无可用检查项目，请先配置核查规则。");
       if(!status.ai_configured)throw new Error("尚未配置 AI 服务，请先完成 AI 服务配置后重新开始检查。");
@@ -732,7 +737,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   const materialNames={...kinds,supporting_material:"额外材料"};
   const json = value => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});
   const button = (text, fn) => {const n=el("button","btn re",text);n.type="button";n.onclick=fn;return n;};
-  function clearScope(){regionTaskId=null;regionEdited=false;$("coreRegion").value="";$("coreRegion").setAttribute("aria-invalid","false");for(const id of Object.values(scopeIds))$(id).value="";rangeKind.value="custom";writePeriodInputs("");syncRange();$("coreClient").value="";scopeDirty=attempted=false;displayErrors({});}
+  function clearScope(){regionTaskId=null;regionEdited=false;$("coreRegion").value="";$("coreRegion").setAttribute("aria-invalid","false");$("coreTaxpayerType").value="";$("coreTaxpayerType").setAttribute("aria-invalid","false");for(const id of Object.values(scopeIds))$(id).value="";rangeKind.value="custom";writePeriodInputs("");syncRange();$("coreClient").value="";scopeDirty=attempted=false;displayErrors({});}
   function reset() {clearTimeout(jobPoll);jobPoll=null;activeCheck?.abort();activeCheck=null;regionEdited=false;reportState=null;checkFolds.clear();checkFoldScope=null;checkPage=0;checkProgress=null;$("coreCheckResult").replaceChildren();$("coreCheckResult").hidden=true;$("coreActionStatus").replaceChildren();generation++;activeUpload?.abort();activeUpload=null;currentUpload?.finish(false);waitingUploads.splice(0).forEach(item=>item.finish(false));uploadRun=currentUpload=null;uploadsPaused=false;uploadStates.clear();uploadViews.clear();fileDetails.clear();current=null;busy=dirty=scopeDirty=attempted=false;closeCalendar();if(deleteDialog.open)deleteDialog.close("cancel");if(identityDialog.open)identityDialog.close("cancel");displayErrors({});renderIdentityCandidates();clients=[];$("coreClient").replaceChildren();$("coreTaskResult").replaceChildren();$("coreTaskHistory").replaceChildren();taskControls(false);if(formOwner!==user()?.id||!enabled())clearScope();formOwner=user()?.id;}
   async function action(fn, saving=false, uploading=false, regionForNewTask=null) {
     if(busy||!enabled())return;
