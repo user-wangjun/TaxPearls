@@ -52,7 +52,7 @@ class VATV12Acceptance(unittest.TestCase):
         scene=next(s for s in fixture.data('demo_business_scenarios.json') if s['scenario_id']==sid)
         response=self.client.post('/api/enterprise/input-tasks',json={'company_name':'纯合成测试V12-'+sid,
             'tax_no':fixture.TAX,'start_date':scene['period_start'],'end_date':scene['period_end'],
-            'applicable_forms':['DEMO必需附表'] if sid=='S07' else []})
+            'applicable_forms':['DEMO必需附表'] if sid=='S07' else [],'taxpayer_type':'general'})
         self.assertEqual(response.status_code,200,response.text);task=response.json()
         if any(r['scenario_id']==sid for r in fixture.rows('demo_vat_returns.csv')):
             task=self.upload(task,fixture.workbook(scene,'vat_declaration',revision=version),'DEMO申报.xlsx','vat_declaration')

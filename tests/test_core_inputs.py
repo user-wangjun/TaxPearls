@@ -1422,7 +1422,8 @@ class CoreAPITests(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_scope(task)
         result = self.scope(task, company_name="文件读取测试企业",
-                            start_date="2026-01-01", end_date="2026-01-31", confirm=True)
+                            start_date="2026-01-01", end_date="2026-01-31",
+                            taxpayer_type="general", confirm=True)
         self.assertEqual(result.status_code, 200, result.text)
         confirmed = result.json()
         require_scope(confirmed)
@@ -1676,6 +1677,27 @@ class CoreAPITests(unittest.TestCase):
             self.assertEqual(r.status_code, 422, r.text)
             self.assertIn("企业与检查区间", r.text)
             model.assert_not_called()
+
+    def test_missing_taxpayer_type_blocks_check_entry_points(self):
+        # A fully confirmed scope without an identity must still refuse to run
+        # checks: the identity decides which rules apply to the client.
+        task = self.client.post("/api/enterprise/input-tasks", json={
+            "company_name": "身份缺失测试企业", "tax_no": TAX,
+            "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": []}).json()
+        self.assertTrue(task["task"]["scope_confirmed"])
+        from webapp.core_inputs import require_scope
+        with self.assertRaises(ValueError) as raised:
+            require_scope(task)
+        self.assertIn("纳税人身份", str(raised.exception))
+        with patch("webapp.knowledge_evidence.analyze") as model:
+            r = self.client.post("/api/knowledge/retrieve", json={"task_id": task["id"],
+                "expected_revision": task["revision"], "rule_id": "VAT-R01", "use_ai": True})
+            self.assertEqual(r.status_code, 422, r.text)
+            self.assertIn("纳税人身份", r.text)
+            model.assert_not_called()
+        confirmed = self.scope(task, taxpayer_type="general", confirm=True).json()
+        self.assertTrue(confirmed["task"]["scope_confirmed"])
+        require_scope(confirmed)
 
     def test_mapping_and_ocr_use_admin_extraction_keys_instead_of_other_purposes(self):
         root = self.store.create_user("core-root", "Core-test-2026!", "平台", "platform_admin", "platform")

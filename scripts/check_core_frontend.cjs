@@ -33,7 +33,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Node("div"));return ids.get(id);};
   const errors=[],calls=[],continued=[],analyzedRules=[];let actor={id:"one",role:"org_admin"},fail=false,failScope=false,delay=null,failDelete=false,identityFailure=null,failAI=false,failedBatch=false,aiReady=true,acceptance=true,holdHistory=null,aiDelay=null,failAIRule=null,timeoutAI=false,expectedRegion="CN-33";
   let checkRules=[{rule_id:"VAT-R01",name:"销项与申报核对"},{rule_id:"R-001",name:"收入核对"}];
-  const sample={id:"task",revision:1,scope_period_candidates:[{start_date:"2026-01-01",end_date:"2026-01-31",sources:[{file_id:"f",position:"Sheet1"}]}],task:{company_name:"企业",tax_no:"91310000123456789A",start_date:"2026-01-01",end_date:"2026-01-31",range_kind:"month",
+  const sample={id:"task",revision:1,scope_period_candidates:[{start_date:"2026-01-01",end_date:"2026-01-31",sources:[{file_id:"f",position:"Sheet1"}]}],task:{company_name:"企业",tax_no:"91310000123456789A",start_date:"2026-01-01",end_date:"2026-01-31",range_kind:"month",taxpayer_type:"general",
       scope_origins:{},scope_candidates:{start_date:[{value:"2026-01-01",sources:[{file_id:"f",position:"Sheet1"}]}],end_date:[{value:"2026-01-31",sources:[{file_id:"f",position:"Sheet1"}]}]},applicable_forms:null},
     processing:{status:"needs_completion",issues:[],notices:[],records:[],scope:{kind:"month",start_date:"2026-01-01",end_date:"2026-01-31",confirmed:false,outside_records:0,unknown_date_records:0},boundary:"规则核验前"},
     documents:[{id:"review-pdf",name:"进项.pdf",material_type:"invoice_detail",records:[],parts:[],sha256:"synthetic-pdf",pdf_candidate:true},
@@ -350,6 +350,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   $("coreCompanyName").value="企 业";$("coreCompanyName").listeners.input();
   $("coreTaxNo").value="91310000123456789a";$("coreTaxNo").listeners.input();
   assert.equal($("coreCompanyName")["aria-invalid"],"false");assert.equal($("coreTaxNo")["aria-invalid"],"false");
+  $("coreTaxpayerType").value="general";$("coreTaxpayerType").listeners.change();
   $("coreRegion").value="";expectedRegion="CN";await find("开始检查").onclick();
   assert.equal(analyzedRules.length,2,"no region defaults to national checks");assert.equal(calls.filter(c=>c.url==="/api/knowledge/check-runs").length,1,"one streamed request coordinates both rules");
   assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查结果"));

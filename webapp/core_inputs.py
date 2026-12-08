@@ -142,6 +142,11 @@ def scope_errors(payload):
 
 def require_scope(payload):
     errors = scope_errors(payload)
+    # The taxpayer identity drives rule filtering (rule_matches_taxpayer); an
+    # unset identity would run rules outside the client's regime and dilute
+    # result precision, so every check entry point requires it explicitly.
+    if not payload["task"].get("taxpayer_type"):
+        errors["taxpayer_type"] = "请选择纳税人身份。"
     if errors or not payload["task"].get("scope_confirmed", True):
         raise ValueError("请先核对企业与检查区间：" + "；".join(list(errors.values()) or ["文件读取的字段须确认后才能开始检查。 "]))
 

@@ -336,7 +336,7 @@ class BindingHTTPTests(unittest.TestCase):
 
     def task(self):
         task=self.client.post('/api/enterprise/input-tasks',json={'company_name':'纯合成测试规则企业','tax_no':TAX,
-              'start_date':'2026-01-01','end_date':'2026-01-31','applicable_forms':[]}).json()
+              'start_date':'2026-01-01','end_date':'2026-01-31','applicable_forms':[],'taxpayer_type':'general'}).json()
         wb=load_workbook(BytesIO(book('account_balance')));s=wb.active;s['A6']='6001';s['B6']='主营业务收入';s['E6']='980000.00';s.append(['6051','其他业务收入','0','0','0','0'])
         raw=BytesIO();wb.save(raw);wb.close();task=self.upload(task,'account_balance',raw.getvalue())
         wb=load_workbook(BytesIO(book('vat_declaration')));wb.active['C6']='1000000.00';raw=BytesIO();wb.save(raw);wb.close()

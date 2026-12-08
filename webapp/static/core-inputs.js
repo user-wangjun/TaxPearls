@@ -377,6 +377,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   }
   rangeTrigger.setAttribute("aria-describedby","coreStartError coreEndError");
   const rangeError=el("small","core-field-error");rangeError.id="coreRangeKindError";rangeError.hidden=true;rangeKind.setAttribute("aria-describedby",rangeError.id);rangeKind.after?.(rangeError);fieldErrors.range_kind=rangeError;
+  const taxpayerError=el("small","core-field-error");taxpayerError.id="coreTaxpayerTypeError";taxpayerError.hidden=true;$("coreTaxpayerType").setAttribute("aria-describedby",taxpayerError.id);$("coreTaxpayerType").after?.(taxpayerError);fieldErrors.taxpayer_type=taxpayerError;
+  $("coreTaxpayerType").addEventListener("change",()=>{scopeDirty=true;const errors=validateScope();displayErrors(attempted?errors:Object.fromEntries(Object.entries(errors).filter(([field])=>scopeRead()[field])),attempted?[...Object.keys(scopeIds),"taxpayer_type"]:"taxpayer_type");});
   function validateRange(value){
     const kind=value.range_kind||"custom",errors={};
     if(!["month","quarter","year","custom"].includes(kind)){errors.range_kind="检查范围方式无效。";return errors;}
@@ -387,7 +389,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       (ys===ye&&ms===1&&ds===1&&me===12&&de===31);
     if(!aligned)errors.range_kind=`按${{month:"月份",quarter:"季度",year:"年度"}[kind]}检查时，起止日期须覆盖完整自然${{month:"月",quarter:"季度",year:"年度"}[kind]}。`;
     return errors;}
-  function validateScope(){const value=scopeRead(),errors=identityFieldErrors(value);for(const [key,label] of Object.entries({start_date:"检查起始日",end_date:"检查终止日"}))if(!value[key])errors[key]="请填写"+label+"，或从材料读取后核对。";
+  function validateScope(){const value=scopeRead(),errors=identityFieldErrors(value);if(!value.taxpayer_type)errors.taxpayer_type="请选择纳税人身份。";for(const [key,label] of Object.entries({start_date:"检查起始日",end_date:"检查终止日"}))if(!value[key])errors[key]="请填写"+label+"，或从材料读取后核对。";
     const selected=clients.find(c=>c.id===$("coreClient").value);if(selected&&value.tax_no.replace(/\s/g,"").toUpperCase()!==selected.taxpayer_id.replace(/\s/g,"").toUpperCase())errors.tax_no="所选企业与填写税号不一致，请核对或切换为新企业。";
     if(value.start_date&&value.end_date&&value.start_date>value.end_date)errors.end_date="检查终止日不能早于起始日。";
     Object.assign(errors,validateRange(value),identityErrors(value));return errors;}
@@ -431,8 +433,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       actions.hidden=false;actions.append(button("一键采用文件信息",()=>apply(["company_name","tax_no",...(periods.length?["period"]:[])],unique)));
     }
   }
-  function inputFor(key){return key==="range_kind"?rangeKind:["start_date","end_date"].includes(key)?rangeTrigger:$(scopeIds[key]);}
-  function displayErrors(errors,keys=Object.keys(scopeIds)){for(const key of [...new Set([...keys,"range_kind"])]){if(!fieldErrors[key])continue;const message=errors[key]||"";fieldErrors[key].textContent=message;fieldErrors[key].hidden=!message;inputFor(key)?.setAttribute?.("aria-invalid",String(!!message));}rangeTrigger.setAttribute("aria-invalid",String(!fieldErrors.start_date.hidden||!fieldErrors.end_date.hidden));for(const key of ["company_name","tax_no"])if(identityLinks[key])identityLinks[key].textContent=identityErrors(scopeRead())[key]?"查看差异":"查看识别结果";}
+  function inputFor(key){return key==="range_kind"?rangeKind:key==="taxpayer_type"?$("coreTaxpayerType"):["start_date","end_date"].includes(key)?rangeTrigger:$(scopeIds[key]);}
+  function displayErrors(errors,keys=[...Object.keys(scopeIds),"taxpayer_type"]){for(const key of [...new Set([...keys,"range_kind","taxpayer_type"])]){if(!fieldErrors[key])continue;const message=errors[key]||"";fieldErrors[key].textContent=message;fieldErrors[key].hidden=!message;inputFor(key)?.setAttribute?.("aria-invalid",String(!!message));}rangeTrigger.setAttribute("aria-invalid",String(!fieldErrors.start_date.hidden||!fieldErrors.end_date.hidden));for(const key of ["company_name","tax_no"])if(identityLinks[key])identityLinks[key].textContent=identityErrors(scopeRead())[key]?"查看差异":"查看识别结果";}
   rangeKind.addEventListener("change",()=>{scopeDirty=true;writePeriodInputs($("coreStart").value);syncRange();displayErrors(attempted?validateScope():{});});
   for(const input of [rangeMonth,rangeYear,rangeQuarter])input.addEventListener("change",()=>{scopeDirty=true;syncRange();displayErrors(attempted?validateScope():{});});
   syncRange();
@@ -445,8 +447,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     const region=$("coreRegion").value||"CN";
     if(region!=="CN"&&!regions[region]){const message="企业所在地选项无效，请重新选择；也可留空，先匹配国家级政策。";$("coreRegion").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreRegion").focus?.();return;}
     const taxpayerType=$("coreTaxpayerType").value||"";
-    if(!Object.hasOwn(taxpayerTypes,taxpayerType)){const message="纳税人身份选项无效，请重新选择。";$("coreTaxpayerType").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreTaxpayerType").focus?.();return;}
-    const checksUrl=taxpayerType?`/api/knowledge/checks?enterprise=true&taxpayer_type=${encodeURIComponent(taxpayerType)}`:"/api/knowledge/checks?enterprise=true";
+    if(!taxpayerType||!Object.hasOwn(taxpayerTypes,taxpayerType)){const message=taxpayerType?"纳税人身份选项无效，请重新选择。":"请选择纳税人身份。";$("coreTaxpayerType").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreTaxpayerType").focus?.();return;}
+    const checksUrl=`/api/knowledge/checks?enterprise=true&taxpayer_type=${encodeURIComponent(taxpayerType)}`;
     const owner=user()?.id,ticket=generation,id=current.id;
     const valid=()=>owner===user()?.id&&ticket===generation&&enabled()&&current?.id===id;
     const stage=message=>{checkProgress.message=message;renderChecks();};
