@@ -583,6 +583,7 @@ class AgentLoopHTTPTests(unittest.TestCase):
         created = self.client.post("/api/enterprise/input-tasks", json={
             "company_name": "纯合成测试企业", "tax_no": TAX,
             "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": [],
+            "taxpayer_type": "general",
         })
         self.assertEqual(created.status_code, 200, created.text)
         task = created.json()
@@ -641,6 +642,13 @@ class AgentLoopHTTPTests(unittest.TestCase):
         self.assertEqual(rechecked.json()["tax_checks"][by_code["R-009"]]["bundle"]["task"]["taxpayer_type"], "small_scale")
 
     def test_http_retrieve_and_check_runs_persist_agent_loop_and_preserve_recheck_hash(self):
+        # The whole method runs against synthetic fixture rules (R01/R03) that
+        # live outside the rules/ directory, so the identity allowlist built
+        # from effective_rules() can never contain them. Identity filtering is
+        # covered by test_taxpayer_scope_filters_* with real catalogue rules.
+        identity_filter = patch("webapp.knowledge_evidence.task_check_ids", return_value=None)
+        identity_filter.start()
+        self.addCleanup(identity_filter.stop)
         task = self._task()
         reflect_turn = {"n": 0}
 

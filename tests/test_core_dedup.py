@@ -373,7 +373,7 @@ class RecordIndexAPITests(unittest.TestCase):
             completed = helper.client.post(base + "/complete", json={"expected_revision": checked["revision"], "report_version": 1})
             self.assertEqual(completed.status_code, 200, completed.text)
             created = helper.client.post("/api/enterprise/input-tasks", json={"company_name": "纯合成测试企业", "tax_no": TAX,
-                "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": []}).json()
+                "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": [], "taxpayer_type": "general"}).json()
             workbook = load_workbook(BytesIO(core.book("vat_declaration")))
             workbook.active["C6"] = "200.0123"
             stream = BytesIO(); workbook.save(stream); workbook.close()
