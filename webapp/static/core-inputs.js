@@ -468,7 +468,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       const watch=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),300000);};
       const completed=new Set();watch();
       try{await api("/api/knowledge/check-runs",{...json({task_id:id,expected_revision:current.revision,
-        rule_ids:rules.map(rule=>rule.rule_id),region_code:region,use_ai:true}),signal:controller.signal,
+        rule_ids:rules.map(rule=>rule.rule_id),region_code:region,use_ai:true,agent_max_rounds:3}),signal:controller.signal,
         onEvent:event=>{
           if(!valid())return false;watch();
           if(event.type==="started")stage(`正在进行 AI 分析（最多同时 ${event.concurrency} 项）…`);
@@ -707,6 +707,30 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
         }
         card.append(parts);
       }
+      if(!legacy&&ai?.agent_loop?.rounds?.length){
+        const loop=ai.agent_loop,supplements=loop.supplemental_clauses||[];
+        const applicable=supplements.filter(item=>item.applicability==="applicable").length;
+        const {details:trace}=checkDisclosure(`${foldKey}:agent-loop`,`自主检索规划轨迹 · ${loop.rounds_executed}/${loop.max_rounds} 轮 · ${loop.final_score} 分`);
+        trace.append(el("p","material-note",`最终充分性得分：${loop.final_score} / 100 分（阈值 ${loop.score_threshold??85} 分）· 补检 ${supplements.length} 条，其中适用 ${applicable} 条`));
+        trace.append(el("p","muted","停止原因："+(loop.stop_reason_label||loop.stop_reason||"已完成")));
+        const checkNames={tax_type_aligned:"税种一致",core_behavior_covered:"核心行为覆盖",exceptions_grounded:"例外原文完备",cross_references_resolved:"引文关联补齐",supporting_clues_covered:"佐证线索覆盖"};
+        for(const round of loop.rounds){
+          const bd=round.score_breakdown||{};
+          trace.append(el("p","",`第 ${round.round} 轮 · 总分 ${round.score} 分（程序 ${bd.deterministic??0}/60 + 清单 ${bd.checklist??0}/40）· ${round.decision==="continue"?"继续补检":"停止"}`));
+          const flags=Object.entries(checkNames).map(([k,label])=>`${round.checklist?.[k]?"✓":"✗"} ${label}`).join(" · ");
+          trace.append(el("p","muted","核对清单："+flags));
+          for(const act of round.planned_actions||[]){
+            const target=act.action==="expand_graph"?"扩展图谱关联条款":`检索政策「${act.query}」`;
+            trace.append(el("p","muted",`规划动作：${target}${act.reason?" — "+act.reason:""}`));
+          }
+          if((round.planned_actions||[]).length||round.retrieved_count||round.added_clause_ids?.length||round.rejected_clause_ids?.length){
+            const rs=round.rejection_summary||{},reasons=[rs.tax_type_mismatch&&`税种不符 ${rs.tax_type_mismatch}`,rs.out_of_period&&`期间不符 ${rs.out_of_period}`,rs.region_mismatch&&`地区不符 ${rs.region_mismatch}`].filter(Boolean);
+            const reasonText=reasons.length?`（${reasons.join("、")}）`:"";
+            trace.append(el("p","muted",`检索结果：候选 ${round.retrieved_count??0} 条 · 补检新增 ${round.added_clause_ids?.length||0} 条 · 淘汰 ${round.rejected_clause_ids?.length||0} 条${reasonText}`));
+          }
+        }
+        card.append(trace);
+      }
       const archived=renderReviewGaps(card,pack,legacy,foldKey);
       if(legacy&&ai?.reason)archived.add(ai.reason);
       if(archived.size){const {details:history}=checkDisclosure(`${foldKey}:history`,"旧版处理记录（仅供追溯）");for(const message of archived)history.append(el("p","muted",message));card.append(history);}
@@ -720,8 +744,13 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       }
       card.append(facts);
       const {details:basis}=checkDisclosure(`${foldKey}:basis`,"参考依据与核实事项");
-      for(const item of [...(pack.policy_evidence||[]),...(pack.policy_leads||[])]){
-        basis.append(el("p","",[item.title,item.clause_id].filter(Boolean).join(" · ")),el("p","muted",item.text));
+      const seenBasis=new Set();
+      for(const item of [...(pack.policy_evidence||[]),...(pack.policy_leads||[]),...(ai?.agent_loop?.supplemental_clauses||[])]){
+        if(!item.clause_id||seenBasis.has(item.clause_id))continue;
+        seenBasis.add(item.clause_id);
+        const status={applicable:"适用",context_only:"仅作背景",needs_review:"待复核"}[item.applicability];
+        const round=item.discovered_in_round?`第 ${item.discovered_in_round} 轮自主补检`:"";
+        basis.append(el("p","",[item.title,item.document_no,status,round].filter(Boolean).join(" · ")),el("p","muted",item.text));
         if(/^https?:\/\//i.test(item.source_url||"")){const link=el("a","","查看原文");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";basis.append(link);}
       }
       card.append(basis,button("收起本项",close));root.append(card);

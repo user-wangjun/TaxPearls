@@ -81,7 +81,29 @@
     const filtered=section("过滤与待核实线索");for(const item of route.excluded)filtered.append(el("p","muted",item.clause_id+"："+item.reasons.join("；")));for(const item of data.policy_leads)filtered.append(el("p","material-note",item.clause_id+"："+item.reasons.join("；")),el("p","kg-original",item.text));
     if(data.batching.requires_joint_review||data.batching.unsplittable)root.append(el("p","material-note",`已按类别组织 ${data.batching.part_count} 批材料，跨批次依据需要联合复核。`));
     for(const batch of result.ai?.batches||[])root.append(el("p","muted",`${batch.part_number}/${data.batching.part_count} · ${batch.category_name}${batch.group?" · "+batch.group:""} · ${batch.status==="completed"?"已完成":"待复核"}`));
-    if(result.ai?.usage?.length){const tokens=result.ai.usage.reduce((n,row)=>n+(row.usage?.total_tokens||0),0);root.append(el("p","muted",`本次 AI 上游用量：${tokens} Token；重复查看复用缓存。`));}if(result.ai){const ai=section("AI 辅助分析 · "+(result.ai.validated?"引用已回查":"仍需复核"));ai.open=true;if(result.ai.reason)ai.append(el("p","material-note",result.ai.reason));for(const claim of result.ai.assessments||[])ai.append(el("p","kv",claim.text),el("p","muted","条款："+claim.clause_ids.join("、")+"；企业来源："+claim.source_ids.join("、")),el("p","muted","需补充："+(claim.required_materials.join("、")||"请复核原始材料")));}
+    if(result.ai?.usage?.length){const tokens=result.ai.usage.reduce((n,row)=>n+(row.usage?.total_tokens||0),0);root.append(el("p","muted",`本次 AI 上游用量：${tokens} Token；重复查看复用缓存。`));}
+    if(result.ai?.agent_loop?.rounds?.length){
+      const loop=result.ai.agent_loop,supplements=loop.supplemental_clauses||[];
+      const applicable=supplements.filter(item=>item.applicability==="applicable").length;
+      const trace=section(`自主检索规划轨迹 · ${loop.rounds_executed}/${loop.max_rounds} 轮 · ${loop.final_score} 分`);
+      trace.append(el("p","material-note",`最终充分性得分：${loop.final_score}/100 · 补检 ${supplements.length} 条，其中适用 ${applicable} 条`));
+      trace.append(el("p","muted","停止原因："+(loop.stop_reason_label||loop.stop_reason)));
+      for(const round of loop.rounds){
+        trace.append(el("p","kv",`第 ${round.round} 轮 · ${round.score} 分 · ${round.decision==="continue"?"继续补检":"停止"}`));
+        for(const action of round.planned_actions||[]){
+          trace.append(el("p","muted",action.action==="expand_graph"?"扩展图谱关联条款":`检索政策「${action.query}」`));
+        }
+        if(round.added_clause_ids?.length)trace.append(el("p","muted",`补检新增 ${round.added_clause_ids.length} 条`));
+      }
+      if(supplements.length){
+        const clauses=section(`补检条款（${supplements.length}）`);
+        for(const item of supplements){
+          const status={applicable:"适用",context_only:"仅作背景",needs_review:"待复核"}[item.applicability];
+          clauses.append(el("p","kv",[item.title,item.document_no,status].filter(Boolean).join(" · ")),el("p","kg-original",item.text));
+        }
+      }
+    }
+    if(result.ai){const ai=section("AI 辅助分析 · "+(result.ai.validated?"引用已回查":"仍需复核"));ai.open=true;if(result.ai.reason)ai.append(el("p","material-note",result.ai.reason));for(const claim of result.ai.assessments||[])ai.append(el("p","kv",claim.text),el("p","muted","条款："+claim.clause_ids.join("、")+"；企业来源："+claim.source_ids.join("、")),el("p","muted","需补充："+(claim.required_materials.join("、")||"请复核原始材料")));}
     const raw=section("完整材料包 JSON");raw.append(el("pre","kg-json",JSON.stringify(data,null,2)));
     const download=el("button",null,"导出本次材料包");download.type="button";download.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"})),a=el("a");a.href=url;a.download="evidence-"+data.bundle_id.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};root.append(download);
     message(result.saved?"已保存检查版本 "+result.revision+(result.cached?"，复用未变化的检查结果":""):"仅查看本地政策检索，没有读取企业材料");
@@ -90,7 +112,7 @@
     if(busy||!currentUser?.id)return;if(reviewDirty){message("请先保存本项取数与口径核对，再运行检查。");return;}if(!$kg("kgEvidenceForm").reportValidity())return;
     const ticket=++generation,identity=currentUser.id,task=tasks.find(t=>t.id===$kg("kgTask").value);
     busy=true;$kg("kgEvidenceFields").disabled=true;message(useAI?"正在基于本次材料包辅助分析…":"正在本地检索并核对材料…");
-    try{const result=await api("/api/knowledge/retrieve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rule_id:$kg("kgRule").value,topic:$kg("kgTopic").value.trim(),task_id:task?.id||null,expected_revision:task?.revision??null,region_code:$kg("kgRegion").value,period_start:$kg("kgStart").value||null,period_end:$kg("kgEnd").value||null,token_budget:Number($kg("kgTokenBudget").value)||null,use_ai:useAI})});if(!current(ticket,identity))return;if(task){task.revision=result.revision;if(detail){detail.revision=result.revision;(detail.tax_checks??={})[result.bundle.check.rule_id]=result;savedChecks();}}show(result);if(task)await archiveReport(ticket,identity);}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity)){busy=false;$kg("kgEvidenceFields").disabled=false;buttons();}}
+    try{const result=await api("/api/knowledge/retrieve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rule_id:$kg("kgRule").value,topic:$kg("kgTopic").value.trim(),task_id:task?.id||null,expected_revision:task?.revision??null,region_code:$kg("kgRegion").value,period_start:$kg("kgStart").value||null,period_end:$kg("kgEnd").value||null,token_budget:Number($kg("kgTokenBudget").value)||null,use_ai:useAI,...(useAI?{agent_max_rounds:3}:{})})});if(!current(ticket,identity))return;if(task){task.revision=result.revision;if(detail){detail.revision=result.revision;(detail.tax_checks??={})[result.bundle.check.rule_id]=result;savedChecks();}}show(result);if(task)await archiveReport(ticket,identity);}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity)){busy=false;$kg("kgEvidenceFields").disabled=false;buttons();}}
   }
   async function archiveReport(ticket=++generation,identity=currentUser?.id){
     if(!detail)return;const id=detail.id,manual=!busy;busy=true;buttons();$kg("kgReportStatus").textContent="正在冻结本次检查报告…";

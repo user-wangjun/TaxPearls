@@ -13,7 +13,7 @@ from threading import Lock
 from fastapi import Cookie, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.kg_retrieval import batching, bundle, metrics, relation_search, semantic_search, outbound
+from src.kg_retrieval import agent_loop, batching, bundle, metrics, relation_search, semantic_search, outbound
 from src.kg_retrieval.common import digest, implementation_fingerprint
 from webapp import core_inputs, material_batches as batches, members
 from webapp import knowledge_batches
@@ -69,11 +69,14 @@ def legal_claim(text):
     return positive_claim(text, r"(?:确认|确定)(?:违法|偷税|逃税|享受优惠)|应补缴税款|全面合规|不存在任何税务风险")
 
 
-def analysis_profile(settings, output_tokens=None):
-    return digest([settings.base_url, settings.effective_model, settings.reasoning_effort,
-                   settings.reasoning_protocol, settings.disable_thinking, settings.json_mode,
-                   output_tokens if output_tokens is not None else settings.max_tokens, digest(ANALYSIS_PROMPT),
-                   AI_VALIDATION_VERSION])
+def analysis_profile(settings, output_tokens=None, *, agent_max_rounds=1):
+    items = [settings.base_url, settings.effective_model, settings.reasoning_effort,
+             settings.reasoning_protocol, settings.disable_thinking, settings.json_mode,
+             output_tokens if output_tokens is not None else settings.max_tokens, digest(ANALYSIS_PROMPT),
+             AI_VALIDATION_VERSION]
+    if agent_max_rounds > 1:
+        items.extend(['agent_loop', agent_loop.VERSION, agent_max_rounds])
+    return digest(items)
 
 
 def acceptance_gate(path=None):
@@ -175,11 +178,30 @@ def validate_saved_analysis(analysis, package):
                 raise ValueError('历史分析批次与本次证据不一致。')
             validate_answer({'assessments': result['assessments']}, {**package, **scope})
             claims.update((digest(claim), claim) for claim in result['assessments'])
+        agent_data = analysis.get('agent_loop') or {}
+        supplemental = agent_data.get('supplemental_clauses', [])
+        delta_results = agent_data.get('delta_batch_results', [])
+        clause_map = {c['clause_id']: c for c in supplemental if c.get('clause_id')}
+        for dr in delta_results:
+            cids = dr.get('clause_ids')
+            if (dr.get('status') != 'completed' or type(dr.get('round')) is not int or dr['round'] < 2
+                    or not isinstance(cids, list) or not cids or any(cid not in clause_map for cid in cids)):
+                raise ValueError('历史自主补检批次记录不完整。')
+            expected_id = digest({'round': dr['round'], 'clause_ids': cids, 'bundle_id': package['bundle_id']})
+            if dr.get('batch_id') != expected_id:
+                raise ValueError('历史自主补检批次与本次证据不一致。')
+            matched = [clause_map[cid] for cid in cids]
+            validate_answer({'assessments': dr['assessments']},
+                            {**package, 'policy_evidence': [], 'policy_leads': matched, 'bundle_status': 'needs_review'})
+            claims.update((digest(claim), claim) for claim in dr['assessments'])
         if analysis['assessments'] != list(claims.values()):
             raise ValueError('汇总分析与已校验的分批记录不一致。')
-        if analysis.get('batch_summary') != knowledge_batches.summarize(package, results):
+        combined_results = [*results, *delta_results]
+        if analysis.get('batch_summary') != knowledge_batches.summarize(package, combined_results):
             raise ValueError('跨批汇总与已校验的证据记录不一致。')
-        validate_answer({'assessments': analysis['batch_summary']['assessments']}, package)
+        summary_package = ({**package, 'policy_leads': [*package['policy_leads'], *supplemental]}
+                           if supplemental else package)
+        validate_answer({'assessments': analysis['batch_summary']['assessments']}, summary_package)
         return {'assessments': analysis['assessments']}
     parts = package['batching']['parts']
     if len(parts) <= 1:
@@ -200,7 +222,9 @@ def validate_saved_analysis(analysis, package):
     return {'assessments': analysis['assessments']}
 
 
-def analyze(package, prior=None):
+def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=None):
+    if not agent_loop.MIN_ROUNDS <= max_rounds <= agent_loop.MAX_ROUNDS:
+        raise ValueError(f'自主检索轮次须在 {agent_loop.MIN_ROUNDS}–{agent_loop.MAX_ROUNDS} 之间。')
     gate = acceptance_gate()
     model_fingerprint = package["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
     if not gate["passed"]:
@@ -236,7 +260,7 @@ def analyze(package, prior=None):
     batches = [batch_meta(part, part['part_number']) for part in delivery['parts']]
     original_metas = list(batches)
     results, reused = [], 0
-    profile_id = analysis_profile(settings)
+    profile_id = analysis_profile(settings, agent_max_rounds=max_rounds)
     matching_prior = ((prior or {}).get('batch_profile') == profile_id and
                       (prior or {}).get('validation_version') == AI_VALIDATION_VERSION)
     cached = {r['batch_id']: r for r in (prior or {}).get('batch_results', []) if r.get('status') == 'completed'} \
@@ -244,9 +268,10 @@ def analyze(package, prior=None):
     prior_splits = (prior or {}).get('context_splits', {}) if matching_prior else {}
     context_splits, refinements = {}, 0
 
-    def outcome(validated, reason=None):
+    def outcome(validated, reason=None, *, agent_data=None):
         unique = {digest(item): item for item in all_claims}
-        summary = knowledge_batches.summarize(package, results) if validated else None
+        delta_results = (agent_data or {}).get('delta_batch_results', [])
+        summary = knowledge_batches.summarize(package, [*results, *delta_results]) if validated else None
         risk = deepcopy(package.get('risk_assessment', {}))
         joined_ready = summary and summary['assessments'][0]['type'] != 'insufficient_evidence'
         if not joined_ready or not validated:
@@ -258,6 +283,8 @@ def analyze(package, prior=None):
                  'analysis_mode': 'review_only' if not joined_ready else delivery['analysis_mode'],
                  'batches': batches, 'batch_results': results, 'batch_profile': profile_id,
                  'reused_batches': reused, 'risk_assessment': risk, 'context_splits': context_splits}
+        if agent_data is not None:
+            value['agent_loop'] = agent_data
         if summary:
             value['batch_summary'] = summary
         if reason:
@@ -369,7 +396,98 @@ def analyze(package, prior=None):
             failed = next(b for b in batches if b['status'] in {'failed', 'invalid'})
             return outcome(False, f"第 {failed['part_number']} 批未完成：{failed.get('reason', '分析未完成')} "
                            '已保存完成批次，重新开始时只重试未完成批次；失败请求是否计费以服务商为准。')
-    return outcome(True)
+    agent_data = None
+    if max_rounds > 1 and retriever is not None:
+        def default_reflect(reflect_payload):
+            remaining = max(5.0, deadline - monotonic())
+            reflect_settings = replace(settings, reasoning_effort='', disable_thinking=True, json_mode=True,
+                                       max_tokens=min(settings.max_tokens, 1024),
+                                       timeout=min(settings.timeout, remaining, 25), vision=False)
+            observer = USAGE_OBSERVER.set(usage.append)
+            selected = SELECTED_SETTINGS.set(reflect_settings)
+            try:
+                return _chat_json(agent_loop.REFLECT_AND_PLAN_PROMPT, reflect_payload, '自主检索规划失败。')
+            except HTTPException:
+                return None, None
+            finally:
+                USAGE_OBSERVER.reset(observer)
+                SELECTED_SETTINGS.reset(selected)
+
+        def delta_analyze(round_number, added_clauses, prior_assessments):
+            clause_ids = [c['clause_id'] for c in added_clauses]
+            batch_id = digest({'round': round_number, 'clause_ids': clause_ids, 'bundle_id': package['bundle_id']})
+            delta_part = {
+                'task': deepcopy(package['task']), 'check': deepcopy(package['check']),
+                'facts': deepcopy(package['facts']), 'conditions': deepcopy(package['conditions']),
+                'exceptions': deepcopy(package['exceptions']), 'policy_evidence': [],
+                'policy_leads': deepcopy(added_clauses), 'gaps': deepcopy(package['gaps'][:8]),
+                'relationships': [], 'part_number': 1, 'part_count': 1,
+            }
+            if package.get('supporting_materials'):
+                delta_part['supporting_materials'] = deepcopy(package['supporting_materials'])
+            delta_bundle = {
+                'bundle_status': 'needs_review', 'task': package['task'], 'check': package['check'],
+                'fact_assessment': package.get('fact_assessment', {}),
+                'risk_assessment': package.get('risk_assessment', {}), 'batching': {'parts': [delta_part]},
+            }
+            delta_delivery = outbound.prepare(delta_bundle, authorized=True, destination=destination)
+            if delta_delivery['outbound_gate'] == 'blocked':
+                return {'calls': 0, 'model': None, 'abort_reason': 'delta_fallback'}
+            wire_payload = outbound.compact(delta_delivery['parts'][0])
+            wire_payload['prior_assessments'] = [
+                {'type': c['type'], 'text': str(c['text'])[:200], 'clause_ids': list(c.get('clause_ids', []))}
+                for c in prior_assessments[:6]
+            ]
+            wire_payload['response_constraints'] = {
+                'required_type': 'insufficient_evidence', 'fact_assessment_is_readonly': True,
+                'policy_readiness_is_independent_of_numeric_difference': True,
+                'allowed_rule_id': package['check']['rule_id'], 'allowed_clause_ids': sorted(clause_ids),
+                'allowed_source_ids': sorted(
+                    {s for f in package['facts'] for s in f.get('source_ids', [])}
+                    | {r['source_id'] for r in package.get('supporting_materials', [])}
+                ),
+                'allowed_dates': sorted(
+                    {str(package['task'].get(k)) for k in ('period_start', 'period_end')}
+                    | {str(p[k]) for p in added_clauses for k in ('effective_from', 'effective_to') if p.get(k)}
+                ),
+            }
+            remaining = deadline - monotonic()
+            if remaining <= 1:
+                return {'calls': 0, 'model': None, 'abort_reason': 'budget_exhausted'}
+            observer = USAGE_OBSERVER.set(usage.append)
+            selected = SELECTED_SETTINGS.set(replace(settings, timeout=min(settings.timeout, remaining)))
+            try:
+                answer, model = _chat_json(agent_loop.DELTA_ANALYSIS_PROMPT, wire_payload, '自主增量复审失败。')
+            except HTTPException:
+                return {'calls': 1, 'model': None, 'abort_reason': 'delta_fallback'}
+            finally:
+                USAGE_OBSERVER.reset(observer)
+                SELECTED_SETTINGS.reset(selected)
+            transmitted = {**package, 'policy_evidence': [], 'policy_leads': added_clauses, 'bundle_status': 'needs_review'}
+            try:
+                validated = validate_answer(answer, transmitted)
+            except (ValueError, TypeError, KeyError):
+                return {'calls': 1, 'model': model, 'abort_reason': 'delta_fallback'}
+            return {
+                'calls': 1, 'model': model,
+                'batch_result': {
+                    'batch_id': batch_id, 'round': round_number, 'clause_ids': clause_ids,
+                    'status': 'completed', 'model': model, 'assessments': validated['assessments'],
+                },
+            }
+
+        loop_res = agent_loop.run(
+            package, list(all_claims),
+            deadline=deadline, retriever=retriever,
+            reflect_fn=reflect_fn or default_reflect, delta_analyze_fn=delta_analyze,
+            max_rounds=max_rounds, calls_used=calls, max_calls=settings.max_calls,
+            authorize_fn=_AUTHORIZE_BATCH.get(),
+        )
+        calls += loop_res['calls_added']
+        models.extend(loop_res['models_added'])
+        all_claims.extend(loop_res['delta_assessments'])
+        agent_data = loop_res['agent_loop']
+    return outcome(True, agent_data=agent_data)
 
 
 class RetrievalBody(BaseModel):
@@ -383,6 +501,7 @@ class RetrievalBody(BaseModel):
     period_end: date | None = None
     token_budget: int | None = Field(default=None, ge=256, le=16777216)
     use_ai: bool = False
+    agent_max_rounds: int = Field(default=1, ge=1, le=5)
 
 
 class RecheckBody(BaseModel):
@@ -575,7 +694,8 @@ def register(app, get_store, get_user, allow):
             old = payload.get("tax_checks", {}).get(body.rule_id)
             same_input = old and not old.get('stale') and bundle.content_hash(old['bundle']) == bundle.content_hash(package)
             cached_ai = (old or {}).get('ai') or {}
-            matching_model = cached_ai.get('batch_profile') == analysis_profile(settings, profile['output_reserve'])
+            matching_model = cached_ai.get('batch_profile') == analysis_profile(
+                settings, profile['output_reserve'], agent_max_rounds=body.agent_max_rounds)
             if same_input and (not body.use_ai or cached_ai.get('validated') and matching_model and cached_ai.get('validation_version') == AI_VALIDATION_VERSION):
                 return {**old, "revision": view["revision"], "cached": True, "saved": True}
             key = (user["org_id"], body.task_id, package["content_hash"])
@@ -604,7 +724,14 @@ def register(app, get_store, get_user, allow):
                 authorized = _AUTHORIZE_BATCH.set(authorize_batch)
                 try:
                     prior = old.get('ai') if same_input else None
-                    result = (analyze(package, prior=prior) if prior else analyze(package)) if body.use_ai else None
+                    if not body.use_ai:
+                        result = None
+                    elif body.agent_max_rounds > 1:
+                        retriever = agent_loop.StoreRetriever(store)
+                        result = (analyze(package, prior=prior, retriever=retriever, max_rounds=body.agent_max_rounds)
+                                  if prior else analyze(package, retriever=retriever, max_rounds=body.agent_max_rounds))
+                    else:
+                        result = analyze(package, prior=prior) if prior else analyze(package)
                 finally:
                     _AUTHORIZE_BATCH.reset(authorized)
                 slot = {"bundle": package, "ai": result, "stale": False, "analyzed_at": members.now(),

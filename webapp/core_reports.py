@@ -28,8 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def report_evidence(slot):
     package=slot['bundle']
-    cited={cid for claim in (slot.get('ai') or {}).get('assessments',[]) for cid in claim.get('clause_ids',[])}
-    items=package['policy_evidence']+package['policy_leads']
+    ai=slot.get('ai') or {}
+    cited={cid for claim in ai.get('assessments',[]) for cid in claim.get('clause_ids',[])}
+    supplemental=(ai.get('agent_loop') or {}).get('supplemental_clauses',[])
+    items=list({item['clause_id']:item for item in [*package['policy_evidence'],*package['policy_leads'],*supplemental] if item.get('clause_id')}.values())
     return [item for item in items if item.get('required') or item['clause_id'] in cited]
 
 
