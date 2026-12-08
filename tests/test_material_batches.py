@@ -169,7 +169,7 @@ class MaterialBatchTests(unittest.TestCase):
             self.assertIsNone(row['deleted_at'])
 
     def test_input_limits_and_no_cross_batch_file_access(self):
-        for uploads in ([], [('a.xlsx', b'')], [('a.xlsx', b'a' * (batches.MAX_FILE + 1))], [('a.xlsx', b'a')] * 21):
+        for uploads in ([], [('a.xlsx', b'')], [('a.xlsx', b'a' * (batches.MAX_FILE + 1))], [('a.xlsx', b'a')] * 61):
             with self.assertRaises(batches.MaterialStorageError):
                 batches.create(self.store, self.admin, uploads)
         one, two = self.create(), self.create()

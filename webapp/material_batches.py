@@ -25,9 +25,10 @@ from webapp.access import AccessDenied, audit_row, current_actor
 from webapp import members, material_operations as operations
 
 ROLES = {'org_admin', 'accountant'}
-MAX_FILE = 10 * 1024 * 1024
-MAX_TOTAL = 50 * 1024 * 1024
-MAX_RECORD = 8 * 1024 * 1024
+MAX_FILE = 50 * 1024 * 1024
+MAX_TOTAL = 200 * 1024 * 1024
+MAX_RECORD = 64 * 1024 * 1024
+MAX_FILES = 60
 
 
 class MaterialStorageError(ValueError):
@@ -159,8 +160,8 @@ def _event(db, batch, actor, action, detail, *, job_id=None, revision=None, syst
 
 
 def validate_uploads(uploads, *, wait=False):
-    if not isinstance(uploads, list) or not 1 <= len(uploads) <= 20:
-        raise MaterialStorageError('请选择 1–20 份原始材料。')
+    if not isinstance(uploads, list) or not 1 <= len(uploads) <= MAX_FILES:
+        raise MaterialStorageError('请选择 1–60 份原始材料。')
     total = 0
     for entry in uploads:
         if not isinstance(entry, (tuple, list)) or len(entry) != 2:
