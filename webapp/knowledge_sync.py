@@ -18,7 +18,9 @@ OUTLINE_SOURCE = 'https://zhejiang.chinatax.gov.cn/art/2026/5/8/art_22104_654126
 CERT_CODE = 'tax-adviser'
 PREFIX = 'knowledge:tax-adviser:'
 GROUPS = {
-    'vat': ('增值税申报与抵扣', '税法（一）', {'R-001', 'R-002', 'R-005', 'R-006', 'R-014', 'R-016', 'R-017'}),
+    'vat': ('增值税及附加税费申报与抵扣', '税法（一）',
+            {'R-001', 'R-002', 'R-005', 'R-006', 'R-014', 'R-016', 'R-017',
+             'R-025', 'R-026', 'R-027', 'R-028', 'R-029', 'R-030'}),
     'pit': ('个人所得税与工资薪金', '税法（二）', {'R-004', 'R-018'}),
     'accounting': ('财务报表与会计勾稽', '财务与会计', {'R-007', 'R-008', 'R-009', 'R-010', 'R-011', 'R-012', 'R-013', 'R-015'}),
     'review': ('涉税风险分析与材料复核', '涉税服务实务', {'R-003', 'R-019', 'R-020', 'R-021', 'R-022', 'R-023', 'R-024'}),
@@ -65,7 +67,7 @@ def teaching(db, rules):
     for group, (name, subject, codes) in GROUPS.items():
         classified = set().union(*(g[2] for g in GROUPS.values()))
         additional = {r.id for r in rules if r.id not in classified
-                      and group == ('vat' if r.tax_type == '增值税' else 'pit' if r.tax_type == '个人所得税' else 'review')}
+                      and group == ('vat' if r.tax_type in {'增值税', '城市维护建设税'} else 'pit' if r.tax_type == '个人所得税' else 'review')}
         selected = [known[c] for c in sorted((codes | additional) & known.keys())]
         parent = point(group, 'KB-' + group.upper(), name, subject, None, '本项目仿真实训主题；不代表已覆盖整门考试科目。')
         for rule in selected:

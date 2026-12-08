@@ -177,6 +177,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   const regions={"CN-11":"北京市","CN-12":"天津市","CN-13":"河北省","CN-14":"山西省","CN-15":"内蒙古自治区","CN-21":"辽宁省","CN-22":"吉林省","CN-23":"黑龙江省","CN-31":"上海市","CN-32":"江苏省","CN-33":"浙江省","CN-34":"安徽省","CN-35":"福建省","CN-36":"江西省","CN-37":"山东省","CN-41":"河南省","CN-42":"湖北省","CN-43":"湖南省","CN-44":"广东省","CN-45":"广西壮族自治区","CN-46":"海南省","CN-50":"重庆市","CN-51":"四川省","CN-52":"贵州省","CN-53":"云南省","CN-54":"西藏自治区","CN-61":"陕西省","CN-62":"甘肃省","CN-63":"青海省","CN-64":"宁夏回族自治区","CN-65":"新疆维吾尔自治区"};
   for(const [value,name] of Object.entries(regions)){const option=el("option","",name);option.value=value;$("coreRegion").append(option);}
   $("coreRegion").addEventListener("change",()=>{regionEdited=true;$("coreRegion").setAttribute("aria-invalid","false");});
+  const taxpayerTypes={"":"未选择：先按通用方式核对",general:"一般纳税人",small_scale:"小规模纳税人"};
+  $("coreTaxpayerType").addEventListener("change",()=>{scopeDirty=true;$("coreTaxpayerType").setAttribute("aria-invalid","false");});
   const scopeIds={company_name:"coreCompanyName",tax_no:"coreTaxNo",start_date:"coreStart",end_date:"coreEnd"};
   const rangeKind=$("coreRangeKind"),rangeMonth=$("coreRangeMonth"),rangeYear=$("coreRangeYear"),rangeQuarter=$("coreRangeQuarter");
   const rangeTrigger=$("coreDateRange"),calendar=$("coreRangeCalendar");
@@ -229,8 +231,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     closeCalendar();if(custom){updateRangeDisplay();return;}
     const range=selectedRange(kind);
     $("coreStart").value=range?.[0]||"";$("coreEnd").value=range?.[1]||"";updateRangeDisplay();}
-  const scopeRead=()=>({...Object.fromEntries(Object.entries(scopeIds).map(([key,id])=>[key,$(id).value.trim()])),range_kind:rangeKind.value||"custom"});
-  const scopeWrite=()=>{for(const [key,id] of Object.entries(scopeIds))$(id).value=current.task[key]||"";const kind=current.task.range_kind||current.range_kind;rangeKind.value=["month","quarter","year","custom"].includes(kind)?kind:"custom";writePeriodInputs(current.task.start_date||"");syncRange();$("coreClient").value=clients.some(c=>c.id===current.task.company_id)?current.task.company_id:"";scopeDirty=false;
+  const scopeRead=()=>({...Object.fromEntries(Object.entries(scopeIds).map(([key,id])=>[key,$(id).value.trim()])),range_kind:rangeKind.value||"custom",taxpayer_type:$("coreTaxpayerType").value||""});
+  const scopeWrite=()=>{for(const [key,id] of Object.entries(scopeIds))$(id).value=current.task[key]||"";const kind=current.task.range_kind||current.range_kind;rangeKind.value=["month","quarter","year","custom"].includes(kind)?kind:"custom";$("coreTaxpayerType").value=Object.hasOwn(taxpayerTypes,current.task.taxpayer_type||"")?(current.task.taxpayer_type||""):"";$("coreTaxpayerType").setAttribute("aria-invalid","false");writePeriodInputs(current.task.start_date||"");syncRange();$("coreClient").value=clients.some(c=>c.id===current.task.company_id)?current.task.company_id:"";scopeDirty=false;
     if(regionTaskId!==current.id){const saved=[...new Set(Object.values(current.tax_checks||{}).map(s=>s.bundle?.task?.region_code).filter(code=>code==="CN"||regions[code]))];$("coreRegion").value=saved.length===1&&saved[0]!=="CN"?saved[0]:"";regionTaskId=current.id;regionEdited=false;}
   };
   const deleteDialog=$("coreDeleteDialog");let deleteDecision=null;
@@ -375,6 +377,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   }
   rangeTrigger.setAttribute("aria-describedby","coreStartError coreEndError");
   const rangeError=el("small","core-field-error");rangeError.id="coreRangeKindError";rangeError.hidden=true;rangeKind.setAttribute("aria-describedby",rangeError.id);rangeKind.after?.(rangeError);fieldErrors.range_kind=rangeError;
+  const taxpayerError=el("small","core-field-error");taxpayerError.id="coreTaxpayerTypeError";taxpayerError.hidden=true;$("coreTaxpayerType").setAttribute("aria-describedby",taxpayerError.id);$("coreTaxpayerType").after?.(taxpayerError);fieldErrors.taxpayer_type=taxpayerError;
+  $("coreTaxpayerType").addEventListener("change",()=>{scopeDirty=true;const errors=validateScope();displayErrors(attempted?errors:Object.fromEntries(Object.entries(errors).filter(([field])=>scopeRead()[field])),attempted?[...Object.keys(scopeIds),"taxpayer_type"]:"taxpayer_type");});
   function validateRange(value){
     const kind=value.range_kind||"custom",errors={};
     if(!["month","quarter","year","custom"].includes(kind)){errors.range_kind="检查范围方式无效。";return errors;}
@@ -385,7 +389,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       (ys===ye&&ms===1&&ds===1&&me===12&&de===31);
     if(!aligned)errors.range_kind=`按${{month:"月份",quarter:"季度",year:"年度"}[kind]}检查时，起止日期须覆盖完整自然${{month:"月",quarter:"季度",year:"年度"}[kind]}。`;
     return errors;}
-  function validateScope(){const value=scopeRead(),errors=identityFieldErrors(value);for(const [key,label] of Object.entries({start_date:"检查起始日",end_date:"检查终止日"}))if(!value[key])errors[key]="请填写"+label+"，或从材料读取后核对。";
+  function validateScope(){const value=scopeRead(),errors=identityFieldErrors(value);if(!value.taxpayer_type)errors.taxpayer_type="请选择纳税人身份。";for(const [key,label] of Object.entries({start_date:"检查起始日",end_date:"检查终止日"}))if(!value[key])errors[key]="请填写"+label+"，或从材料读取后核对。";
     const selected=clients.find(c=>c.id===$("coreClient").value);if(selected&&value.tax_no.replace(/\s/g,"").toUpperCase()!==selected.taxpayer_id.replace(/\s/g,"").toUpperCase())errors.tax_no="所选企业与填写税号不一致，请核对或切换为新企业。";
     if(value.start_date&&value.end_date&&value.start_date>value.end_date)errors.end_date="检查终止日不能早于起始日。";
     Object.assign(errors,validateRange(value),identityErrors(value));return errors;}
@@ -429,8 +433,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       actions.hidden=false;actions.append(button("一键采用文件信息",()=>apply(["company_name","tax_no",...(periods.length?["period"]:[])],unique)));
     }
   }
-  function inputFor(key){return key==="range_kind"?rangeKind:["start_date","end_date"].includes(key)?rangeTrigger:$(scopeIds[key]);}
-  function displayErrors(errors,keys=Object.keys(scopeIds)){for(const key of [...new Set([...keys,"range_kind"])]){if(!fieldErrors[key])continue;const message=errors[key]||"";fieldErrors[key].textContent=message;fieldErrors[key].hidden=!message;inputFor(key)?.setAttribute?.("aria-invalid",String(!!message));}rangeTrigger.setAttribute("aria-invalid",String(!fieldErrors.start_date.hidden||!fieldErrors.end_date.hidden));for(const key of ["company_name","tax_no"])if(identityLinks[key])identityLinks[key].textContent=identityErrors(scopeRead())[key]?"查看差异":"查看识别结果";}
+  function inputFor(key){return key==="range_kind"?rangeKind:key==="taxpayer_type"?$("coreTaxpayerType"):["start_date","end_date"].includes(key)?rangeTrigger:$(scopeIds[key]);}
+  function displayErrors(errors,keys=[...Object.keys(scopeIds),"taxpayer_type"]){for(const key of [...new Set([...keys,"range_kind","taxpayer_type"])]){if(!fieldErrors[key])continue;const message=errors[key]||"";fieldErrors[key].textContent=message;fieldErrors[key].hidden=!message;inputFor(key)?.setAttribute?.("aria-invalid",String(!!message));}rangeTrigger.setAttribute("aria-invalid",String(!fieldErrors.start_date.hidden||!fieldErrors.end_date.hidden));for(const key of ["company_name","tax_no"])if(identityLinks[key])identityLinks[key].textContent=identityErrors(scopeRead())[key]?"查看差异":"查看识别结果";}
   rangeKind.addEventListener("change",()=>{scopeDirty=true;writePeriodInputs($("coreStart").value);syncRange();displayErrors(attempted?validateScope():{});});
   for(const input of [rangeMonth,rangeYear,rangeQuarter])input.addEventListener("change",()=>{scopeDirty=true;syncRange();displayErrors(attempted?validateScope():{});});
   syncRange();
@@ -442,6 +446,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     if(Object.keys(errors).length){inputFor(Object.keys(errors)[0]).focus?.();return;}
     const region=$("coreRegion").value||"CN";
     if(region!=="CN"&&!regions[region]){const message="企业所在地选项无效，请重新选择；也可留空，先匹配国家级政策。";$("coreRegion").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreRegion").focus?.();return;}
+    const taxpayerType=$("coreTaxpayerType").value||"";
+    if(!taxpayerType||!Object.hasOwn(taxpayerTypes,taxpayerType)){const message=taxpayerType?"纳税人身份选项无效，请重新选择。":"请选择纳税人身份。";$("coreTaxpayerType").setAttribute("aria-invalid","true");$("coreActionStatus").textContent=message;showError(message);$("coreTaxpayerType").focus?.();return;}
+    const checksUrl=`/api/knowledge/checks?enterprise=true&taxpayer_type=${encodeURIComponent(taxpayerType)}`;
     const owner=user()?.id,ticket=generation,id=current.id;
     const valid=()=>owner===user()?.id&&ticket===generation&&enabled()&&current?.id===id;
     const stage=message=>{checkProgress.message=message;renderChecks();};
@@ -452,7 +459,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       if(Object.keys(current.scope_errors||{}).length||current.task.scope_confirmed===false)
         throw new Error("企业与检查区间尚未核对通过，请补全页面提示后重试。");
       stage("正在读取检查项目与 AI 配置…");
-      const [rules,status]=await Promise.all([api("/api/knowledge/checks?enterprise=true"),api("/api/knowledge/retrieval/status")]);
+      const [rules,status]=await Promise.all([api(checksUrl),api("/api/knowledge/retrieval/status")]);
       if(!valid())return current;
       if(!Array.isArray(rules)||!rules.length)throw new Error("尚无可用检查项目，请先配置核查规则。");
       if(!status.ai_configured)throw new Error("尚未配置 AI 服务，请先完成 AI 服务配置后重新开始检查。");
@@ -703,9 +710,10 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
         card.append(parts);
       }
       if(!legacy&&ai?.agent_loop?.rounds?.length){
-        const loop=ai.agent_loop,suppCount=(loop.supplemental_clauses||[]).length;
+        const loop=ai.agent_loop,supplements=loop.supplemental_clauses||[];
+        const applicable=supplements.filter(item=>item.applicability==="applicable").length;
         const {details:trace}=checkDisclosure(`${foldKey}:agent-loop`,`自主检索规划轨迹 · ${loop.rounds_executed}/${loop.max_rounds} 轮 · ${loop.final_score} 分`);
-        trace.append(el("p","material-note",`最终充分性得分：${loop.final_score} / 100 分（阈值 ${loop.score_threshold??85} 分）· 增补有效条文 ${suppCount} 条`));
+        trace.append(el("p","material-note",`最终充分性得分：${loop.final_score} / 100 分（阈值 ${loop.score_threshold??85} 分）· 补检 ${supplements.length} 条，其中适用 ${applicable} 条`));
         trace.append(el("p","muted","停止原因："+(loop.stop_reason_label||loop.stop_reason||"已完成")));
         const checkNames={tax_type_aligned:"税种一致",core_behavior_covered:"核心行为覆盖",exceptions_grounded:"例外原文完备",cross_references_resolved:"引文关联补齐",supporting_clues_covered:"佐证线索覆盖"};
         for(const round of loop.rounds){
@@ -714,13 +722,13 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
           const flags=Object.entries(checkNames).map(([k,label])=>`${round.checklist?.[k]?"✓":"✗"} ${label}`).join(" · ");
           trace.append(el("p","muted","核对清单："+flags));
           for(const act of round.planned_actions||[]){
-            const target=act.action==="expand_graph"?`图谱扩展 ${act.anchor_id} [${(act.relation_types||[]).join(", ")}]`:`RAG 补检「${act.query}」`;
+            const target=act.action==="expand_graph"?"扩展图谱关联条款":`检索政策「${act.query}」`;
             trace.append(el("p","muted",`规划动作：${target}${act.reason?" — "+act.reason:""}`));
           }
           if((round.planned_actions||[]).length||round.retrieved_count||round.added_clause_ids?.length||round.rejected_clause_ids?.length){
             const rs=round.rejection_summary||{},reasons=[rs.tax_type_mismatch&&`税种不符 ${rs.tax_type_mismatch}`,rs.out_of_period&&`期间不符 ${rs.out_of_period}`,rs.region_mismatch&&`地区不符 ${rs.region_mismatch}`].filter(Boolean);
             const reasonText=reasons.length?`（${reasons.join("、")}）`:"";
-            trace.append(el("p","muted",`检索结果：候选 ${round.retrieved_count??0} 条 · 新增有效 ${round.added_clause_ids?.length?round.added_clause_ids.join("、"):"无"} · 淘汰 ${round.rejected_clause_ids?.length||0} 条${reasonText}`));
+            trace.append(el("p","muted",`检索结果：候选 ${round.retrieved_count??0} 条 · 补检新增 ${round.added_clause_ids?.length||0} 条 · 淘汰 ${round.rejected_clause_ids?.length||0} 条${reasonText}`));
           }
         }
         card.append(trace);
@@ -742,8 +750,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       for(const item of [...(pack.policy_evidence||[]),...(pack.policy_leads||[]),...(ai?.agent_loop?.supplemental_clauses||[])]){
         if(!item.clause_id||seenBasis.has(item.clause_id))continue;
         seenBasis.add(item.clause_id);
-        const tag=item.discovered_in_round?` · 第 ${item.discovered_in_round} 轮自主补检`:"";
-        basis.append(el("p","",[item.title,item.clause_id].filter(Boolean).join(" · ")+tag),el("p","muted",item.text));
+        const status={applicable:"适用",context_only:"仅作背景",needs_review:"待复核"}[item.applicability];
+        const round=item.discovered_in_round?`第 ${item.discovered_in_round} 轮自主补检`:"";
+        basis.append(el("p","",[item.title,item.document_no,status,round].filter(Boolean).join(" · ")),el("p","muted",item.text));
         if(/^https?:\/\//i.test(item.source_url||"")){const link=el("a","","查看原文");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";basis.append(link);}
       }
       card.append(basis,button("收起本项",close));root.append(card);
@@ -759,7 +768,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   const materialNames={...kinds,supporting_material:"额外材料"};
   const json = value => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});
   const button = (text, fn) => {const n=el("button","btn re",text);n.type="button";n.onclick=fn;return n;};
-  function clearScope(){regionTaskId=null;regionEdited=false;$("coreRegion").value="";$("coreRegion").setAttribute("aria-invalid","false");for(const id of Object.values(scopeIds))$(id).value="";rangeKind.value="custom";writePeriodInputs("");syncRange();$("coreClient").value="";scopeDirty=attempted=false;displayErrors({});}
+  function clearScope(){regionTaskId=null;regionEdited=false;$("coreRegion").value="";$("coreRegion").setAttribute("aria-invalid","false");$("coreTaxpayerType").value="";$("coreTaxpayerType").setAttribute("aria-invalid","false");for(const id of Object.values(scopeIds))$(id).value="";rangeKind.value="custom";writePeriodInputs("");syncRange();$("coreClient").value="";scopeDirty=attempted=false;displayErrors({});}
   function reset() {clearTimeout(jobPoll);jobPoll=null;activeCheck?.abort();activeCheck=null;regionEdited=false;reportState=null;checkFolds.clear();checkFoldScope=null;checkPage=0;checkProgress=null;$("coreCheckResult").replaceChildren();$("coreCheckResult").hidden=true;$("coreActionStatus").replaceChildren();generation++;activeUpload?.abort();activeUpload=null;currentUpload?.finish(false);waitingUploads.splice(0).forEach(item=>item.finish(false));uploadRun=currentUpload=null;uploadsPaused=false;uploadStates.clear();uploadViews.clear();fileDetails.clear();current=null;busy=dirty=scopeDirty=attempted=false;closeCalendar();if(deleteDialog.open)deleteDialog.close("cancel");if(identityDialog.open)identityDialog.close("cancel");displayErrors({});renderIdentityCandidates();clients=[];$("coreClient").replaceChildren();$("coreTaskResult").replaceChildren();$("coreTaskHistory").replaceChildren();taskControls(false);if(formOwner!==user()?.id||!enabled())clearScope();formOwner=user()?.id;}
   async function action(fn, saving=false, uploading=false, regionForNewTask=null) {
     if(busy||!enabled())return;

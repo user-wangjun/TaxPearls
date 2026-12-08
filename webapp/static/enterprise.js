@@ -599,13 +599,13 @@ function createEnterpriseMaterials({api, el, $, user, clear, showError, showResu
     const section=el("details"), selections=[];
     section.append(el("summary","","指定财务导出映射"),
       el("p","muted","先核对原件再选择。原文明确的单位和期间不能覆盖。修改映射会清空本文件当前数值修正，旧版本仍保留；保存重新分析后再核对数值和复核。"));
-    function select(labelText,options,value) {
+    function select(labelText,options,value,target=section) {
       const label=el("label","",labelText),control=el("select");
       control.setAttribute("aria-label",doc.name+" "+labelText);
       for(const item of [{value:"",label:"未指定（按原文无歧义识别）"},...options]) {
         const option=el("option","",item.label);option.value=item.value;control.append(option);
       }
-      control.value=value||"";control.addEventListener("change",onChange);label.append(control);section.append(label);
+      control.value=value||"";control.addEventListener("change",onChange);label.append(control);target.append(label);
       return control;
     }
     for(const sheet of doc.import_mapping.sheets) {
@@ -632,16 +632,40 @@ function createEnterpriseMaterials({api, el, $, user, clear, showError, showResu
       for(const [key,items] of Object.entries(sheet.column_choices||{})) {
         if(items.length>1) columns[key]=select(sheet.sheet+" 金额栏次 "+key,items.map(item=>({value:item.value,label:item.value+" 列 · "+item.label})),stored.columns?.[key]);
       }
-      selections.push({sheet:sheet.sheet,stored,excluded,unit,period,columns});
+      const items={};
+      const unmappedRows=(doc.import_mapping.unmapped||[]).filter(u=>u.sheet===sheet.sheet);
+      const keyInfo=doc.import_mapping.sheet_key_options?.[sheet.sheet];
+      const mappedSet=new Set(keyInfo?.mapped||[]);
+      const candidateKeys=(keyInfo?.allowed||[]).filter(k=>!mappedSet.has(k));
+      if(unmappedRows.length && (candidateKeys.length || Object.keys(stored.items||{}).length)) {
+        const itemBox=el("details");
+        itemBox.append(el("summary","",`${sheet.sheet} 行项目补充映射（${unmappedRows.length} 项未自动识别）`),
+          el("p","muted","确认后将按原文单元格坐标直接取数；保存重新分析并勾选复核后生效。"));
+        for(const u of unmappedRows) {
+          const cur=stored.items?.[u.address];
+          const opts=cur && !candidateKeys.includes(cur)?[cur,...candidateKeys]:candidateKeys;
+          const control=select(`${u.address} ${u.item}`,opts.map(k=>({value:k,label:k})),cur,itemBox);
+          items[u.address]=control;
+          const aiSug=doc.import_mapping.ai_suggestions?.[u.address];
+          if(aiSug) {
+            itemBox.append(el("p","material-note",`AI 建议（待确认）：${aiSug.target_key}；依据：${aiSug.reason}`),
+              button(`采用 AI 建议 · ${u.address}`,()=>{control.value=aiSug.target_key;onChange();}));
+          }
+        }
+        section.append(itemBox);
+      }
+      selections.push({sheet:sheet.sheet,stored,excluded,unit,period,columns,items});
     }
     parent.append(section);
     return ()=>Object.fromEntries(selections.map(row=>{
-      const choice={...row.stored,columns:{...(row.stored.columns||{})}};
+      const choice={...row.stored,columns:{...(row.stored.columns||{})},items:{...(row.stored.items||{})}};
       if(row.excluded.checked)choice.excluded=true;else delete choice.excluded;
       if(row.unit?.value)choice.unit=row.unit.value;else if(row.unit)delete choice.unit;
       if(row.period?.value.trim())choice.period=row.period.value.trim();else if(row.period)delete choice.period;
       for(const [key,control] of Object.entries(row.columns)){if(control.value)choice.columns[key]=control.value;else delete choice.columns[key];}
+      for(const [addr,control] of Object.entries(row.items)){if(control.value)choice.items[addr]=control.value;else delete choice.items[addr];}
       if(!Object.keys(choice.columns).length)delete choice.columns;
+      if(!Object.keys(choice.items).length)delete choice.items;
       return [row.sheet,choice];
     }).filter(([,choice])=>Object.keys(choice).length));
   }

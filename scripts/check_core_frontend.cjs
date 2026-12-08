@@ -33,7 +33,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Node("div"));return ids.get(id);};
   const errors=[],calls=[],continued=[],analyzedRules=[];let actor={id:"one",role:"org_admin"},fail=false,failScope=false,delay=null,failDelete=false,identityFailure=null,failAI=false,failedBatch=false,aiReady=true,acceptance=true,holdHistory=null,aiDelay=null,failAIRule=null,timeoutAI=false,expectedRegion="CN-33";
   let checkRules=[{rule_id:"VAT-R01",name:"销项与申报核对"},{rule_id:"R-001",name:"收入核对"}];
-  const sample={id:"task",revision:1,scope_period_candidates:[{start_date:"2026-01-01",end_date:"2026-01-31",sources:[{file_id:"f",position:"Sheet1"}]}],task:{company_name:"企业",tax_no:"91310000123456789A",start_date:"2026-01-01",end_date:"2026-01-31",range_kind:"month",
+  const sample={id:"task",revision:1,scope_period_candidates:[{start_date:"2026-01-01",end_date:"2026-01-31",sources:[{file_id:"f",position:"Sheet1"}]}],task:{company_name:"企业",tax_no:"91310000123456789A",start_date:"2026-01-01",end_date:"2026-01-31",range_kind:"month",taxpayer_type:"general",
       scope_origins:{},scope_candidates:{start_date:[{value:"2026-01-01",sources:[{file_id:"f",position:"Sheet1"}]}],end_date:[{value:"2026-01-31",sources:[{file_id:"f",position:"Sheet1"}]}]},applicable_forms:null},
     processing:{status:"needs_completion",issues:[],notices:[],records:[],scope:{kind:"month",start_date:"2026-01-01",end_date:"2026-01-31",confirmed:false,outside_records:0,unknown_date_records:0},boundary:"规则核验前"},
     documents:[{id:"review-pdf",name:"进项.pdf",material_type:"invoice_detail",records:[],parts:[],sha256:"synthetic-pdf",pdf_candidate:true},
@@ -51,7 +51,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
       sample.revision++;return structuredClone(sample);
     }
     if(url.endsWith("/identity-validation")){if(identityFailure instanceof Error)throw identityFailure;return identityFailure||{valid:true,errors:{}};}
-    if(url==="/api/knowledge/checks?enterprise=true")return checkRules;
+    if(url==="/api/knowledge/checks?enterprise=true"||url.startsWith("/api/knowledge/checks?enterprise=true&taxpayer_type="))return checkRules;
     if(url==="/api/knowledge/retrieval/status")return {ai_configured:aiReady,acceptance:{passed:acceptance}};
     if(url==="/api/knowledge/check-runs"){
       if(failAI)throw new Error("测试AI连接失败");
@@ -350,6 +350,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   $("coreCompanyName").value="企 业";$("coreCompanyName").listeners.input();
   $("coreTaxNo").value="91310000123456789a";$("coreTaxNo").listeners.input();
   assert.equal($("coreCompanyName")["aria-invalid"],"false");assert.equal($("coreTaxNo")["aria-invalid"],"false");
+  $("coreTaxpayerType").value="general";$("coreTaxpayerType").listeners.change();
   $("coreRegion").value="";expectedRegion="CN";await find("开始检查").onclick();
   assert.equal(analyzedRules.length,2,"no region defaults to national checks");assert.equal(calls.filter(c=>c.url==="/api/knowledge/check-runs").length,1,"one streamed request coordinates both rules");
   assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查结果"));
@@ -700,6 +701,17 @@ function all(root){return [root,...root.children.flatMap(all)];}
   controller.reset();assert.equal(archivedScopeInput.disabled,false,"resetting an archived task must unlock the next session's form");
   await controller.refresh();await controller.openTask("task");assert.equal(archivedScopeInput.disabled,true);
   await find("重新打开任务").onclick();assert.ok(find("开始检查"));assert.equal(find("重新打开任务"),undefined);assert.equal(archivedScopeInput.disabled,false);
+  $("coreTaxpayerType").value="small_scale";$("coreTaxpayerType").listeners.change();
+  const beforeTaxpayerCheck=calls.length;
+  await find("开始检查").onclick();
+  const scopeCall=calls.slice(beforeTaxpayerCheck).find(c=>c.url.endsWith("/scope"));
+  assert.equal(JSON.parse(scopeCall.options.body).taxpayer_type,"small_scale");
+  assert.ok(calls.slice(beforeTaxpayerCheck).some(c=>c.url==="/api/knowledge/checks?enterprise=true&taxpayer_type=small_scale"));
+  sample.task.taxpayer_type="small_scale";await controller.openTask("task");
+  assert.equal($("coreTaxpayerType").value,"small_scale");
+  actor={id:"taxpayer-reset-user",role:"org_admin"};controller.reset();
+  assert.equal($("coreTaxpayerType").value,"","resetting clears taxpayer_type when switching user");
+  await controller.openTask("task");assert.equal($("coreTaxpayerType").value,"small_scale");
   console.log("Core frontend: task completion/archive/reopen, archive failure, read-only history and frozen report links;");
   console.log("Core frontend: scope validation, continuous upload/progress, serial revisions, pause/resume/cancel, automatic AI workflow, revision chaining, partial failures, session isolation, unsaved/session guards, no internal JSON, material tables, exact decimals, paginated invoice edits and review saves passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});

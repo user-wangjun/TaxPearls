@@ -828,3 +828,98 @@ class FinancialExports(unittest.TestCase):
         self.assertEqual(fields['利润表!B2']['cached_value'], '10')
         candidate, _ = material_review.apply(doc, {'利润表!B2': '12'})
         self.assertEqual(next(r['value'] for r in candidate['rows'] if r['name'] == '利润表.营业收入'), '12')
+
+    def test_simplified_consolidated_cas_statements_and_cash_balances_map_and_keep_basis(self):
+        book = Workbook()
+        book.remove(book.active)
+        inc = book.create_sheet('合并利润表')
+        inc.append([f'编制单位：{COMPANY["name"]} 2024年度 单位：元 币种：人民币'])
+        inc.append(['项目', '本期金额', '上期金额'])
+        inc.append(['一、营业总收入', '1200000', None])
+        inc.append(['其中：营业收入', '1000000', None])
+        inc.append(['二、营业总成本', '900000', None])
+        inc.append(['其中：营业成本', '600000', None])
+        inc.append(['四、利润总额（亏损总额以“－”号填列）', '400000', None])
+        inc.append(['减：所得税费用', '100000', None])
+        inc.append(['五、净利润（净亏损以“－”号填列）', '300000', None])
+        bal = book.create_sheet('合并资产负债表')
+        bal.append([f'编制单位：{COMPANY["name"]} 2024年12月31日 单位：元'])
+        bal.append(['资产', '期末余额', '负债和所有者权益（或股东权益）', '期末余额'])
+        bal.append(['资产总计', '500000', '负债合计', '200000'])
+        bal.append(['存货', '45000', None, None])
+        bal.append([None, None, '所有者权益（或股东权益）合计', '300000'])
+        cf = book.create_sheet('合并现金流量表')
+        cf.append([f'编制单位：{COMPANY["name"]} 2024年度 单位：元'])
+        cf.append(['项目', '本期金额'])
+        cf.append(['经营活动产生的现金流量净额', '150000'])
+        cf.append(['投资活动使用的现金流量净额', '-20000'])
+        cf.append(['筹资活动(使用)/产生的现金流量净额', '-30000'])
+        cf.append(['加：年初现金及现金等价物余额', '50000'])
+        cf.append(['六、年末现金及现金等价物余额', '150000'])
+        stream = BytesIO(); book.save(stream); book.close()
+        doc = self.good(stream.getvalue())
+        self.assertEqual(doc['import_model']['statement_basis'], 'consolidated')
+        rows = {r['name']: r['value'] for r in doc['rows']}
+        self.assertEqual(rows['利润表.营业收入'], '1000000')
+        self.assertEqual(rows['利润表.营业成本'], '600000')
+        self.assertEqual(rows['利润表.利润总额'], '400000')
+        self.assertEqual(rows['利润表.净利润'], '300000')
+        self.assertEqual(rows['存货.期末余额'], '45000')
+        self.assertEqual(rows['现金流量表.投资净额'], '-20000')
+        self.assertEqual(rows['现金流量表.筹资净额'], '-30000')
+        self.assertEqual(rows['现金.期初现金及等价物'], '50000')
+        self.assertEqual(rows['现金.期末现金及等价物'], '150000')
+        # Mixing consolidated and parent statements in one workbook must remain pending/conflicting.
+        mixed = Workbook()
+        mixed.remove(mixed.active)
+        s1 = mixed.create_sheet('合并利润表')
+        s1.append([f'编制单位：{COMPANY["name"]} 2024年度 单位：元'])
+        s1.append(['项目', '本期金额'])
+        s1.append(['其中：营业收入', '100'])
+        s2 = mixed.create_sheet('母公司资产负债表')
+        s2.append([f'编制单位：{COMPANY["name"]} 2024年12月31日 单位：元'])
+        s2.append(['资产', '期末余额'])
+        s2.append(['资产总计', '100'])
+        out = BytesIO(); mixed.save(out); mixed.close()
+        mixed_doc = self.good(out.getvalue())
+        self.assertTrue(any('母公司/合并' in p['message'] for p in mixed_doc['import_mapping']['pending']))
+
+    def test_manual_item_mapping_uses_original_cell_and_enforces_scope_and_uniqueness(self):
+        book = Workbook()
+        book.remove(book.active)
+        inc = book.create_sheet('利润表')
+        inc.append([f'编制单位：{COMPANY["name"]} 2026年1月 单位：万元'])
+        inc.append(['项目', '本月金额', '本年累计数'])
+        inc.append(['商品销售主营净收入', '12', '120'])
+        inc.append(['销售成本明细', '7', '70'])
+        inc.append(['营业外备用参考', '1', '1'])
+        bal = book.create_sheet('资产负债表')
+        bal.append([f'编制单位：{COMPANY["name"]} 2026年1月31日 单位：万元'])
+        bal.append(['资产', '期末余额'])
+        bal.append(['库存现货', '5'])
+        raw = BytesIO(); book.save(raw); book.close()
+        raw_bytes = raw.getvalue()
+        base = self.good(raw_bytes)
+        self.assertEqual(len(base['import_mapping']['unmapped']), 4)
+        self.assertEqual(base['rows'], [])
+        # Confirm selected unmapped rows via import_options['items']: scaled directly from cell coordinates.
+        selected = deepcopy(base)
+        materials._excel(raw_bytes, selected, allow_incomplete_company=True, keys=KEYS, import_options={
+            '利润表': {'items': {'利润表!B3': '利润表.营业收入', '利润表!B4': '利润表.营业成本'}},
+            '资产负债表': {'items': {'资产负债表!B3': '存货.期末余额'}},
+        })
+        rows = {r['name']: r for r in selected['rows']}
+        self.assertEqual(rows['利润表.营业收入']['value'], '120000')
+        self.assertEqual(rows['利润表.营业成本']['value'], '70000')
+        self.assertEqual(rows['存货.期末余额']['value'], '50000')
+        self.assertIn('利润表!B3', rows['利润表.营业收入']['source'])
+        self.assertEqual([u['address'] for u in selected['import_mapping']['unmapped']], ['利润表!B5'])
+        # Reject cross-sheet metric target, duplicate target, opening stock from ending balance sheet, or missing cell.
+        for bad_opts in [
+            {'利润表': {'items': {'利润表!B3': '资产负债表.资产总额'}}},
+            {'利润表': {'items': {'利润表!B3': '利润表.营业收入', '利润表!B4': '利润表.营业收入'}}},
+            {'资产负债表': {'items': {'资产负债表!B3': '存货.期初余额'}}},
+            {'利润表': {'items': {'利润表!B99': '利润表.营业收入'}}},
+        ]:
+            with self.subTest(bad_opts=bad_opts), self.assertRaises(InputError):
+                materials._excel(raw_bytes, deepcopy(base), allow_incomplete_company=True, keys=KEYS, import_options=bad_opts)

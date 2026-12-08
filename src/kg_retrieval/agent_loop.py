@@ -12,7 +12,7 @@ from src.public_policy_package import citation_view
 from . import applicability, bundle, keyword_search, passages, relation_search, semantic_search
 from .common import clause_record, rows, tax_type
 
-VERSION = 1
+VERSION = 2
 DEFAULT_MAX_ROUNDS = 3
 MIN_ROUNDS = 1
 MAX_ROUNDS = 5
@@ -687,7 +687,10 @@ def run(
 
     all_clauses = deepcopy([*package.get('policy_evidence', []), *package.get('policy_leads', [])])
     known_ids = {c['clause_id'] for c in all_clauses if c.get('clause_id')}
-    rejected_ids = {e['clause_id'] for e in package.get('retrieval_trace', {}).get('excluded', []) if e.get('clause_id')}
+    # A focused follow-up query can make a clause relevant. Period, region and other
+    # applicability exclusions still hold for the same task.
+    rejected_ids = {e['clause_id'] for e in package.get('retrieval_trace', {}).get('excluded', [])
+                    if e.get('clause_id') and e.get('stage') == 'applicability'}
     entity_ids = sorted({
         e['to_id'] for e in package.get('relationships', []) if e.get('to_type') == 'Entity'
     } | {

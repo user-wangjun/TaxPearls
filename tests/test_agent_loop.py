@@ -583,6 +583,7 @@ class AgentLoopHTTPTests(unittest.TestCase):
         created = self.client.post("/api/enterprise/input-tasks", json={
             "company_name": "纯合成测试企业", "tax_no": TAX,
             "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": [],
+            "taxpayer_type": "general",
         })
         self.assertEqual(created.status_code, 200, created.text)
         task = created.json()
@@ -600,7 +601,54 @@ class AgentLoopHTTPTests(unittest.TestCase):
             "passed": True, "model_fingerprints": [model.fingerprint if model else None],
         })
 
+    def test_taxpayer_scope_filters_checks_and_preserves_only_current_results(self):
+        checks = self.client.get("/api/knowledge/checks?enterprise=true&taxpayer_type=general").json()
+        by_code = {row["rule_code"]: row["rule_id"] for row in checks}
+        self.assertNotIn("R-025", by_code)
+        task = self._task()
+        base = f"/api/enterprise/input-tasks/{task['id']}"
+
+        def change_scope(revision, kind):
+            fields = {key: task["task"][key] for key in ("company_name", "tax_no", "start_date", "end_date")}
+            response = self.client.post(base + "/scope", json={
+                **fields, "expected_revision": revision, "taxpayer_type": kind, "confirm": True,
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        def retrieve(revision, code):
+            return self.client.post("/api/knowledge/retrieve", json={
+                "rule_id": by_code[code], "task_id": task["id"], "expected_revision": revision,
+            })
+
+        general = change_scope(task["revision"], "general")
+        for code in ("R-005", "R-009"):
+            response = retrieve(general["revision"], code)
+            self.assertEqual(response.status_code, 200, response.text)
+            general["revision"] = response.json()["revision"]
+            self.assertEqual(response.json()["bundle"]["task"]["taxpayer_type"], "general")
+        small = change_scope(general["revision"], "small_scale")
+        self.assertNotIn(by_code["R-005"], small["tax_checks"])
+        self.assertTrue(small["tax_checks"][by_code["R-009"]]["stale"])
+        self.assertEqual(retrieve(small["revision"], "R-005").status_code, 422)
+        refused = self.client.post("/api/knowledge/check-runs", json={
+            "task_id": task["id"], "expected_revision": small["revision"],
+            "rule_ids": [by_code["R-005"]], "use_ai": True,
+        })
+        self.assertEqual(refused.status_code, 422, refused.text)
+        rechecked = self.client.post(base + "/recheck", json={"expected_revision": small["revision"]})
+        self.assertEqual(rechecked.status_code, 200, rechecked.text)
+        self.assertEqual(rechecked.json()["changed_rule_ids"], [by_code["R-009"]])
+        self.assertEqual(rechecked.json()["tax_checks"][by_code["R-009"]]["bundle"]["task"]["taxpayer_type"], "small_scale")
+
     def test_http_retrieve_and_check_runs_persist_agent_loop_and_preserve_recheck_hash(self):
+        # The whole method runs against synthetic fixture rules (R01/R03) that
+        # live outside the rules/ directory, so the identity allowlist built
+        # from effective_rules() can never contain them. Identity filtering is
+        # covered by test_taxpayer_scope_filters_* with real catalogue rules.
+        identity_filter = patch("webapp.knowledge_evidence.task_check_ids", return_value=None)
+        identity_filter.start()
+        self.addCleanup(identity_filter.stop)
         task = self._task()
         reflect_turn = {"n": 0}
 
@@ -654,7 +702,12 @@ class AgentLoopHTTPTests(unittest.TestCase):
         self.assertIn("agent_loop", ai)
         self.assertEqual(ai["agent_loop"]["stop_reason"], "score_sufficient")
         self.assertEqual(ai["agent_loop"]["rounds_executed"], 2)
-        self.assertEqual([c["clause_id"] for c in ai["agent_loop"]["supplemental_clauses"]], ["CL-VAT-SUP1"])
+        round1_ids = {c["clause_id"] for c in [*data["bundle"]["policy_evidence"], *data["bundle"]["policy_leads"]]}
+        self.assertNotIn("CL-VAT-SUP1", round1_ids)
+        if semantic_search.available()[0] is not None:
+            self.assertIn("CL-VAT-SUP1", {e["clause_id"] for e in data["bundle"]["retrieval_trace"]["excluded"]
+                                          if e["stage"] == "relevance"})
+        self.assertIn("CL-VAT-SUP1", [c["clause_id"] for c in ai["agent_loop"]["supplemental_clauses"]])
         # Saved analysis validation must pass including delta batches and batch_summary
         service.validate_saved_analysis(ai, data["bundle"])
         # Export report evidence must include cited supplemental clause

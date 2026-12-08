@@ -174,7 +174,7 @@ def _excel(data, doc, *, allow_incomplete_company=False, capture_standard=False,
             doc['import_model'] = imported
             doc['import_mapping'] = {'version': imported['version'], 'sheets': imported['sheets'],
                 'unmapped': imported['unmapped'], 'ignored_sheets': imported['ignored_sheets'],
-                'pending': imported['pending'],
+                'pending': imported['pending'], 'sheet_key_options': imported['sheet_key_options'],
                 'formula_cells': [deepcopy(cell) for cell in imported['cells'].values() if cell.get('formula')],
                 'source_digest': provenance.digest(imported)}
             doc['warnings'].extend(imported['warnings'])
@@ -409,12 +409,7 @@ def _pdf_statement_columns(page, text, doc, keys, page_no):
             # Only these explicit operating components, never wider totals.
             if kind == '利润表' and label in {'其中：营业收入', '其中:营业收入', '其中：营业成本', '其中:营业成本'}:
                 label = label[3:]
-            label = financial_import.ITEM_ALIASES.get(kind, {}).get(label, label)
-            label = re.sub(r'[（(].*$', '', label)
-            name = kind + '.' + label
-            if kind == '现金流量表':
-                name = {'期初现金及现金等价物余额': '现金.期初现金及等价物',
-                        '期末现金及现金等价物余额': '现金.期末现金及等价物'}.get(label, name)
+            name = re.sub(r'[（(].*$', '', financial_import.statement_item_key(kind, label))
             if name not in keys:
                 continue
             if any(not any(abs(edge['x0'] - boundary) < 1 and edge['top'] <= row[0]['top'] and
@@ -616,6 +611,9 @@ def preview(files, keys, extractor=None, *, allow_incomplete_company=False, capt
                     _unmapped_excel(parsed, doc)
                     local['fallback'] = 'unmapped_workbook_text'
                     extractor.enrich(doc, data)
+                else:
+                    if extractor is not None and doc.get('import_mapping') and doc['import_mapping'].get('unmapped') and not doc['import_mapping'].get('pending'):
+                        extractor.suggest_items(doc)
             elif name.lower().endswith(".xml"):
                 _xml(data, doc)
             elif suffix == "pdf" or suffix in material_formats.IMAGE_FORMATS:

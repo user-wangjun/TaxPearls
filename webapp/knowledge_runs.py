@@ -73,6 +73,9 @@ def register(app, get_store, get_user, allow):
                 raise AccessDenied('任务版本已变化，请重新读取。', 409)
             payload = core_inputs.latest(view, writable=True)
             core_inputs.require_scope(payload)
+            allowed = service.task_check_ids(payload)
+            if allowed is not None and not set(body.rule_ids) <= allowed:
+                raise ValueError('所选检查项目与当前纳税人身份不适用，请重新读取检查列表。')
             settings = ai_keys.apply(AISettings.from_env(), usage='knowledge')
             profile = ai_keys.context_budget(settings)
             packages = []

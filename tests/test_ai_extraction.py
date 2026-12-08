@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 from fastapi.testclient import TestClient
 
 from src import engine, materials
-from src.ai_extraction import AIExtractor, Extraction, ExtractionError, call_model
+from src.ai_extraction import AIExtractor, Extraction, ExtractionError, ItemSuggestion, ItemSuggestionBatch, call_model
 from src.settings import AISettings
 from webapp import app as app_module
 from webapp.storage import Store
@@ -404,6 +404,93 @@ class AIContractTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         with self.assertRaisesRegex(ExtractionError, "不一致"):
             AIExtractor(SETTINGS, CATALOG, lambda *_: answer([], {**COMPANY,"taxpayer_id":"OTHER"})).enrich(document(), b"")
+
+    def test_unmapped_rows_trigger_contextual_ai_alignment_without_silent_adoption(self):
+        from openpyxl import Workbook
+        book = Workbook()
+        ws = book.active
+        ws.title = "利润表"
+        ws.append([f"编制单位：{COMPANY['name']} 2026年1月 单位：万元"])
+        ws.append(["项目", "本月金额"])
+        ws.append(["一、营业总收入", "15"])
+        ws.append(["商品主营净收入", "12"])
+        ws.append(["财务费用", "-1"])
+        raw = BytesIO(); book.save(raw); book.close()
+        raw_bytes = raw.getvalue()
+        captured = {}
+
+        def fake_item_transport(settings, messages, timeout):
+            captured["payload"] = json.loads(messages[1]["content"].split("\n", 1)[1])
+            return ItemSuggestionBatch(suggestions=[
+                ItemSuggestion(sheet="利润表", address="利润表!B4", target_key="利润表.营业收入", status="mapped", reason="位于营业总收入下方，主营净收入明细"),
+                # Invalid suggestions must be filtered out: already mapped target, duplicate target, invalid cell
+                ItemSuggestion(sheet="利润表", address="利润表!B3", target_key="利润表.财务费用", status="mapped", reason="无效占用测试"),
+                ItemSuggestion(sheet="利润表", address="利润表!B99", target_key="利润表.营业成本", status="mapped", reason="不存在单元格"),
+            ])
+
+        extractor = AIExtractor(SETTINGS, CATALOG, item_transport=fake_item_transport)
+        doc = materials.preview([("custom_income.xlsx", raw_bytes)], set(CATALOG), extractor, allow_incomplete_company=True)[0]
+        self.assertEqual(doc["error"], "")
+        # Full ordered sheet rows + already-mapped neighbor were sent to prevent misjudgment.
+        ctx = captured["payload"]["sheets"][0]["rows_context"]
+        self.assertEqual([r["status"] for r in ctx], ["unmapped", "unmapped", "mapped"])
+        self.assertEqual(ctx[2]["mapped_key"], "利润表.财务费用")
+        # Suggestion stays pending in import_mapping['ai_suggestions'], NOT silently adopted into doc['rows'].
+        self.assertEqual(list(doc["import_mapping"]["ai_suggestions"]), ["利润表!B4"])
+        self.assertEqual(doc["import_mapping"]["ai_suggestions"]["利润表!B4"]["target_key"], "利润表.营业收入")
+        self.assertEqual({r["name"] for r in doc["rows"]}, {"利润表.财务费用"})
+        # Error during AI alignment must keep deterministic rows intact with a warning.
+        broken = AIExtractor(SETTINGS, CATALOG, item_transport=lambda *_: (_ for _ in ()).throw(ExtractionError("模拟超时", code="timeout")))
+        fallback_doc = materials.preview([("custom_income.xlsx", raw_bytes)], set(CATALOG), broken, allow_incomplete_company=True)[0]
+        self.assertEqual({r["name"] for r in fallback_doc["rows"]}, {"利润表.财务费用"})
+        self.assertTrue(any("AI 行项目对齐未完成" in w for w in fallback_doc["warnings"]))
+
+
+    def test_long_sheet_offers_late_amount_rows_and_rejects_unseen_addresses(self):
+        from openpyxl import Workbook
+        book = Workbook()
+        ws = book.active
+        ws.title = "利润表"
+        ws.append([f"编制单位：{COMPANY['name']} 2026年1月 单位：万元"])
+        ws.append(["项目", "本月金额"])
+        for i in range(130):
+            ws.append([f"分组标题{i}"])
+        ws.append(["商品主营净收入", "12"])
+        ws.append(["财务费用", "-1"])
+        raw = BytesIO()
+        book.save(raw)
+        book.close()
+
+        def suggest(settings, messages, timeout):
+            ctx = json.loads(messages[1]["content"].split("\n", 1)[1])["sheets"][0]["rows_context"]
+            self.assertEqual(len(ctx), 120)
+            self.assertEqual([r["address"] for r in ctx[-2:]], ["利润表!B133", "利润表!B134"])
+            self.assertNotIn("利润表!B127", {r["address"] for r in ctx})
+            return ItemSuggestionBatch(suggestions=[
+                ItemSuggestion(sheet="利润表", address="利润表!B127", target_key="利润表.营业成本",
+                               status="mapped", reason="未经候选列表提供"),
+                ItemSuggestion(sheet="利润表", address="利润表!B133", target_key="利润表.营业收入",
+                               status="mapped", reason="主营净收入行"),
+            ])
+
+        model = Mock(side_effect=suggest)
+        doc = materials.preview([("长表.xlsx", raw.getvalue())], set(CATALOG),
+                                AIExtractor(SETTINGS, CATALOG, item_transport=model),
+                                allow_incomplete_company=True)[0]
+        model.assert_called_once()
+        self.assertEqual(list(doc["import_mapping"]["ai_suggestions"]), ["利润表!B133"])
+        self.assertEqual({r["name"] for r in doc["rows"]}, {"利润表.财务费用"})
+
+        def scan_book(book, doc):
+            doc["security"]["findings"] = [{"code": "scan_limit"}]
+
+        model.reset_mock()
+        with patch("src.materials.material_security.scan_workbook", side_effect=scan_book):
+            blocked = materials.preview([("长表.xlsx", raw.getvalue())], set(CATALOG),
+                                        AIExtractor(SETTINGS, CATALOG, item_transport=model),
+                                        allow_incomplete_company=True)[0]
+        model.assert_not_called()
+        self.assertTrue(any("已跳过 AI 行对齐" in warning for warning in blocked["warnings"]))
 
 
 class AIWebTests(unittest.TestCase):

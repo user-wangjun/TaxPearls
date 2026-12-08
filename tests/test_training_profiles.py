@@ -329,6 +329,8 @@ class TrainingProfileTests(unittest.TestCase):
         self.lesson([])
         separate = [deepcopy(self.findings[2])]
         separate[0]['status'] = 'hit'
+        separate[0]['rule']['category'] = next(category for category in ('内部勾稽', '外部交叉')
+                                             if category != self.category)
         aid = self.clone_audit(separate)
         self.lesson([self.skipped], '2026-01-02T00:00:00+00:00', audit_id=aid)
         self.lesson([self.hit], '2026-01-03T00:00:00+00:00')

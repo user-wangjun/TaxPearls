@@ -331,6 +331,38 @@
             "第二十一条",
             "第二十八条"
           ]
+        },
+        {
+          "rule_id": "R-025",
+          "article_labels": [
+            "第二十三条"
+          ]
+        },
+        {
+          "rule_id": "R-026",
+          "article_labels": [
+            "第十一条",
+            "第十二条",
+            "第十四条"
+          ]
+        },
+        {
+          "rule_id": "R-027",
+          "article_labels": [
+            "第九条"
+          ]
+        },
+        {
+          "rule_id": "R-028",
+          "article_labels": [
+            "第二十一条"
+          ]
+        },
+        {
+          "rule_id": "R-029",
+          "article_labels": [
+            "第二十二条"
+          ]
         }
       ],
       "candidate_rule_links": [],
@@ -686,7 +718,15 @@
         "last_article_label": "第五十四条",
         "article_sequence": "continuous_1_to_54"
       },
-      "existing_rule_citations": [],
+      "existing_rule_citations": [
+        {
+          "rule_id": "R-029",
+          "article_labels": [
+            "第二十三条",
+            "第二十四条"
+          ]
+        }
+      ],
       "candidate_rule_links": [
         {
           "rule_id": "R-001",
@@ -944,7 +984,14 @@
         "last_article_label": null,
         "article_sequence": "announcement_without_article_numbers"
       },
-      "existing_rule_citations": [],
+      "existing_rule_citations": [
+        {
+          "rule_id": "R-025",
+          "article_labels": [
+            "一、"
+          ]
+        }
+      ],
       "candidate_rule_links": [
         {
           "rule_id": "R-001",
@@ -3627,6 +3674,18 @@
         },
         {
           "rule_id": "R-019",
+          "article_labels": [
+            "第二十五条"
+          ]
+        },
+        {
+          "rule_id": "R-028",
+          "article_labels": [
+            "第二十五条"
+          ]
+        },
+        {
+          "rule_id": "R-030",
           "article_labels": [
             "第二十五条"
           ]
@@ -8621,7 +8680,16 @@
           "sha256": "a5cc74b9298326feb67394ebd4653a024870acfd7a248bb4d1256a8cec2fe968"
         }
       ],
-      "temporal_note": "版本日期取自原文施行和废止条款；不代表已经人工批准。"
+      "temporal_note": "版本日期取自原文施行和废止条款；不代表已经人工批准。",
+      "existing_rule_citations": [
+        {
+          "rule_id": "R-027",
+          "article_labels": [
+            "四、",
+            "六、"
+          ]
+        }
+      ]
     },
     {
       "id": "VAT-REGISTER-REPEAL-2026-62",
@@ -9927,6 +9995,275 @@
             {
               "label": "第二十条",
               "line": 46
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        }
+      ]
+    },
+    {
+      "id": "R-025",
+      "name": "小规模免税起征点与专票边界核对",
+      "tax_type_original": "增值税",
+      "path": "rules/R-025-小规模免税起征点与专票边界核对.yaml",
+      "sha256": "586683d07038982c33202c78fb4930dc4eb76c1713d5143357bab694641aa2e4",
+      "legal_basis": [
+        "《中华人民共和国增值税法》第二十三条：小规模纳税人销售额未达到起征点的免征增值税；达到起征点的全额计算缴纳增值税。",
+        "《财政部 税务总局关于增值税法施行后增值税优惠政策衔接事项的公告》（2026年第10号）第一条及《国家税务总局关于起征点标准等增值税征管事项的公告》（2026年第4号）第一条：月10万/季30万起征点及开具专票放弃免税规定。"
+      ],
+      "references": [
+        "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+        "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5247426/content.html"
+      ],
+      "scope": "仅适用小规模纳税人；适用起征点限额按核定计税期间填列（按月100000元、按季300000元），并核实开具增值税专用发票及差额扣除口径。",
+      "threshold_basis": "依据增值税法第二十三条及2026年第10号、第4号公告：未达起征点免税但开具专用发票部分除外，超过起征点须全额计税；100元为尾差容差参数。",
+      "normalized_tax_types": [
+        "增值税"
+      ],
+      "domain": "增值税核对",
+      "legal_source_links": [
+        {
+          "document_id": "VAT-LAW-2024",
+          "cited_text": "《中华人民共和国增值税法》第二十三条：小规模纳税人销售额未达到起征点的免征增值税；达到起征点的全额计算缴纳增值税。",
+          "article_locations": [
+            {
+              "label": "第二十三条",
+              "line": 70
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        },
+        {
+          "document_id": "VAT-TRANSITION-2026-10",
+          "cited_text": "《财政部 税务总局关于增值税法施行后增值税优惠政策衔接事项的公告》（2026年第10号）第一条及《国家税务总局关于起征点标准等增值税征管事项的公告》（2026年第4号）第一条：月10万/季30万起征点及开具专票放弃免税规定。",
+          "article_locations": [
+            {
+              "label": "一、"
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        }
+      ]
+    },
+    {
+      "id": "R-026",
+      "name": "小规模应纳税额计税勾稽",
+      "tax_type_original": "增值税",
+      "path": "rules/R-026-小规模应纳税额计税勾稽.yaml",
+      "sha256": "00470546a104c468e01c1bd4a4ae154491cdba085dc2a08021b560f3da5f52ee",
+      "legal_basis": [
+        "《中华人民共和国增值税法》第十一条、第十二条、第十四条：简易计税方法应纳税额按当期销售额乘以征收率计算，不同征收率须分别核算。"
+      ],
+      "references": [
+        "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html"
+      ],
+      "scope": "仅适用小规模纳税人简易计税方法；适用不同征收率的销售额须分别核算，涉及3%减按1%等政策或免税额扣除时须对照发票及申报表逐栏复核。",
+      "threshold_basis": "按简易计税法定计算公式“销售额 × 征收率 − 合法减免税额”与申报表勾稽，100元容差为本项目尾差筛查参数；等于容差不命中。",
+      "normalized_tax_types": [
+        "增值税"
+      ],
+      "domain": "增值税核对",
+      "legal_source_links": [
+        {
+          "document_id": "VAT-LAW-2024",
+          "cited_text": "《中华人民共和国增值税法》第十一条、第十二条、第十四条：简易计税方法应纳税额按当期销售额乘以征收率计算，不同征收率须分别核算。",
+          "article_locations": [
+            {
+              "label": "第十一条",
+              "line": 45
+            },
+            {
+              "label": "第十二条",
+              "line": 46
+            },
+            {
+              "label": "第十四条",
+              "line": 49
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        }
+      ]
+    },
+    {
+      "id": "R-027",
+      "name": "小规模连续累计销售额超500万预警",
+      "tax_type_original": "增值税",
+      "path": "rules/R-027-小规模连续累计销售额超500万预警.yaml",
+      "sha256": "53170ddb038dc0032a3e88cba0752e366b562076cecb32934dfc5cbdb3936513",
+      "legal_basis": [
+        "《中华人民共和国增值税法》第九条：小规模纳税人是指年应征增值税销售额未超过五百万元的纳税人。",
+        "《国家税务总局关于增值税一般纳税人登记管理有关事项的公告》（2026年第2号）第四条、第六条：连续不超过12个月或四个季度累计应征增值税销售额超过规定标准，应按规定办理一般纳税人登记，自超标当期1日生效。"
+      ],
+      "references": [
+        "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+        "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html"
+      ],
+      "scope": "仅适用当前登记为小规模纳税人的主体（自然人及符合选择条件按小规模纳税的非企业单位除外）；累计销售额包含纳税申报、稽查/自查补报销售额，不含规定范围内偶然发生的不动产转让。",
+      "threshold_basis": "法定小规模纳税人年应征增值税销售额标准为不超过500万元（5,000,000元）；恰好等于500万元不触发超标预警。",
+      "normalized_tax_types": [
+        "增值税"
+      ],
+      "domain": "增值税核对",
+      "legal_source_links": [
+        {
+          "document_id": "VAT-LAW-2024",
+          "cited_text": "《中华人民共和国增值税法》第九条：小规模纳税人是指年应征增值税销售额未超过五百万元的纳税人。",
+          "article_locations": [
+            {
+              "label": "第九条",
+              "line": 31
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        },
+        {
+          "document_id": "VAT-REGISTER-2026-2",
+          "cited_text": "《国家税务总局关于增值税一般纳税人登记管理有关事项的公告》（2026年第2号）第四条、第六条：连续不超过12个月或四个季度累计应征增值税销售额超过规定标准，应按规定办理一般纳税人登记，自超标当期1日生效。",
+          "article_locations": [
+            {
+              "label": "四、"
+            },
+            {
+              "label": "六、"
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        }
+      ]
+    },
+    {
+      "id": "R-028",
+      "name": "留抵税额跨期连续性核对",
+      "tax_type_original": "增值税",
+      "path": "rules/R-028-留抵税额跨期连续性核对.yaml",
+      "sha256": "54b62d71e792f147040ecd41d4c5da33163a8eabc5e4a15b3477e8b67ce9e296",
+      "legal_basis": [
+        "《中华人民共和国增值税法》第二十一条：当期进项税额大于当期销项税额的部分，纳税人可按规定结转下期继续抵扣或者申请退还。",
+        "《中华人民共和国税收征收管理法》第二十五条：纳税人须如实办理纳税申报。"
+      ],
+      "references": [
+        "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+        "https://12366.chinatax.gov.cn/bzds/120/120-1-4.html"
+      ],
+      "scope": "仅适用一般纳税人一般计税方法；核对上期与本期连续两个属期申报表主表留抵税额栏次，并纳入已审批退还的期末留抵退税冲减额。",
+      "threshold_basis": "连续属期留抵税额结转差额超过100元时触发预警，100元为尾差容差参数；等于容差不命中。",
+      "normalized_tax_types": [
+        "增值税"
+      ],
+      "domain": "增值税核对",
+      "legal_source_links": [
+        {
+          "document_id": "VAT-LAW-2024",
+          "cited_text": "《中华人民共和国增值税法》第二十一条：当期进项税额大于当期销项税额的部分，纳税人可按规定结转下期继续抵扣或者申请退还。",
+          "article_locations": [
+            {
+              "label": "第二十一条",
+              "line": 61
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        },
+        {
+          "document_id": "TAX-COLLECTION-LAW-2015",
+          "cited_text": "《中华人民共和国税收征收管理法》第二十五条：纳税人须如实办理纳税申报。",
+          "article_locations": [
+            {
+              "label": "第二十五条",
+              "line": 64
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        }
+      ]
+    },
+    {
+      "id": "R-029",
+      "name": "不得抵扣进项税额转出勾稽",
+      "tax_type_original": "增值税",
+      "path": "rules/R-029-不得抵扣进项税额转出勾稽.yaml",
+      "sha256": "03a370c289f60eea75d23982cf609f5f61d81be4062f3c2767b4da2f5ad51639",
+      "legal_basis": [
+        "《中华人民共和国增值税法》第二十二条：简易计税、免征增值税、非正常损失、集体福利及个人消费等项目对应的进项税额不得从销项税额中抵扣。",
+        "《中华人民共和国增值税法实施条例》（国务院令第826号）第二十三条、第二十四条：无法划分不得抵扣进项按销售额或收入占比逐期计算并于次年1月清算；已抵扣项目发生非正常损失等须扣减。"
+      ],
+      "references": [
+        "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+        "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5246349/content.html"
+      ],
+      "scope": "仅适用一般纳税人；当期全部销售额分母须大于零，如发生长期资产混合用途或年度清算差额须结合专项台账另行调整。",
+      "threshold_basis": "按直接不可抵扣进项及销售额比例分摊公式测算应转出额；实际转出低于测算应转出额超过100元时触发复核，100元为尾差参数。",
+      "normalized_tax_types": [
+        "增值税"
+      ],
+      "domain": "增值税核对",
+      "legal_source_links": [
+        {
+          "document_id": "VAT-LAW-2024",
+          "cited_text": "《中华人民共和国增值税法》第二十二条：简易计税、免征增值税、非正常损失、集体福利及个人消费等项目对应的进项税额不得从销项税额中抵扣。",
+          "article_locations": [
+            {
+              "label": "第二十二条",
+              "line": 62
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        },
+        {
+          "document_id": "VAT-REG-2025",
+          "cited_text": "《中华人民共和国增值税法实施条例》（国务院令第826号）第二十三条、第二十四条：无法划分不得抵扣进项按销售额或收入占比逐期计算并于次年1月清算；已抵扣项目发生非正常损失等须扣减。",
+          "article_locations": [
+            {
+              "label": "第二十三条",
+              "line": 72
+            },
+            {
+              "label": "第二十四条",
+              "line": 73
+            }
+          ],
+          "relation": "as_cited_in_existing_rule",
+          "validation": "引用名称与条号在原文中存在；尚未核验条款是否足以支撑整条规则"
+        }
+      ]
+    },
+    {
+      "id": "R-030",
+      "name": "附加税费同源计提与减免核对",
+      "tax_type_original": "城市维护建设税",
+      "path": "rules/R-030-附加税费同源计提与减免核对.yaml",
+      "sha256": "4ac39892918b9da3d2de27b163726fb79ad26135b47f142bd77d184f41fcd3eb",
+      "legal_basis": [
+        "《财政部 税务总局关于进一步支持小微企业和个体工商户发展有关税费政策的公告》（2023年第12号）：2023年1月1日至2027年12月31日增值税小规模纳税人、小型微利企业和个体工商户减半征收城市维护建设税、教育费附加、地方教育附加。",
+        "《中华人民共和国税收征收管理法》第二十五条：各税费申报依据须保持真实完整一致。"
+      ],
+      "references": [
+        "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5210453/content.html",
+        "https://12366.chinatax.gov.cn/bzds/120/120-1-4.html"
+      ],
+      "scope": "适用一般纳税人及小规模纳税人；仅在确认城市维护建设税适用档位税率（7%/5%/1%加3%+2%合计）及是否适用六税两费减半等减免系数后执行。",
+      "threshold_basis": "城建税及两项教育费附加计税依据同源核对，差额超过50元触发复核，仅为尾差筛查参数；等于容差不命中。",
+      "normalized_tax_types": [
+        "城市维护建设税"
+      ],
+      "domain": "城市维护建设税及附加税费核对",
+      "legal_source_links": [
+        {
+          "document_id": "TAX-COLLECTION-LAW-2015",
+          "cited_text": "《中华人民共和国税收征收管理法》第二十五条：各税费申报依据须保持真实完整一致。",
+          "article_locations": [
+            {
+              "label": "第二十五条",
+              "line": 64
             }
           ],
           "relation": "as_cited_in_existing_rule",

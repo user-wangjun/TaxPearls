@@ -360,22 +360,6 @@ def relationship_category(relation_type):
     return "change" if relation_type in CHANGE_RELATIONS else "structural"
 
 
-def _ensure_relationship_review_table(db):
-    db.executescript(
-        """CREATE TABLE IF NOT EXISTS RelationshipReview (
-             review_id TEXT PRIMARY KEY,
-             relationship_id TEXT NOT NULL REFERENCES Relationship(relationship_id),
-             decision TEXT NOT NULL CHECK(decision IN ('approved','rejected')),
-             relation_category TEXT NOT NULL CHECK(relation_category IN ('structural','change')),
-             evidence_note TEXT NOT NULL,
-             reviewed_by TEXT NOT NULL,
-             reviewed_at TEXT NOT NULL
-           );
-           CREATE INDEX IF NOT EXISTS idx_relationship_review_rel
-             ON RelationshipReview(relationship_id, reviewed_at);"""
-    )
-
-
 def relationship_review_summary(db):
     """Summarize Relationship review status by category and relation type."""
     by_status = {"candidate": 0, "approved": 0, "rejected": 0}
@@ -434,8 +418,6 @@ def review_relationships(db, relationship_ids, *, decision="approved", reviewer,
         raise ValueError("审核说明须为字符串。")
     if not db.in_transaction:
         db.execute("BEGIN IMMEDIATE")
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='RelationshipReview'").fetchone():
-        _ensure_relationship_review_table(db)
     now = datetime.now(timezone.utc).isoformat()
     updated = 0
     unchanged = 0

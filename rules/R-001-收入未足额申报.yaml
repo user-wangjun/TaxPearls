@@ -1,5 +1,6 @@
 id: R-001
 version: '2.0'
+effective_from: '2026-01-01'
 name: 账面收入与增值税销售额差异
 category: 内部勾稽
 tax_type: 增值税

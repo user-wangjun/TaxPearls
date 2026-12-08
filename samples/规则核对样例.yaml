@@ -421,25 +421,27 @@ groups:
     expected: skipped
 - rule_id: R-019
   baseline:
-    发票.采购不含税净额: 700000
+    发票.采购不含税净额: 1800000
     发票.销项净额: 1000000
+    存货.期初余额: 500000
+    存货.期末余额: 1350000
   cases:
   - name: 一致或参考范围内
     expected: pass
-    measured: 0.7
+    measured: null
   - name: 触发核对条件
     set:
-      发票.采购不含税净额: 1600000
+      存货.期末余额: 550000
     expected: hit
-    measured: 1.6
+    measured: null
   - name: 恰好达到边界
     set:
-      发票.采购不含税净额: 1500000
+      存货.期末余额: 1290000
     expected: pass
-    measured: 1.5
+    measured: null
   - name: 缺少必要证据
     remove:
-    - 发票.采购不含税净额
+    - 存货.期末余额
     expected: skipped
 - rule_id: R-020
   baseline:
@@ -561,4 +563,148 @@ groups:
   - name: 缺少必要证据
     remove:
     - 年度.本年净利润
+    expected: skipped
+- rule_id: R-025
+  baseline:
+    小规模.计税期全部应税销售额: 200000
+    小规模.适用起征点限额: 300000
+    小规模.开具专票不含税销售额: 50000
+    小规模.起征点免税申报销售额: 150000
+  cases:
+  - name: 一致或参考范围内
+    expected: pass
+    measured: null
+  - name: 触发核对条件
+    set:
+      小规模.起征点免税申报销售额: 200000
+    expected: hit
+    measured: null
+  - name: 恰好达到边界
+    set:
+      小规模.计税期全部应税销售额: 300000
+      小规模.开具专票不含税销售额: 0
+      小规模.起征点免税申报销售额: 300000
+    expected: pass
+    measured: null
+  - name: 缺少必要证据
+    remove:
+    - 小规模.开具专票不含税销售额
+    expected: skipped
+- rule_id: R-026
+  baseline:
+    小规模.3%减按1%计税不含税销售额: 200000
+    小规模.3%征收率计税不含税销售额: 100000
+    小规模.5%征收率计税不含税销售额: 0
+    小规模.起征点及其他减免税额: 0
+    增值税.小规模申报应纳税额: 5000
+  cases:
+  - name: 一致或参考范围内
+    expected: pass
+    measured: 0
+  - name: 触发核对条件
+    set:
+      增值税.小规模申报应纳税额: 4500
+    expected: hit
+    measured: 500
+  - name: 恰好达到边界
+    set:
+      增值税.小规模申报应纳税额: 4900
+    expected: pass
+    measured: 100
+  - name: 缺少必要证据
+    remove:
+    - 增值税.小规模申报应纳税额
+    expected: skipped
+- rule_id: R-027
+  baseline:
+    小规模.连续12个月累计应税销售额: 4000000
+  cases:
+  - name: 一致或参考范围内
+    expected: pass
+    measured: -1000000
+  - name: 触发核对条件
+    set:
+      小规模.连续12个月累计应税销售额: 5000001
+    expected: hit
+    measured: 1
+  - name: 恰好达到边界
+    set:
+      小规模.连续12个月累计应税销售额: 5000000
+    expected: pass
+    measured: 0
+  - name: 缺少必要证据
+    remove:
+    - 小规模.连续12个月累计应税销售额
+    expected: skipped
+- rule_id: R-028
+  baseline:
+    增值税.期初留抵税额: 10000
+    增值税.上期期末留抵税额: 15000
+    增值税.留抵退税等核减额: 5000
+  cases:
+  - name: 一致或参考范围内
+    expected: pass
+    measured: 0
+  - name: 触发核对条件
+    set:
+      增值税.期初留抵税额: 12000
+    expected: hit
+    measured: 2000
+  - name: 恰好达到边界
+    set:
+      增值税.期初留抵税额: 10100
+    expected: pass
+    measured: 100
+  - name: 缺少必要证据
+    remove:
+    - 增值税.期初留抵税额
+    expected: skipped
+- rule_id: R-029
+  baseline:
+    账面.进项转出: 30000
+    增值税.直接明确不得抵扣进项: 10000
+    增值税.无法划分共用进项税额: 100000
+    增值税.免税及简易项目销售额: 200000
+    增值税.当期全部销售额: 1000000
+  cases:
+  - name: 一致或参考范围内
+    expected: pass
+    measured: 0
+  - name: 触发核对条件
+    set:
+      账面.进项转出: 25000
+    expected: hit
+    measured: 5000
+  - name: 恰好达到边界
+    set:
+      账面.进项转出: 29900
+    expected: pass
+    measured: 100
+  - name: 缺少必要证据
+    remove:
+    - 增值税.当期全部销售额
+    expected: skipped
+- rule_id: R-030
+  baseline:
+    增值税.实缴及免抵计税依据: 100000
+    附加税.适用合计税率: 0.12
+    附加税.优惠征收系数: 0.5
+    附加税.账面或申报合计额: 6000
+  cases:
+  - name: 一致或参考范围内
+    expected: pass
+    measured: 0
+  - name: 触发核对条件
+    set:
+      附加税.账面或申报合计额: 5500
+    expected: hit
+    measured: 500
+  - name: 恰好达到边界
+    set:
+      附加税.账面或申报合计额: 5950
+    expected: pass
+    measured: 50
+  - name: 缺少必要证据
+    remove:
+    - 附加税.账面或申报合计额
     expected: skipped

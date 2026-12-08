@@ -187,6 +187,25 @@ async function main() {
   const formulaRestore=button("保存修改并重新分析").click(),restoreFormulaWrite=calls.shift();
   assert.deepEqual(JSON.parse(restoreFormulaWrite.options.body).selections.formula.standard_edits,{});
   restoreFormulaWrite.resolve(sample());await formulaRestore;settleLists();await Promise.resolve();
+  // Unmapped statement rows can adopt AI alignment suggestions via import_options.items and require fresh review.
+  const customMap=sample();customMap.analysis.can_confirm=false;
+  customMap.documents=[{id:"cm",name:"非标导出.xlsx",kind:"xlsx",company:{},
+    import_mapping:{
+      sheets:[{sheet:"利润表",kind:"利润表",source_unit:"万元",source_period:"2026-01"}],
+      unmapped:[{sheet:"利润表",row:4,item:"商品销售净收入",address:"利润表!B4"}],
+      sheet_key_options:{"利润表":{kind:"利润表",allowed:["利润表.营业收入","利润表.财务费用"],mapped:["利润表.财务费用"]}},
+      ai_suggestions:{"利润表!B4":{sheet:"利润表",address:"利润表!B4",target_key:"利润表.营业收入",reason:"主营销售明细"}}
+    },
+    evidence_reviews:[{id:"e".repeat(64),key:"mapping",label:"映射",reason:"核对",reviewed:true}]}];
+  const cmOpen=controller.open("batch");calls.shift().resolve(customMap);await cmOpen;
+  assert.ok(all().some(n=>n.textContent.includes("AI 建议（待确认）：利润表.营业收入")));
+  assert.equal(field("非标导出.xlsx 利润表!B4 商品销售净收入").value,"");
+  button("采用 AI 建议 · 利润表!B4").click();
+  assert.equal(field("非标导出.xlsx 利润表!B4 商品销售净收入").value,"利润表.营业收入");
+  assert.equal(field("非标导出.xlsx 复核 mapping").checked,false);
+  const cmSave=button("保存修改并重新分析").click(),cmWrite=calls.shift();
+  assert.deepEqual(JSON.parse(cmWrite.options.body).selections.cm.import_options,{"利润表":{items:{"利润表!B4":"利润表.营业收入"}}});
+  cmWrite.resolve(sample());await cmSave;settleLists();await Promise.resolve();
   // Source-page ranges keep original numbers and never carry old edits or approvals.
   const longPDF=sample();longPDF.analysis.can_confirm=false;
   longPDF.documents=[{id:"p",name:"长原件.pdf",kind:"pdf",company:{},rows:[],pages:[],

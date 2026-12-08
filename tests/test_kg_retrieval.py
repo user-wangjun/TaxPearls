@@ -695,6 +695,14 @@ class RetrievalHTTPTests(unittest.TestCase):
         startup = patch('src.public_policy_package.bootstrap', return_value={'status': 'fixture'})
         startup.start()
         self.addCleanup(startup.stop)
+        # The synthetic rules R01-R06 live only in the fixture database, not in
+        # the rules/ directory, so the taxpayer-identity allowlist built from
+        # effective_rules() can never contain them. Mechanism tests keep the
+        # unfiltered behaviour; identity filtering itself is covered by
+        # test_rule_conversion.BindingHTTPTests against real catalogue rules.
+        identity_filter = patch('webapp.knowledge_evidence.task_check_ids', return_value=None)
+        identity_filter.start()
+        self.addCleanup(identity_filter.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.path = Path(self.tmp.name) / "test.db"
@@ -723,7 +731,8 @@ class RetrievalHTTPTests(unittest.TestCase):
     def task(self):
         from tests.test_core_inputs import TAX, book
         created = self.client.post("/api/enterprise/input-tasks", json={"company_name": "纯合成测试企业", "tax_no": TAX,
-                                  "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": []})
+                                  "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": [],
+                                  "taxpayer_type": "general"})
         self.assertEqual(created.status_code, 200, created.text)
         task = created.json()
         uploaded = self.client.post("/api/enterprise/input-tasks/" + task["id"] + "/files",

@@ -1934,7 +1934,7 @@ html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) .dashboard-calenda
   #coreInputs .core-client-field { gap:4px; margin-bottom:10px; }
   #coreInputs .core-task-fields { grid-template-columns:minmax(0,1fr); gap:12px; }
   #coreInputs .core-task-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 8px; }
-  #coreInputs .core-task-group > :is(.core-task-heading,.core-range-field,.field:has(#coreRegion)) { grid-column:1/-1; }
+  #coreInputs .core-task-group > :is(.core-task-heading,.core-range-field,.field:has(#coreRegion,#coreTaxpayerType)) { grid-column:1/-1; }
   #coreInputs .core-task-heading { min-height:0; margin:0; gap:4px; }
   #coreInputs .core-task-group .field { min-width:0; gap:3px; margin:0; }
   #coreInputs .core-task-group .field > :is(.core-identity-field-heading,.core-field-label) { min-height:18px; }

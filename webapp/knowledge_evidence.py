@@ -520,6 +520,21 @@ class VATReviewBody(BaseModel):
     zero_proof_file_id: str = Field(default="", max_length=100)
 
 
+def matching_enterprise_rules(rules_by_id, taxpayer_type):
+    from src.engine import rule_matches_taxpayer
+    from src.vat_reconciliation import RULE as vat_rule
+    return {rid for rid, rule in rules_by_id.items() if rule_matches_taxpayer(rule, taxpayer_type)} | {vat_rule}
+
+
+def task_check_ids(payload):
+    taxpayer_type = payload["task"].get("taxpayer_type")
+    if not taxpayer_type:
+        return None
+    from src.rule_conversion import compile_rule
+    from webapp.app import _effective_rules
+    return matching_enterprise_rules({compile_rule(rule)["rule_id"]: rule for rule in _effective_rules()}, taxpayer_type)
+
+
 def register(app, get_store, get_user, allow):
     @app.post("/api/enterprise/input-tasks/{task_id}/vat-review")
     def vat_review(task_id: str, body: VATReviewBody, session: str | None = Cookie(default=None, alias="taxpearls_session")):
@@ -560,10 +575,15 @@ def register(app, get_store, get_user, allow):
             except (core_policies.InputError, ValueError, OSError) as exc:
                 raise HTTPException(409, '政策版本无法核对：' + str(exc)) from None
         policy_changed = policy_before != payload.get('policy_assessment')
+        allowed = task_check_ids(payload)
         try:
             with store.connect() as db:
                 current_actor(db, user)
-                for rid, old in payload["tax_checks"].items():
+                for rid, old in list(payload["tax_checks"].items()):
+                    if allowed is not None and rid not in allowed:
+                        del payload["tax_checks"][rid]
+                        changed.append(rid)
+                        continue
                     package = old["bundle"]
                     fresh = metrics.build_task_bundle(db, payload, package["task"], rid, topic=package["check"]["topic"],
                                                       token_budget=package["batching"]["soft_token_budget"],
@@ -603,20 +623,23 @@ def register(app, get_store, get_user, allow):
         return FileResponse(ROOT / "webapp/static/knowledge-retrieval.js", media_type="application/javascript")
 
     @app.get("/api/knowledge/checks")
-    def checks(enterprise: bool = False, session: str | None = Cookie(default=None, alias="taxpearls_session")):
+    def checks(enterprise: bool = False, taxpayer_type: str = "", session: str | None = Cookie(default=None, alias="taxpearls_session")):
         get_user(session)
+        from src.engine import VALID_TAXPAYER_TYPES
+        if taxpayer_type not in VALID_TAXPAYER_TYPES | {""}:
+            raise HTTPException(422, "纳税人身份选项无效。")
         with get_store().connect() as db:
             from webapp.app import _effective_rules
             from webapp.policy_graph import sync_rules
             from src.rule_conversion import compile_rule
             rules=_effective_rules()
             sync_rules(db,rules)
-            active={compile_rule(rule)['rule_id'] for rule in rules}
-            from src.vat_reconciliation import RULE as vat_rule
-            material_checks = active | {vat_rule}
-            return [{key:row[key] for key in ['rule_id','rule_code','name','version','review_status','tax_type','computation_converted']}
+            active_by_id={compile_rule(rule)['rule_id']: rule for rule in rules}
+            material_checks = matching_enterprise_rules(active_by_id, taxpayer_type)
+            return [{**{key:row[key] for key in ['rule_id','rule_code','name','version','review_status','tax_type','computation_converted']},
+                     'taxpayer_types': list(active_by_id[row['rule_id']].taxpayer_types) if row['rule_id'] in active_by_id else []}
                     for row in db.execute("SELECT rule_id,rule_code,name,version,review_status,tax_type,supersedes_id,conversion_json IS NOT NULL AS computation_converted FROM TaxRule WHERE execution_json IS NULL AND review_status NOT IN ('retired','rejected') ORDER BY name,rule_id")
-                    if (not row['computation_converted'] or row['rule_id'] in active)
+                    if (not row['computation_converted'] or row['rule_id'] in active_by_id)
                     and (not enterprise or row['rule_id'] in material_checks)]
 
     @app.post("/api/knowledge/retrieve")
@@ -635,6 +658,9 @@ def register(app, get_store, get_user, allow):
                 core_inputs.require_scope(payload)
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from None
+            allowed = task_check_ids(payload)
+            if allowed is not None and body.rule_id not in allowed:
+                raise HTTPException(422, '所选检查项目与当前纳税人身份不适用，请重新读取检查列表。')
             source_task = payload["task"]
             synthetic = any(marker in source_task["company_name"] for marker in ("纯合成测试", "仿真"))
             task = {"audit_task_id": body.task_id, "tax_type": "VAT", "period_start": source_task["start_date"],

@@ -126,9 +126,9 @@ def pdf_table(kind="vat_declaration"):
     return bytes(output)
 
 
-def invoice_pdf(*, number="12345678901234567890", total="113.00", other_number=None):
+def invoice_pdf(*, number="12345678901234567890", total="113.00", other_number=None, heading="电子发票（普通发票）"):
     """Chinese ticket with side-by-side parties and item amounts unlike totals."""
-    lines = [(40, 710, "电子发票（普通发票）"), (40, 680, "发票号码："+number),
+    lines = [(40, 710, heading), (40, 680, "发票号码："+number),
              (330, 680, "开票日期：2026年01月15日"),
              (40, 640, "购买方信息"), (330, 640, "销售方信息"),
              (40, 620, "名称：购方企业"), (330, 620, "名称：销方企业"),
@@ -763,6 +763,7 @@ class CoreParserTests(unittest.TestCase):
         self.assertEqual((record["amount_excluding_tax"], record["tax_amount"], record["amount_including_tax"]), ("100.00", "13.00", "113.00"))
         self.assertIsNone(record["red_letter_status"])
         self.assertIsNone(record["void_status"])
+        self.assertFalse(core_mapping.is_vat_special_invoice(record.get("invoice_type")))
         self.assertTrue(record["requires_source_review"])
         self.assertIn("PDF第1页", record["field_sources"]["invoice_no"]["position"])
         self.assertIn("合计", record["field_sources"]["tax_amount"]["quote"])
@@ -772,6 +773,11 @@ class CoreParserTests(unittest.TestCase):
         checked = core_materials.prepare(self.task, [doc])
         self.assertEqual(checked["records"][0]["direction"], "output")
         self.assertIn("invoice_coverage_gap", {i["code"] for i in checked["issues"]})
+
+        heading = "电子发票（增值税专用发票）"
+        special = core_materials.parse(invoice_pdf(heading=heading), "专票.pdf", "invoice_detail", "special", self.mapper)
+        self.assertEqual(special["records"][0]["invoice_type"], heading)
+        self.assertEqual(special["records"][0]["field_sources"]["invoice_type"]["quote"], heading)
 
     def test_pdf_invoice_conflicting_totals_and_multiple_tickets_block(self):
         doc = core_materials.parse(invoice_pdf(total="114.00"), "票.pdf", "invoice_detail", "bad", self.mapper)
@@ -1416,7 +1422,8 @@ class CoreAPITests(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_scope(task)
         result = self.scope(task, company_name="文件读取测试企业",
-                            start_date="2026-01-01", end_date="2026-01-31", confirm=True)
+                            start_date="2026-01-01", end_date="2026-01-31",
+                            taxpayer_type="general", confirm=True)
         self.assertEqual(result.status_code, 200, result.text)
         confirmed = result.json()
         require_scope(confirmed)
@@ -1670,6 +1677,27 @@ class CoreAPITests(unittest.TestCase):
             self.assertEqual(r.status_code, 422, r.text)
             self.assertIn("企业与检查区间", r.text)
             model.assert_not_called()
+
+    def test_missing_taxpayer_type_blocks_check_entry_points(self):
+        # A fully confirmed scope without an identity must still refuse to run
+        # checks: the identity decides which rules apply to the client.
+        task = self.client.post("/api/enterprise/input-tasks", json={
+            "company_name": "身份缺失测试企业", "tax_no": TAX,
+            "start_date": "2026-01-01", "end_date": "2026-01-31", "applicable_forms": []}).json()
+        self.assertTrue(task["task"]["scope_confirmed"])
+        from webapp.core_inputs import require_scope
+        with self.assertRaises(ValueError) as raised:
+            require_scope(task)
+        self.assertIn("纳税人身份", str(raised.exception))
+        with patch("webapp.knowledge_evidence.analyze") as model:
+            r = self.client.post("/api/knowledge/retrieve", json={"task_id": task["id"],
+                "expected_revision": task["revision"], "rule_id": "VAT-R01", "use_ai": True})
+            self.assertEqual(r.status_code, 422, r.text)
+            self.assertIn("纳税人身份", r.text)
+            model.assert_not_called()
+        confirmed = self.scope(task, taxpayer_type="general", confirm=True).json()
+        self.assertTrue(confirmed["task"]["scope_confirmed"])
+        require_scope(confirmed)
 
     def test_mapping_and_ocr_use_admin_extraction_keys_instead_of_other_purposes(self):
         root = self.store.create_user("core-root", "Core-test-2026!", "平台", "platform_admin", "platform")

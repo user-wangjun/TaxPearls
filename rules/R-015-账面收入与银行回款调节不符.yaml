@@ -1,5 +1,6 @@
 id: R-015
 version: '2.0'
+effective_from: '2024-07-01'
 name: 账面收入与银行回款调节不符
 category: 外部交叉
 tax_type: 综合
