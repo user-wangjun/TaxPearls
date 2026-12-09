@@ -397,12 +397,14 @@ for(const file of ["training-ai-coach.js","teaching-case-ui.js"]){
   const ctx={};vm.createContext(ctx);
   vm.runInContext(fs.readFileSync('webapp/static/policy-source.js','utf8'),ctx);
   const format=ctx.formatPolicySourceLocation;
-  assert.equal(format(JSON.stringify({text_path:'增值税/source.txt',start_line:88,end_line:92})), 'source.txt · 第 88–92 行');
-  assert.equal(format(JSON.stringify({retained_text_path:'C:\\private\\source.txt',start_char:0,end_char_exclusive:8})), 'source.txt · 第 1–8 字符');
-  assert.equal(format(JSON.stringify({provenance_kind:'catalog_annotation',catalog_field:'policies[id=T]',raw_path:'catalog/政策.yaml'})), '政策.yaml · 政策目录说明 · T');
+  assert.equal(format(JSON.stringify({text_path:'增值税/source.txt',start_line:88,end_line:92})), '');
+  assert.equal(format(JSON.stringify({retained_text_path:'C:\\private\\source.txt',start_char:0,end_char_exclusive:8})), '');
+  assert.equal(format(JSON.stringify({provenance_kind:'catalog_annotation',catalog_field:'policies[id=T]',raw_path:'catalog/政策.yaml'})), '政策目录说明');
+  assert.equal(format(JSON.stringify({provenance_kind:'manifest_annotation',manifest_document_id:'DOC'})), '版本与适用范围整理');
   assert.equal(format('原件第2页'), '原件第2页');
-  assert.equal(format('{bad-json'), '{bad-json');
-  assert.equal(format('[]'), '原文位置待核对');
+  assert.equal(format('C:/private/source.txt:L8'), '');
+  assert.equal(format('{bad-json'), '');
+  assert.equal(format('[]'), '');
   assert.ok(readConsole().includes('load("policy-source.js")'));
   for(const file of ['training-portal.html','training-staff.html'])assert.ok(fs.readFileSync('webapp/static/'+file,'utf8').includes('/policy-source.js?'));
 }
@@ -667,9 +669,8 @@ for (const match of fs.readFileSync("webapp/static/index.html", "utf8").matchAll
   assert.ok(source.includes("switchPanel(initialWorkspacePanel());"));
 }
 
-// Run the actual role-selection function with a small API/DOM boundary.
+// Run the actual graph-view functions with a small API/DOM boundary.
 const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
-const selection = graph.slice(graph.indexOf("async function loadKnowledge("), graph.indexOf("async function loadGraph("));
 (async () => {
   // Empty/hidden founder results must never overwrite the clipboard or claim success.
   {
@@ -704,23 +705,6 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
     assert.equal(node("inviteRevealCode").textContent,"");
     await handlers.get("btnCopyInvite")();
     assert.deepEqual(writes,["ABCD2345EFGH"]);assert.equal(toasts.length,1);
-  }
-  for (const role of ["platform_admin", "student", "org_admin", "accountant", "teacher"]) {
-    const calls = [], errors = [], choices = [], nodes = new Map();
-    const context = {currentUser:{id:'user',role}, graphRequest:0, graphScopes:new Map(), graphCurrent:()=>true, clearGraph(){},
-      $:id=>{if(!nodes.has(id))nodes.set(id,{value:id==='graphScope'?'TESTA':id==='graphAudit'?'audit-1':'',replaceChildren(){this.value='';}});return nodes.get(id);},
-      option:(_select, value)=>choices.push(value), showError:error=>errors.push(error),
-      api:async url=>{calls.push(url); return [{taxpayer_id:'TESTA',name:'合成企业',audits:[{id:'audit-1',period:'2026-01',audited_at:'2026-02-01T00:00:00Z'}]}];}, loadGraph:async()=>{}};
-    vm.createContext(context);
-    vm.runInContext(selection, context);
-    await context.loadKnowledge();
-    const enterpriseRole=["org_admin", "accountant", "teacher"].includes(role);
-    assert.deepEqual(calls, enterpriseRole ? ["/api/knowledge/enterprises"] : []);
-    assert.equal(context.$('graphScope').value,enterpriseRole?'TESTA':'');
-    assert.equal(context.$('graphAuditField').hidden,!enterpriseRole);
-    if(enterpriseRole){assert.ok(choices.includes('TESTA'));assert.equal(context.$('graphAudit').value,'audit-1');}
-    assert.equal(errors.length, 0);
-    assert.equal(choices[0], "");
   }
   // Exercise the actual notification functions, including out-of-order reads
   // and navigation while a write is in flight. No browser globals are replaced
@@ -788,7 +772,7 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
     const nodes = new Map(), calls = [], navigated = []; let active = true;
     const user = {id:"settings-user", role, username:"<account>", display_name:"<name>", created_at:"2026-10-01T00:00:00+00:00"};
     const ctx = {currentUser:user, Number, Date,
-      $:id => {if(!nodes.has(id)) nodes.set(id, {checked:false, disabled:false, hidden:false, textContent:"", classList:{contains:()=>active}});return nodes.get(id);},
+      $:id => {if(!nodes.has(id)) nodes.set(id, {checked:false, disabled:false, hidden:false, textContent:"", classList:{contains:()=>active, toggle(){}}});return nodes.get(id);},
       canOpenWorkspacePanel:id=>["org_admin","accountant","teacher"].includes(ctx.currentUser.role) && (id!=="orgReportPanel" || ctx.currentUser.role==="org_admin"),
       switchPanel:id=>navigated.push(id),
       api:(url,options)=>new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}))};
@@ -855,7 +839,7 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
   const nodes = new Map();
   const node = () => ({children:[], textContent:"", disabled:false, checked:false,
     removeAttribute(name){delete this[name];},
-    classList:{contains:()=>true}, replaceChildren(){this.children=[];},
+    classList:{contains:()=>true, toggle(){}}, replaceChildren(){this.children=[];},
     append(...items){this.children.push(...items);}, get childElementCount(){return this.children.length;}});
   const graphNodes=new Map(),graphCalls=[],graphDraws=[],graphTimers=[];
   const graphCtx={graphKinds:{},currentUser:{id:'owner',role:'org_admin'},graphCanvas:{...node(),style:{},setAttribute(){}},
@@ -867,26 +851,19 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
     api:url=>new Promise((resolve,reject)=>graphCalls.push({url,resolve,reject})),
     filterGraph:()=>graphDraws.push(vm.runInContext('graphData.audit_id',graphCtx)),focusGraph(){}};
   vm.createContext(graphCtx);
-  vm.runInContext('let graphFullLoad=null,graphFilterRequest=0,nodeQuestionHistory=[],nodeQuestionKey=null,graphMatchedCount=0,graphRequest=0,graphScopes=new Map(),graphAllowed=new Set(),graphData={nodes:[],edges:[]},graphSelected=null,graphVisible=new Set(),graphPositions=new Map(),graphFocused=false,graphTransform={},graphDrag=null,graphBusy=false;'+
-    graph.slice(graph.indexOf('function graphCurrent('),graph.indexOf('$("graphAudit").addEventListener'))+
-    graph.slice(graph.indexOf('function updateGraphRegions('),graph.indexOf('for(const id of ["knowledgeSearch"')),graphCtx);
-  const listOld=graphCtx.loadKnowledge(),oldList=graphCalls.shift();
-  const listNew=graphCtx.loadKnowledge();graphCalls.shift().resolve([{taxpayer_id:'new',name:'新企业',audits:[]}]);
-  await new Promise(resolve=>setImmediate(resolve));
-  graphCalls.shift().resolve({nodes:[],edges:[],audit_id:null,ai:{configured:false}});await listNew;
-  oldList.resolve([{taxpayer_id:'old',name:'旧企业',audits:[]}]);await listOld;
-  assert.deepEqual(graphCtx.$('graphScope').children,['','new']);assert.equal(graphCalls.length,0);
+  vm.runInContext('let graphFullLoad=null,graphFilterRequest=0,nodeQuestionHistory=[],nodeQuestionKey=null,graphMatchedCount=0,graphRequest=0,graphAllowed=new Set(),graphData={nodes:[],edges:[]},graphSelected=null,graphVisible=new Set(),graphPositions=new Map(),graphFocused=false,graphTransform={},graphDrag=null,graphBusy=false;'+
+    graph.slice(graph.indexOf('function graphCurrent('),graph.indexOf('function updateGraphRegions('))+
+    graph.slice(graph.indexOf('function updateGraphRegions('),graph.indexOf('function neighbors(')),graphCtx);
+  // loadGraph must ignore stale responses and preserve the latest owner's view.
   const graphOld=graphCtx.loadGraph(),oldGraph=graphCalls.shift();
-  const graphNew=graphCtx.loadGraph();graphCalls.shift().resolve({nodes:[],edges:[],audit_id:'new',ai:{configured:false}});await graphNew;
-  oldGraph.resolve({nodes:[],edges:[],audit_id:'old',ai:{configured:true}});await graphOld;
-  assert.equal(vm.runInContext('graphData.audit_id',graphCtx),'new');
+  const graphNew=graphCtx.loadGraph();graphCalls.shift().resolve({nodes:[],edges:[],view:'new',ai:{configured:false}});await graphNew;
+  oldGraph.resolve({nodes:[],edges:[],view:'old',ai:{configured:true}});await graphOld;
+  assert.equal(vm.runInContext('graphData.view',graphCtx),'new');
   const leaving=graphCtx.loadGraph(),leaveCall=graphCalls.shift();graphCtx.invalidateGraph();
-  leaveCall.resolve({nodes:[{id:'secret'}],edges:[],audit_id:'old',ai:{configured:true}});await leaving;
+  leaveCall.resolve({nodes:[{id:'secret'}],edges:[],view:'old',ai:{configured:true}});await leaving;
   assert.equal(vm.runInContext('graphData.nodes.length',graphCtx),0);assert.equal(graphCtx.$('graphSend').disabled,true);
   const failure=graphCtx.loadGraph();graphCalls.shift().reject(new Error('graph failure'));await failure;
   assert.equal(graphCtx.$('graphCount').textContent,'graph failure');assert.equal(graphCtx.$('graphSummary').children.length,0);
-  const changedOwner=graphCtx.loadKnowledge(),ownerCall=graphCalls.shift();graphCtx.currentUser={id:'other',role:'org_admin'};
-  ownerCall.resolve([{taxpayer_id:'private',name:'不可显示的企业',audits:[]}]);await changedOwner;assert.deepEqual(graphCtx.$('graphScope').children,['']);
   graphCtx.currentUser={id:'business',role:'org_admin',org_type:'enterprise'};
   const businessFirst=graphCtx.loadGraph(),businessCall=graphCalls.shift();
   assert.equal(businessCall.url,'/api/knowledge/graph?initial=1','Enterprise public view needs the same fast first response');
@@ -894,10 +871,6 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
   graphTimers.shift()();const businessFull=graphCtx.ensureGraphComplete(),businessFullCall=graphCalls.shift();
   assert.equal(businessFullCall.url,'/api/knowledge/graph','Enterprise background loading must not call the university endpoint');
   businessFullCall.resolve({nodes:[],edges:[],ai:{configured:false}});await businessFull;
-  graphCtx.$('graphScope').value='enterprise-a';
-  const scoped=graphCtx.loadGraph(),scopedCall=graphCalls.shift();
-  assert.equal(scopedCall.url,'/api/knowledge/graph?taxpayer_id=enterprise-a');
-  scopedCall.resolve({nodes:[],edges:[],ai:{configured:false}});await scoped;graphCtx.$('graphScope').value='';
   graphCtx.currentUser={id:'campus',role:'teacher',org_type:'university'};
   const firstPaint=graphCtx.loadGraph();
   const initialCall=graphCalls.shift();
@@ -923,15 +896,16 @@ const selection = graph.slice(graph.indexOf("async function loadKnowledge("), gr
   assert.equal(vm.runInContext('graphData.nodes.length',graphCtx),0,'Late full graphs must not restore a closed view');
   vm.runInContext(graph.slice(graph.indexOf('function neighbors('),graph.indexOf('function layoutGraph(')),graphCtx);
   graphCtx.layoutGraph=()=>{};graphCtx.drawGraph=()=>{};graphCtx.renderNode=()=>{};
-  vm.runInContext('graphData={nodes:[{id:"trade",category:"关联方图",status:"skipped",kind:"trade"}],edges:[]};',graphCtx);
-  graphCtx.$('knowledgeCategory').value='关联方图';graphCtx.$('graphStatus').value='skipped';
-  graphCtx.filterGraph();assert.equal(vm.runInContext('graphVisible.has("trade")',graphCtx),true);
+  // Tax type and rule level filters apply to rules and their neighbours.
+  vm.runInContext('graphData={nodes:[{id:"vat",kind:"rule",rule_level:"national",tax_type:"增值税"},{id:"cit",kind:"rule",rule_level:"national",tax_type:"企业所得税"},{id:"metric",kind:"metric"}],edges:[{source:"vat",target:"metric"},{source:"cit",target:"metric"}]};',graphCtx);
+  graphCtx.$('graphTaxType').value='增值税';
+  graphCtx.filterGraph();assert.equal(vm.runInContext('graphVisible.has("vat")&&graphVisible.has("metric")&&!graphVisible.has("cit")',graphCtx),true);
   vm.runInContext('graphData={nodes:[{id:"national",kind:"rule",rule_level:"national"},{id:"local",kind:"rule",rule_level:"provincial",region:"浙江省"},{id:"metric",kind:"metric"}],edges:[{source:"national",target:"metric"},{source:"local",target:"metric"}]};',graphCtx);
-  graphCtx.$('knowledgeCategory').value='';graphCtx.$('graphStatus').value='';graphCtx.$('graphRuleLevel').value='national';
+  graphCtx.$('graphTaxType').value='';graphCtx.$('graphRuleLevel').value='national';
   graphCtx.filterGraph();assert.equal(vm.runInContext('graphVisible.has("national")&&graphVisible.has("metric")&&!graphVisible.has("local")',graphCtx),true);
   assert.equal(vm.runInContext('neighbors(graphVisible).has("local")',graphCtx),false);
   // The full corpus stays searchable while the SVG view has a bounded size.
-  for(const id of ['knowledgeSearch','knowledgeCategory','graphStatus','graphRuleLevel','graphRegion'])graphCtx.$(id).value='';
+  for(const id of ['knowledgeSearch','knowledgeCategory','graphRuleLevel','graphRegion','graphTaxType','graphPeriodStart','graphPeriodEnd'])graphCtx.$(id).value='';
   vm.runInContext('graphData={nodes:Array.from({length:1000},(_,i)=>({id:"policy-"+i,kind:"clause",label:"条款"+i})),edges:[]};graphSelected=null;',graphCtx);
   graphCtx.filterGraph();assert.equal(vm.runInContext('graphVisible.size',graphCtx),240);
   graphCtx.$('knowledgeSearch').value='policy-999';graphCtx.filterGraph();

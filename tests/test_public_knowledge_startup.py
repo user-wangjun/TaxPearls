@@ -10,7 +10,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from src.public_policy_package import bootstrap
-from webapp import app as main, university_members
+from webapp import app as main, policy_graph, university_members
 from webapp.knowledge_sync import GROUPS, PREFIX
 from webapp.login_guard import LoginGuard
 from webapp.storage import Store, _now, _passwords
@@ -62,15 +62,26 @@ class PublicKnowledgeStartupTests(unittest.TestCase):
                 graph = response.json()
                 graphs.append(graph)
                 self.assertEqual(graph['public_source'], 'shared_policy_catalog')
-                self.assertEqual({n['record_id'] for n in graph['nodes'] if n['schema_type'] == 'Policy'}, policies)
-                self.assertEqual({n['record_id'] for n in graph['nodes'] if n['schema_type'] == 'Clause'}, clauses)
-                kp = next(n for n in graph['nodes'] if n['record_id'] == PREFIX + 'R-001')
+                policy_nodes = [n for n in graph['nodes'] if n['schema_type'] == 'Policy']
+                clause_nodes = [n for n in graph['nodes'] if n['schema_type'] == 'Clause']
+                self.assertEqual({n['id'] for n in policy_nodes},
+                                 {policy_graph.public_id('Policy', policy) for policy in policies})
+                self.assertEqual({n['id'] for n in clause_nodes},
+                                 {policy_graph.public_id('Clause', clause) for clause in clauses})
+                for node in policy_nodes + clause_nodes:
+                    self.assertNotIn('record_id', node)
+                    self.assertNotIn('policy_id', node)
+                kp = next(n for n in graph['nodes'] if n['id'] == 'KnowledgePoint:' + PREFIX + 'R-001')
                 self.assertTrue(any(e['source'] == kp['id'] and e['target'] == 'R-001' for e in graph['edges']))
                 sources = [e['source'] for e in graph['edges'] if e['target'] == 'R-001' and e.get('relation_type') == 'PROVIDES_CONTEXT']
                 self.assertTrue(sources)
                 clause = next(n for n in graph['nodes'] if n['id'] == sources[0])
-                self.assertTrue(clause['source_location'])
-                self.assertTrue(any(n['schema_type'] == 'Policy' and n['policy_id'] == clause['policy_id'] for n in graph['nodes']))
+                self.assertTrue(clause['policy_title'])
+                self.assertTrue(clause['content'])
+                parents = [e['source'] for e in graph['edges']
+                           if e['target'] == clause['id'] and e.get('relation_type') == 'HAS_CLAUSE']
+                self.assertTrue(parents)
+                self.assertTrue(any(n['id'] == parents[0] and n['schema_type'] == 'Policy' for n in graph['nodes']))
                 self.assertFalse(any(n['kind'] in {'company', 'risk', 'audit'} for n in graph['nodes']))
             self.assertEqual(graphs[0], graphs[1])
             with self.store.connect() as db:

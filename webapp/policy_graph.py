@@ -53,6 +53,11 @@ def fingerprint(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
+def public_id(table, record_id):
+    """Stable opaque node id; stored record ids never reach browsers or prompts."""
+    return f'{table.lower()}-{hashlib.sha256(f"{table}:{record_id}".encode()).hexdigest()[:16]}'
+
+
 def migrate(db):
     """Additive/idempotent, also upgrades a database created with the supplied v1 SQL."""
     db.executescript(Path(__file__).with_name("policy_schema.sql").read_text(encoding="utf-8-sig"))
@@ -714,7 +719,7 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
                 continue
             if table == "TaxRule" and row.get("execution_json") and record_id not in selected:
                 continue
-            node = {**row, "id": selected.get(record_id, f"{table}:{record_id}"), "record_id": record_id,
+            node = {**row, "id": selected.get(record_id, public_id(table, record_id)), "record_id": record_id,
                     "schema_type": table, "kind": KINDS[table],
                     "label": row.get("name") or row.get("title") or row.get("clause_label") or record_id}
             if table == "Policy":
@@ -803,7 +808,7 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
                 if row["source_clause_id"]:
                     link("Clause", row["source_clause_id"], table, row[IDS[table]], "SOURCE_CLAUSE")
     result = {"schema_version": 1, "nodes": nodes, "edges": edges, "audit_id": None,
-              "boundary": "候选知识仅供查看；只有明确审核的版本可进入三态条件试算。现有审计结论仍使用原执行器。"}
+              "boundary": ""}
     if partial:
         result['partial'] = True
     return result

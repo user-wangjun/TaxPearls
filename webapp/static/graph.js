@@ -3,9 +3,26 @@ const graphKinds={knowledge_point:["学习知识点","#41968b"],certificate:["�
 let graphData={nodes:[],edges:[]},graphSelected=null,graphVisible=new Set(),graphPositions=new Map(),graphTransform={x:0,y:0,k:1},graphFocused=false,graphRequest=0,graphBusy=false;
 const graphCanvas=$("graphCanvas");
 const graphRuleLevels={national:"国家级规则",provincial:"省级规则",municipal:"市级规则",unspecified:"未标注级别"};
+// Node details show business fields only; stored identifiers, hashes and source
+// coordinates stay out of the panel. Unknown fields are never printed.
+const NODE_FIELDS={
+  policy:[["policy_title","政策名称"],["document_no","文号"],["issuer","发布机关"],["tax_type","税种"],["publish_date","发布日期"],["validity_status","政策效力"],["effective_from","适用起始"],["effective_to","适用终止"],["review_status","复核状态"]],
+  clause:[["policy_title","所属政策"],["document_no","文号"],["issuer","发布机关"],["content","条款原文"],["validity_status","政策效力"],["effective_from","适用起始"],["effective_to","适用终止"],["period_note","期间说明"],["publish_date","发布日期"]],
+  rule:[["rule_code","规则编号"],["category","规则类型"],["tax_type","税种"],["scope","适用范围"],["requirement","阈值说明"],["suggestion","排查建议"],["valid_from","适用起始"],["valid_to","适用终止"],["review_status","复核状态"]],
+  condition:[["calculation_basis","计算口径"],["threshold_note","阈值说明"],["requirement","判定式"],["unit","指标单位"],["condition_source","条件来源"]],
+  metric:[["unit","指标单位"],["requirement","取数口径"],["value_type","数值类型"],["value","指标值"],["source","材料来源"]],
+  exception:[["description","例外说明"],["effect","触发后果"]],
+  entity:[["entity_type","主体类型"],["description","说明"]]
+};
+const GENERIC_FIELDS=[["taxpayer_id","纳税人识别号"],["company_names","企业名称记录"],["audit_count","累计审查次数"],["audit_period","审查期间"],["audited_at","审查时间"],["audit_id","审查编号"],["rule_code","规则编号"],["document_no","文号"],["issuer","发布机关"],["unit","指标单位"],["reviewed_by","审核人"],["reviewed_at","审核时间"],["review_status","复核状态"],["validity_status","政策效力"],["effective_from","生效日期"],["effective_to","终止日期"],["valid_from","规则起始日期"],["valid_to","规则终止日期"],["value","指标值"],["period","所属期间"],["category","规则类型"],["tax_type","税种"],["status","核对结果"],["conclusion","结论"],["calculation","计算过程"],["reason","未执行原因"],["scope","适用范围"],["source","材料来源"],["requirement","取数要求"],["suggestion","排查建议"],["content","原文"]];
+const NODE_VALUE_TEXT={
+  review_status:{teaching_reference:"教学参考，按来源核对",candidate:"候选，尚未审核",approved:"已审核",unverified:"待核实",source_recorded:"来源已记录",legacy_unverified:"历史执行版本，政策关联待核实",rejected:"已驳回",retired:"已退役"},
+  validity_status:{unverified:"效力待核实",in_force:"有效",partially_modified:"部分修订",repealed:"已废止",expired:"已失效"},
+  condition_source:{pending:"来源待核实",statutory:"法定条件",internal_screening:"规则内置筛查条件（非法定标准）"},
+  status:{hit:"风险命中",pass:"检查通过",skipped:"未执行"}
+};
 let graphAllowed=new Set();
 let graphMatchedCount=0;
-let graphScopes=new Map();
 let graphFullLoad=null,graphFilterRequest=0;
 for(const [kind,[label,color]]of Object.entries(graphKinds)){const item=el("span",null,label);item.style.setProperty("--node-color",color);$("graphLegend").append(item);}
 function graphCurrent(ticket,owner){return ticket===graphRequest&&currentUser?.id===owner&&$("knowledgePanel").classList.contains("active");}
@@ -27,40 +44,17 @@ function clearGraph(message=""){
 }
 function invalidateGraph(){graphRequest++;clearGraph();if(typeof window!=="undefined")window.KnowledgeRetrieval?.reset();}
 async function loadKnowledge({throwOnError=false}={}){
-  const ticket=++graphRequest,owner=currentUser?.id,select=$("graphScope"),previous=select.value,previousAudit=$("graphAudit").value;
-  clearGraph("正在载入可访问的企业…");select.disabled=true;
-  graphScopes=new Map();select.replaceChildren();option(select,"","公共");updateGraphAudits();
-  try{
-    if(currentUser?.org_type!=="university"&&["org_admin","accountant","teacher"].includes(currentUser?.role)){
-      const companies=await api("/api/knowledge/enterprises");if(!graphCurrent(ticket,owner))return;
-      for(const company of companies)graphScopes.set(company.taxpayer_id,company);
-      const names=new Map();for(const scope of graphScopes.values())names.set(scope.name,(names.get(scope.name)||0)+1);
-      for(const [key,scope]of [...graphScopes].sort((a,b)=>a[1].name.localeCompare(b[1].name,"zh-CN")||a[0].localeCompare(b[0])))option(select,key,scope.name+(names.get(scope.name)>1?" · "+scope.taxpayer_id:""));
-      if(graphScopes.has(previous))select.value=previous;
-      updateGraphAudits(previousAudit);
-    }
-  }catch(e){if(graphCurrent(ticket,owner)){$("graphCount").textContent=e.message;if(throwOnError)throw e;}return;}
-  finally{if(graphCurrent(ticket,owner))select.disabled=false;}
-  if(graphCurrent(ticket,owner)){await loadGraph({throwOnError});if(typeof window!=="undefined"&&window.KnowledgeRetrieval&&currentUser?.org_type!=="university"&&currentUser?.id===owner&&$("knowledgePanel").classList.contains("active"))window.KnowledgeRetrieval.activate();}
-}
-function updateGraphAudits(previous=""){
-  const scope=graphScopes.get($("graphScope").value),select=$("graphAudit");
-  $("graphIdentity").hidden=!scope;$("graphIdentity").textContent=scope?"纳税人识别号："+scope.taxpayer_id:"";
-  $("graphAuditField").hidden=!scope;select.replaceChildren();select.disabled=!scope?.audits.length;
-  if(!scope)return;
-  if(!scope.audits.length){option(select,"","暂无审查记录");return;}
-  option(select,"","全部历史 · "+scope.audits.length+" 次审查");
-  scope.audits.forEach((row,i)=>{
-    const date=new Date(row.audited_at),reviewedAt=Number.isNaN(date.getTime())?row.audited_at:date.toLocaleString("zh-CN",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
-    option(select,row.id,row.period+" · "+reviewedAt+(i===0?" · 最近一次":""));
-  });
-  if(scope.audits.some(row=>row.id===previous))select.value=previous;
+  const ticket=++graphRequest,owner=currentUser?.id;
+  clearGraph("正在载入关系网络…");
+  if(!graphCurrent(ticket,owner))return;
+  await loadGraph({throwOnError});
+  if(typeof window!=="undefined"&&window.KnowledgeRetrieval&&currentUser?.org_type!=="university"&&currentUser?.id===owner&&$("knowledgePanel").classList.contains("active"))window.KnowledgeRetrieval.activate();
 }
 async function loadGraph({throwOnError=false}={}){
   const ticket=++graphRequest,owner=currentUser?.id;clearGraph("正在载入关系网络…");
   try{
-    const params=new URLSearchParams();if($("graphScope").value)params.set("taxpayer_id",$("graphScope").value);if($("graphAudit").value)params.set("audit_id",$("graphAudit").value);
-    const initial=!params.size&&["knowledgeSearch","knowledgeCategory","graphStatus","graphRuleLevel","graphRegion"].every(id=>!$(id).value);
+    const params=new URLSearchParams();
+    const initial=["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"].every(id=>!$(id).value);
     if(initial)params.set("initial","1");
     const data=await api(currentUser?.org_type==="university"?"/api/training/knowledge/graph"+(initial?"?initial=1":""):"/api/knowledge/graph"+(params.size?"?"+params:""));if(!graphCurrent(ticket,owner))return;
     graphData=data;graphPositions=new Map();graphFocused=false;graphTransform={x:0,y:0,k:1};
@@ -69,7 +63,7 @@ async function loadGraph({throwOnError=false}={}){
     if(data.related_paths?.truncated){$("graphCoverage").hidden=false;$("graphCoverage").textContent=`关联方网络仅展示前 ${data.related_paths.shown} 条已复核关系候选路径，并非全部交易；G-001 的冻结结论仍基于全部路径，命中证据卡最多展示前 20 条。请结合原始台账核对其余路径。`;}
     $("graphAIStatus").textContent=data.ai.configured?"":"AI 尚未连接，请先配置模型。";$("graphAIStatus").hidden=data.ai.configured;
     $("graphSend").disabled=!data.ai.configured||graphBusy;
-    updateGraphRegions();filterGraph(true);if(data.empty)$("graphCount").textContent="该企业尚无审查记录，完成材料审查后可查看企业图谱。";
+    updateGraphRegions();filterGraph(true);if(data.empty)$("graphCount").textContent="暂无关系数据。";
     if(data.partial)setTimeout(()=>{if(graphCurrent(ticket,owner)&&graphData===data)ensureGraphComplete();},0);
   }catch(e){if(graphCurrent(ticket,owner)){clearGraph(e.message);if(throwOnError)throw e;}}
 }
@@ -87,22 +81,28 @@ async function ensureGraphComplete(){
       else{updateGraphStats();renderNode();}
       return true;
     }catch(e){
-      if(graphCurrent(ticket,owner)){$("graphCoverage").hidden=false;$("graphCoverage").textContent=(initial.boundary||"")+" 完整政策关联暂未载入，可刷新或重试搜索："+e.message;}
+      if(graphCurrent(ticket,owner)){$("graphCoverage").hidden=false;$("graphCoverage").textContent="完整政策关联暂未载入，可刷新或重试搜索："+e.message;}
       return false;
     }finally{if(graphFullLoad===loading)graphFullLoad=null;}
   })();
   graphFullLoad=loading;return loading;
 }
-$("graphScope").addEventListener("change",()=>{updateGraphAudits();loadGraph();});
-$("graphAudit").addEventListener("change",loadGraph);
 function updateGraphRegions(){
   const select=$("graphRegion"),previous=select.value;select.replaceChildren();option(select,"","全部地域");
   const regions=[...new Set(graphData.nodes.filter(n=>n.kind==="rule"&&["provincial","municipal"].includes(n.rule_level)&&n.region).map(n=>n.region))].sort((a,b)=>a.localeCompare(b,"zh-CN"));
   for(const region of regions)option(select,region,region);
-  select.disabled=$("graphRuleLevel").value!=="local";
-  if(!select.disabled&&regions.includes(previous))select.value=previous;
+  if(regions.includes(previous))select.value=previous;
+  updateGraphRegionAvailability();
+  const taxes=$("graphTaxType"),previousTax=taxes.value;taxes.replaceChildren();option(taxes,"","全部税种");
+  const types=[...new Set(graphData.nodes.map(n=>n.tax_type).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh-CN"));
+  for(const type of types)option(taxes,type,type);
+  if(types.includes(previousTax))taxes.value=previousTax;
 }
-for(const id of ["knowledgeSearch","knowledgeCategory","graphStatus","graphRuleLevel","graphRegion"])$(id).addEventListener(id==="knowledgeSearch"?"input":"change",async()=>{const request=++graphFilterRequest;if(!await ensureGraphComplete()||request!==graphFilterRequest)return;if(id==="graphRuleLevel")updateGraphRegions();graphFocused=false;graphTransform={x:0,y:0,k:1};filterGraph();});
+function updateGraphRegionAvailability(){const select=$("graphRegion"),useless=$("graphRuleLevel").value==="national";select.disabled=useless;if(useless&&select.value){select.value="";}}
+for(const id of ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"])$(id).addEventListener(id==="knowledgeSearch"?"input":"change",async()=>{if(id==="graphRuleLevel")updateGraphRegionAvailability();if(id==="graphPeriodStart"||id==="graphPeriodEnd")updateGraphPeriodAll();const request=++graphFilterRequest;if(!await ensureGraphComplete()||request!==graphFilterRequest)return;graphFocused=false;graphTransform={x:0,y:0,k:1};filterGraph();});
+function updateGraphPeriodAll(){const btn=$("graphPeriodAll");if(!btn)return;btn.hidden=!$("graphPeriodStart").value&&!$("graphPeriodEnd").value;}
+$("graphPeriodAll").addEventListener("click",()=>{const hadValue=$("graphPeriodStart").value||$("graphPeriodEnd").value;$("graphPeriodStart").value="";$("graphPeriodEnd").value="";updateGraphPeriodAll();if(!hadValue)return;$("graphPeriodStart").dispatchEvent(new Event("change"));$("graphPeriodEnd").dispatchEvent(new Event("change"));});
+updateGraphPeriodAll();
 function neighbors(ids){const result=new Set(ids);for(const e of graphData.edges){if(ids.has(e.source))result.add(e.target);if(ids.has(e.target))result.add(e.source);}return new Set([...result].filter(id=>graphAllowed.has(id)));}
 function limitGraphView(){
   graphMatchedCount=graphVisible.size;
@@ -112,13 +112,18 @@ function limitGraphView(){
   ordered.sort((a,b)=>(a.id===graphSelected?-1:b.id===graphSelected?1:graphData.view==="public_teaching"?importance(a)-importance(b):0));
   graphVisible=new Set(ordered.slice(0,240).map(n=>n.id));
 }
+const GRAPH_CATEGORIES=["内部勾稽","外部交叉","指标偏离","关联方图"];
+function updateGraphCategoryOptions(){const select=$("knowledgeCategory"),previous=select.value;select.replaceChildren();option(select,"","全部类型");for(const item of GRAPH_CATEGORIES)option(select,item,item);if(GRAPH_CATEGORIES.includes(previous))select.value=previous;}
+updateGraphCategoryOptions();
 function filterGraph(initialFocus=false){
-  const query=$("knowledgeSearch").value.trim().toLowerCase(),category=$("knowledgeCategory").value,status=$("graphStatus").value,level=$("graphRuleLevel").value,region=$("graphRegion").value;
-  const matchesLevel=n=>!level||(level==="local"?["provincial","municipal"].includes(n.rule_level)&&(!region||n.region===region):(n.rule_level||"unspecified")===level);
-  graphAllowed=new Set(graphData.nodes.filter(n=>!["rule","risk"].includes(n.kind)||matchesLevel(n)).map(n=>n.id));
+  const query=$("knowledgeSearch").value.trim().toLowerCase(),category=$("knowledgeCategory").value,level=$("graphRuleLevel").value,region=$("graphRegion").value,taxType=$("graphTaxType").value,start=$("graphPeriodStart").value,end=$("graphPeriodEnd").value;
+  const inPeriod=n=>{const from=n.effective_from||n.valid_from||"",to=n.effective_to||n.valid_to||"";return(!from&&!to)||(!end||!from||from<=end)&&(!start||!to||to>=start);};
+  const matchesLevel=n=>!level||(level==="local"?["provincial","municipal"].includes(n.rule_level):(n.rule_level||"unspecified")===level);
+  const matchesRegion=n=>!region||!["provincial","municipal"].includes(n.rule_level)||n.region===region;
+  const matchesTax=n=>!taxType||!n.tax_type||n.tax_type===taxType;
+  graphAllowed=new Set(graphData.nodes.filter(n=>inPeriod(n)&&matchesTax(n)&&(!["rule","risk"].includes(n.kind)||(matchesLevel(n)&&matchesRegion(n)))).map(n=>n.id));
   const candidates=graphData.nodes.filter(n=>graphAllowed.has(n.id)&&(!level||["rule","risk"].includes(n.kind)));
-  let seeds=candidates.filter(n=>(!query||JSON.stringify(n).toLowerCase().includes(query))&&(!category||n.category===category)&&(!status||n.status===status));
-  if(category&&status){const ruleIds=new Set(candidates.filter(n=>n.category===category).map(n=>n.id));seeds=candidates.filter(n=>n.status===status&&(n.category===category||ruleIds.has(n.rule_id))&&(!query||JSON.stringify(n).toLowerCase().includes(query)));}
+  let seeds=candidates.filter(n=>(!query||JSON.stringify(n).toLowerCase().includes(query))&&(!category||!GRAPH_CATEGORIES.includes(n.category)||n.category===category));
   graphVisible=neighbors(new Set(seeds.map(n=>n.id)));
   if(!graphSelected||!graphVisible.has(graphSelected))graphSelected=(graphData.view==="public_teaching"?seeds.find(n=>n.kind==="knowledge_point"):graphData.taxpayer_id?seeds.find(n=>n.kind==="risk"&&n.status==="hit")||seeds.find(n=>n.kind==="risk"):seeds.find(n=>n.kind==="rule"||n.kind==="risk"))?.id||seeds[0]?.id||null;
   if(initialFocus&&graphSelected){graphFocused=true;graphVisible=neighbors(new Set([graphSelected]));}
@@ -195,11 +200,13 @@ function drawGraph(){
 function selectGraphNode(id){graphSelected=id;drawGraph();renderNode();}
 function renderNode(){
   const box=$("knowledgeDetail"),n=graphData.nodes.find(n=>n.id===graphSelected);box.replaceChildren();updateAIContext();if(!n){box.append(el("p","empty","选择节点查看来源和关联。"));return;}
-  const badge=el("span","node-kind",graphKinds[n.kind][0]);badge.style.color=graphKinds[n.kind][1];box.append(badge,el("h3",null,n.label));
+  const badge=el("span","node-kind",graphKinds[n.kind][0]);badge.style.color=graphKinds[n.kind][1];
+  box.append(badge,el("h3",null,n.kind==="clause"&&n.policy_title?`《${n.policy_title}》${n.label}`:n.label));
   if(["rule","risk"].includes(n.kind)){box.append(el("p","ev-title","规则级别"),el("p","kv",graphRuleLevels[n.rule_level||"unspecified"]));if(n.region)box.append(el("p","ev-title","适用地域"),el("p","kv",n.region));}
-  for(const [key,label]of [["taxpayer_id","纳税人识别号"],["company_names","企业名称记录"],["audit_count","累计审查次数"],["audit_period","审查期间"],["audited_at","审查时间"],["audit_id","审查编号"],["rule_code","规则编号"],["document_no","文号"],["issuer","发布机关"],["version","版本"],["unit","指标单位"],["extraction_status","原文复核"],["reviewed_by","审核人"],["reviewed_at","审核时间"],["review_status","复核状态"],["validity_status","政策效力"],["condition_source","条件来源"],["effective_from","生效日期"],["effective_to","终止日期"],["valid_from","规则起始日期"],["valid_to","规则终止日期"],["source_schema","指标来源表"],["source_field","指标来源字段"],["period_basis","期间口径"],["source_location","原文位置"],["notes","说明"],["value","指标值"],["period","所属期间"],["category","规则类型"],["tax_type","税种"],["status","核对结果"],["conclusion","结论"],["calculation","计算过程"],["reason","未执行原因"],["scope","适用范围"],["source","材料来源"],["requirement","取数要求"],["suggestion","排查建议"]]){
-    if(n[key]===undefined||n[key]===""||(key==="version"&&currentUser?.org_type==="university"&&/[a-f0-9]{12,}/i.test(String(n[key]))))continue;let value=n[key];if(key==="source_location"||(key==="source"&&n.schema_type==="Clause"))value=formatPolicySourceLocation(value);if(key==="review_status")value=({teaching_reference:"教学参考，按来源核对",candidate:"候选，尚未审核",approved:"已审核",unverified:"待核实",source_recorded:"来源已记录",legacy_unverified:"历史执行版本，政策关联待核实",rejected:"已驳回",retired:"已退役"})[value]||value;if(key==="validity_status")value=({unverified:"效力待核实",in_force:"有效",partially_modified:"部分修订",repealed:"已废止",expired:"已失效"})[value]||value;if(key==="extraction_status")value=({pending:"待解析",parsed:"已解析，待复核",needs_review:"待人工核对",verified:"原文已复核"})[value]||value;if(key==="condition_source")value=({pending:"来源待核实",statutory:"法定条件",internal_screening:"内部筛查参数"})[value]||value;if(key==="status")value={hit:"风险命中",pass:"检查通过",skipped:"未执行"}[value];box.append(el("p","ev-title",label),el("p","kv",value===null?"未提供":value));
-  }
+  const shown=new Set();
+  const field=(key,label)=>{if(shown.has(key)||n[key]===undefined||n[key]===null||n[key]==="")return;shown.add(key);const map=NODE_VALUE_TEXT[key];box.append(el("p","ev-title",key==="content"&&n.content_label?n.content_label:label),el("p","kv",map?(map[n[key]]||n[key]):n[key]));};
+  for(const [key,label]of NODE_FIELDS[n.kind]||[])field(key,label);
+  for(const [key,label]of GENERIC_FIELDS)field(key,label);
   if(n.audit_id||graphData.audit_id)box.append(action("打开审计证据",()=>openAudit(n.audit_id||graphData.audit_id)));
   for(const url of n.references||[]){if(!/^https?:\/\//i.test(url))continue;const a=el("a","kv","官方来源 ↗");a.href=url;a.target="_blank";a.rel="noopener noreferrer";box.append(a,el("br"));}
   box.append(el("p","ev-title","相邻节点"));for(const e of graphData.edges.filter(e=>e.source===n.id||e.target===n.id)){const other=graphData.nodes.find(v=>v.id===(e.source===n.id?e.target:e.source));if(!graphAllowed.has(other.id))continue;box.append(action(e.label+" · "+other.label,()=>{graphVisible.add(other.id);if(!graphPositions.has(other.id))layoutGraph();selectGraphNode(other.id);}));}
@@ -225,10 +232,10 @@ function updateAIContext(){
 function focusGraph(){if(!graphSelected)return;graphFocused=true;graphVisible=neighbors(new Set([graphSelected]));limitGraphView();layoutGraph();graphTransform={x:0,y:0,k:1};drawGraph();}
 $("graphFocus").addEventListener("click",async()=>{if(await ensureGraphComplete())focusGraph();});
 $("graphExpand").addEventListener("click",async()=>{if(!await ensureGraphComplete())return;graphVisible=neighbors(graphVisible);layoutGraph();drawGraph();});
-function clearGraphFilters(){for(const id of ["knowledgeSearch","knowledgeCategory","graphStatus","graphRuleLevel","graphRegion"])$(id).value="";updateGraphRegions();}
+function clearGraphFilters(){for(const id of ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"])$(id).value="";updateGraphRegions();updateGraphPeriodAll();}
 $("graphOverview").addEventListener("click",async()=>{if(!await ensureGraphComplete())return;graphFocused=false;clearGraphFilters();graphTransform={x:0,y:0,k:1};filterGraph();});
 $("graphCenter").addEventListener("click",()=>{graphTransform={x:0,y:0,k:1};layoutGraph();drawGraph();});
-$("graphReset").addEventListener("click",()=>{clearGraphFilters();graphSelected=null;graphFocused=false;graphDrag=null;graphDragged=false;graphPositions=new Map();graphTransform={x:0,y:0,k:1};filterGraph(true);graphTab(false);if(graphData.empty)$("graphCount").textContent="该企业尚无审查记录，完成材料审查后可查看企业图谱。";});
+$("graphReset").addEventListener("click",()=>{clearGraphFilters();graphSelected=null;graphFocused=false;graphDrag=null;graphDragged=false;graphPositions=new Map();graphTransform={x:0,y:0,k:1};filterGraph(true);graphTab(false);if(graphData.empty)$("graphCount").textContent="暂无关系数据。";});
 function zoomGraph(factor,p={x:480,y:340}){const old=graphTransform.k,k=Math.max(.35,Math.min(3,old*factor));graphTransform.x=p.x-(p.x-graphTransform.x)*k/old;graphTransform.y=p.y-(p.y-graphTransform.y)*k/old;graphTransform.k=k;drawGraph();}
 $("graphZoomIn").addEventListener("click",()=>zoomGraph(1.2));$("graphZoomOut").addEventListener("click",()=>zoomGraph(1/1.2));
 function svgPoint(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(graphCanvas.getScreenCTM().inverse());}
@@ -268,6 +275,15 @@ async function readNodeStream(response,onEvent){
     if(!done)throw new Error("连接中断，回答未完成，请重试。");
   }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
+function citationLabels(sources){const map=new Map();for(const n of sources||[])if(n&&n.id)map.set(n.id,n.label||n.title||n.id);return map;}
+function readableCitations(answer,map){
+  return String(answer||"").replace(/\[([^\]\n]{1,200})\]/g,(all,raw)=>{
+    const trimmed=raw.trim();
+    if(/^节点ID\s*[:：]?\s*略?$/.test(trimmed))return all;
+    const key=trimmed.replace(/^节点ID\s*[:：]?\s*/,"");
+    return key&&map.has(key)?`[${map.get(key)}]`:all;
+  });
+}
 function ragSourceCard(source){
   const details=el("details","ai-rag-source"),heading=el("summary",null,source.id+" · "+source.label);
   const version=source.version&&!/[a-f0-9]{12,}/i.test(source.version)?"版本 "+source.version:"";
@@ -275,7 +291,9 @@ function ragSourceCard(source){
   details.append(el("p","muted","适用时间："+(source.effective_from||"起始日期待核实")+" 至 "+(source.effective_to||"终止日期待核实")));
   const validity={unverified:"政策效力待核实",in_force:"库内记载有效，仍须核对时点",partially_modified:"部分修改",repealed:"已废止",expired:"已失效"};
   details.append(el("p","muted",(validity[source.validity_status]||"政策效力待核实")+" · "+(source.extraction_status==="verified"?"原文已复核":"原文待复核")));
-  details.append(el("p","ai-text",source.content),el("p","muted",formatPolicySourceLocation(source.source_location)));
+  details.append(el("p","ai-text",source.content));
+  const location=formatPolicySourceLocation(source.source_location);
+  if(location)details.append(el("p","muted",location));
   if(/^https?:\/\//i.test(source.source_url||"")){const link=el("a",null,"查看来源网页 ↗");link.href=source.source_url;link.target="_blank";link.rel="noopener noreferrer";details.append(link);}
   return details;
 }
@@ -343,6 +361,7 @@ $("graphQuestionForm").addEventListener("submit",async e=>{
   graphBusy=true;$("graphSend").disabled=true;$("graphStop").hidden=false;
   $("graphQuestion").value="";
   const current=()=>graphCurrent(version,owner)&&nodeQuestionKey===key&&!controller.signal.aborted;
+  let citationMap=new Map();
   try{
     if(publicMode){
       const response=await fetch(rag?"/api/knowledge/rag-ask":"/api/knowledge/node-ask",{method:"POST",credentials:"same-origin",signal:controller.signal,
@@ -351,6 +370,7 @@ $("graphQuestionForm").addEventListener("submit",async e=>{
         if(!current())return;
         if(event.type==="context"){
           state.textContent=event.message;
+          citationMap=citationLabels(rag?(event.manifest.sources||[]):graphData.nodes);
           turn.querySelectorAll(".ai-reference-scope").forEach(item=>item.remove());
           const details=rag?ragRetrievalProcess(event.manifest):el("details","ai-reference-scope");
           if(!rag)details.append(el("summary",null,"本次参考范围"));
@@ -364,7 +384,7 @@ $("graphQuestionForm").addEventListener("submit",async e=>{
         else if(event.type==="summary"&&event.text){const details=el("details","ai-reason-summary");details.append(el("summary",null,"回答依据说明"),el("p","ai-text",event.text));turn.insertBefore(details,text);}
         else if(event.type==="delta"){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;text.textContent+=event.text;if(nearBottom)box.scrollTop=box.scrollHeight;}
         else if(event.type==="done"){
-          text.textContent=event.answer;state.textContent=event.status==="answerable"?(rag?"已完成 · 请结合引用原文核实":"已完成 · 引用节点已核对，原文状态请见来源"):event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status];
+          text.textContent=readableCitations(event.answer,citationMap);state.textContent=event.status==="answerable"?(rag?"已完成 · 请结合引用原文核实":"已完成 · 引用节点已核对，原文状态请见来源"):event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status];
           if(event.citations.length)turn.append(el("p","muted",rag?"原文依据 · 展开查看":"参考节点 · 点击查看"));
           for(const cited of event.citations){if(rag)turn.append(ragSourceCard(cited));else turn.append(action(cited.label,()=>{selectGraphNode(cited.id);focusGraph();renderNode();}));}
           if(rag&&event.condition_review)turn.append(ragConditionReview(event.condition_review));
@@ -375,7 +395,7 @@ $("graphQuestionForm").addEventListener("submit",async e=>{
     }else{
       // Existing enterprise answers stay on their original, non-streaming endpoint.
       const result=await api("/api/knowledge/ask",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({node_id:node,audit_id:audit,taxpayer_id:taxpayer,question})});
-      if(!current())return;text.textContent=result.answer;state.textContent="已完成";
+      if(!current())return;text.textContent=readableCitations(result.answer,citationLabels(graphData.nodes));state.textContent="已完成";
       for(const cited of result.citations)turn.append(action(cited.label,()=>{selectGraphNode(cited.id);focusGraph();renderNode();}));
     }
   }catch(err){

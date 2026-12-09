@@ -10,13 +10,11 @@ from src.ai_transport import TransportError
 from src.ai_stream import chat_stream
 
 
-FIELDS = set('id kind schema_type record_id label name title document_no issuer tax_type publish_date '
-             'effective_from effective_to validity_status region_code source_url version supersedes_id '
-             'clause_label content source_location parent_clause_id extraction_status rule_type '
-             'applicable_region valid_from valid_to condition_logic_json outcome_text review_status '
-             'entity_type standard_code description metric_code value_type unit aggregation period_basis '
-             'definition source_schema source_field source_filter_json left_metric_id operator right_kind right_literal right_metric_id condition_source '
-             'trigger_logic_json effect scope requirement suggestion rule_level region notes source'.split())
+FIELDS = set('id kind schema_type label name title document_no issuer tax_type publish_date '
+             'effective_from effective_to validity_status source_url clause_label content '
+             'rule_type valid_from valid_to outcome_text review_status entity_type description '
+             'unit definition operator right_literal effect scope requirement suggestion '
+             'rule_level region'.split())
 TYPES = {'Policy', 'Clause', 'TaxRule', 'Entity', 'Metric', 'Condition', 'Exception', 'KnowledgePoint', 'Certificate'}
 RELATIONS = {'HAS_CLAUSE', 'HAS_SUBCLAUSE', 'DERIVES_RULE', 'PROVIDES_CONTEXT', 'APPLIES_TO',
              'USES_METRIC', 'HAS_CONDITION', 'HAS_EXCEPTION', 'SOURCE_CLAUSE', 'AMENDS', 'REPEALS',
@@ -41,22 +39,17 @@ def canonical(value):
 
 
 def public_location(value):
-    """Keep page/line provenance while removing server directory metadata."""
+    """Only the annotation kind is public; file names and parse coordinates stay server-side."""
     if not isinstance(value, str):
-        return value
+        return ''
     try:
         location = json.loads(value)
     except (ValueError, TypeError):
-        return re.split(r'[/\\]', value)[-1] if re.search(r'[/\\]', value) and not value.startswith(('https://', 'http://')) else value
+        return ''
     if not isinstance(location, dict):
         return ''
-    kept = {k: v for k, v in location.items() if k in {'pdf_pages', 'start_line', 'end_line', 'start_char',
-            'end_char', 'end_char_exclusive', 'provenance_kind', 'manifest_document_id'}}
-    path = next((location[k] for k in ('text_path', 'raw_path', 'retained_text_path', 'retained_raw_path')
-                 if isinstance(location.get(k), str)), '')
-    if path:
-        kept['document_name'] = re.split(r'[/\\]', path)[-1]
-    return canonical(kept)
+    kind = location.get('provenance_kind')
+    return canonical({'provenance_kind': kind}) if isinstance(kind, str) and kind else ''
 
 
 def build_context(graph, selected, question, previous_questions=(), *, budget=24000):
@@ -138,8 +131,8 @@ def build_context(graph, selected, question, previous_questions=(), *, budget=24
             if include:
                 changed |= add(include, relation)
     ordered = [selected] + sorted(chosen - {selected})
-    nodes = [{k: public_location(v) if k in {'source_location', 'source'} else v
-              for k, v in index[key].items() if k in FIELDS} for key in ordered]
+    # Only business fields reach the model; stored ids, paths and raw logic stay here.
+    nodes = [{k: v for k, v in index[key].items() if k in FIELDS} for key in ordered]
     links = [{k: v for k, v in e.items() if k in {'source', 'target', 'relation_type', 'review_status',
               'evidence_clause_id', 'effective_from', 'effective_to', 'structural'}}
              for e in edges if e['source'] in chosen and e['target'] in chosen]
@@ -251,13 +244,13 @@ def validate(fields, allowed, *, final=False):
 
 async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMPT,
                         validator=validate, refusal='当前问答围绕所选节点展开，请提问与该节点有关的内容。',
-                        context_message=None):
+                        context_message=None, model_payload=None):
     allowed = {n['id']: n for n in payload['nodes']}
     yield {'type': 'context', 'manifest': manifest, 'message': context_message or f"已读取 {len(allowed)} 个公共节点及相关原文。"}
     raw, sent, gate = '', '', False
     try:
         async with aclosing(chat_stream(settings, [{'role': 'system', 'content': prompt},
-                                                   {'role': 'user', 'content': canonical(payload)}], max_tokens=max_tokens)) as source:
+                                                   {'role': 'user', 'content': canonical(model_payload or payload)}], max_tokens=max_tokens)) as source:
             async for delta in source:
                 raw += delta
                 if len(raw) > 150000:

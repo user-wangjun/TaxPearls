@@ -1174,7 +1174,7 @@ def _graph_for_user(user, audit_id, taxpayer_id=None, *, initial=False):
         return {**build_graph([], entry), "schema_version": 1, "view": "frozen_audit_evidence"}
     with store.connect() as db:
         from webapp.knowledge import public_graph
-        return public_graph(db, _effective_rules(), initial=initial)
+        return public_graph(db, _effective_rules(), initial=initial, present=True)
 
 
 class PolicyBundleBody(BaseModel):

@@ -876,7 +876,7 @@ function renderKpRows() {
         return `<li>${link}（${validity !== "in_force" || extraction !== "verified" ? "待适用复核" : "来源已复核，适用范围另核"}）
           <div class="muted">适用地区：${esc(s.region_code === "CN" ? "全国" : s.region_code || "未注明")} · 有效期：${esc(s.effective_from || "待核对")} 至 ${esc(s.effective_to || "终止日期未注明")}</div>
           ${s.content ? `<details><summary>查看条款原文</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;">${esc(s.content)}</div>
-            ${s.source_location ? `<div class="muted">原文位置：${esc(formatPolicySourceLocation(s.source_location))}</div>` : ""}</details>` : ""}</li>`;
+            ${formatPolicySourceLocation(s.source_location) ? `<div class="muted">原文位置：${esc(formatPolicySourceLocation(s.source_location))}</div>` : ""}</details>` : ""}</li>`;
       }).join("");
       return `<section class="detail student-rule-reference">${r.name && r.name !== k.name ? `<h4>${esc(r.name)}</h4>` : ""}
         <div class="muted">${esc(r.threshold_basis)}</div>

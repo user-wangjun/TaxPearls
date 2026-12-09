@@ -117,6 +117,27 @@ def _checked_payload(payload):
     return {**payload,'source_checks':source_checks(payload['nodes'])}
 
 
+# What the model may read: the evidence and what it means, never stored identifiers,
+# content hashes or parse coordinates.  The payload itself still carries them for
+# retrieval checks and for the source cards shown to the user.
+MODEL_DROP_FIELDS = frozenset('clause_id source_clause_ids source_locations version content_hash '
+                              'original_text_sha256 original_char_count evidence_spans '
+                              'selection_kind'.split())
+MODEL_CHECK_DROP_FIELDS = frozenset('start_char end_char source_content_hash'.split())
+
+
+def model_nodes(nodes):
+    return [{key: value for key, value in node.items() if key not in MODEL_DROP_FIELDS} for node in nodes]
+
+
+def model_view(payload):
+    view = {**payload, 'nodes': model_nodes(payload['nodes'])}
+    if 'source_checks' in payload:
+        view['source_checks'] = [{key: value for key, value in check.items()
+                                  if key not in MODEL_CHECK_DROP_FIELDS} for check in payload['source_checks']]
+    return view
+
+
 def normalize_region(value):
     if not value:
         return ''
@@ -872,6 +893,7 @@ async def answer_events(settings, payload, manifest, *, max_tokens, review_setti
         current = replace(settings,timeout=min(settings.timeout,remaining))
         async with aclosing(node_qa.answer_events(current, payload, manifest, max_tokens=max_tokens,
                 prompt=PROMPT, validator=validate, refusal=REFUSAL,
+                model_payload=model_view(payload),
                 context_message=f"已检索并读取 {len(payload['nodes'])} 条公共原文。")) as source:
             async for event in source:
                 if event['type']=='gate' and event['status']=='answerable' and review_settings is not None:
@@ -896,7 +918,7 @@ async def answer_events(settings, payload, manifest, *, max_tokens, review_setti
                     draft = {key:event[key] for key in ('status','summary','answer')}
                     nodes = event['citations']
                     draft['citations'] = [node['id'] for node in nodes]
-                    checked, review = await condition_review.review(review_settings, payload, nodes, draft, validate)
+                    checked, review = await condition_review.review(review_settings, payload, model_nodes(nodes), draft, validate)
                     event = {**event,**checked,'citations':[allowed[key] for key in checked['citations']],
                              'condition_review':review}
                     yield {'type':'gate','status':checked['status']}

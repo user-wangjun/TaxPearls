@@ -91,7 +91,7 @@ function prepareWorkspacePanel(id) {
   if (preparedPanels.has(id)) return Promise.resolve();
   if (panelPreparations.has(id)) return panelPreparations.get(id);
   const preparation = (async () => {
-    const versions={"core-inputs.js":"20261208-react-retrieval","enterprise.js":"20261207-financial-alignment","knowledge-retrieval.js":"20261208-react-retrieval","graph.js":"20261116-rag-flow-2"};
+    const versions={"core-inputs.js":"20261208-react-retrieval","enterprise.js":"20261207-financial-alignment","knowledge-retrieval.js":"20261209-kg-evidence-polish","graph.js":"20261209-kg-boundary-off"};
     const load = name => loadClientScript("/" + name + "?v=" + (versions[name]||"20261029-teaching-names-12"));
     if (["uploadPanel", "auditPanel", "historyPanel", "trainingPanel", "knowledgePanel"].includes(id)) {
       await Promise.all([load("core-inputs.js"), load("enterprise.js")]);
@@ -1999,12 +1999,11 @@ function renderGraphRules(){
 }
 async function viewGraphRule(row){
   const owner=currentUser?.id,request=ruleCatalogRequest;
-  $("graphScope").value="";updateGraphAudits();
   const loading=loadGraph(),ticket=graphRequest;await loading;
   if(currentUser?.id!==owner||request!==ruleCatalogRequest||ticket!==graphRequest||!$("knowledgePanel").classList.contains("active"))return;
   const node=graphData.nodes.find(n=>n.kind==="rule"&&n.record_id===row.rule_id);
   if(!node){$("ruleCatalogStatus").textContent="该图谱版本已变化或未能载入，请刷新规则后重试。";return;}
-  for(const id of ["knowledgeCategory","graphStatus","graphRuleLevel","graphRegion"])$(id).value="";
+  for(const id of ["knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"])$(id).value="";
   $("knowledgeSearch").value=row.rule_id;graphSelected=node.id;filterGraph(true);focusGraph();graphTab(false);
   $("knowledgeDetail").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
