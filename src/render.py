@@ -204,12 +204,16 @@ def _footer_template(
     # ⚠️ 页码文本必须显式 font-size，且 footer_text 必须转义，防止注入页脚
     safe_footer = escape(" ".join(footer_text.split()))
     suffix = f"　{safe_footer}" if safe_footer else ""
+    # 页码不参与流式宽度：用 flex 时，右栏 nowrap 文本在字体回退环境里会被
+    # 量得过宽，把左栏（min-width:0 + overflow-wrap:anywhere）挤到一两个
+    # 字符宽，整块逐字断行成十来行，页脚高度从 1 行涨到 30mm，页码于是
+    # 顶进末页说明。改成绝对定位后左栏独占固定版心，右侧再宽也不挤压它。
     return (
-        '<div style="box-sizing:border-box;width:210mm;padding:0 20mm;font-size:8pt;line-height:1.3;color:#8A94A6;'
-        "font-family:'Microsoft YaHei','PingFang SC',sans-serif;"
-        'display:flex;justify-content:space-between;">'
-        f'<span style="min-width:0;overflow-wrap:anywhere">税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>'
-        f'<span style="flex:none;white-space:nowrap">第 {page_number} 页 / 共 {page_count} 页</span>'
+        '<div style="box-sizing:border-box;width:210mm;padding:0 65mm 0 20mm;position:relative;'
+        'font-size:8pt;line-height:1.3;color:#8A94A6;'
+        "font-family:'Microsoft YaHei','PingFang SC',sans-serif;\">"
+        f'<span style="overflow-wrap:anywhere">税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>'
+        f'<span style="position:absolute;right:20mm;bottom:0;white-space:nowrap">第 {page_number} 页 / 共 {page_count} 页</span>'
         "</div>"
     )
 
