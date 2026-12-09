@@ -24,7 +24,7 @@ from .workbooks import MAX_FILE as MAX_FILE, MAX_EXPANDED, open_workbook, formul
 
 InputError = loader.InputError
 MAX_TOTAL = MAX_EXPANDED
-MAX_FILES = 20
+MAX_FILES = 60
 COMPANY_KEYS = ("name", "taxpayer_id", "industry", "period")
 SCOPE_FIELDS = config.COMPANY_SCOPE_FIELDS
 SCOPE_KEYS = tuple(SCOPE_FIELDS.values())

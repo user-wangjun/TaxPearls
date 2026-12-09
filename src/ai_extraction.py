@@ -20,6 +20,10 @@ from . import material_provenance as provenance
 from . import material_security, periods
 from .input_errors import InputError
 
+# 按季度/年度大表场景放大：单任务指标上限、单批原文预算。
+MAX_METRICS = 1200
+MAX_BATCH_TEXT = 120_000
+
 
 class ExtractionError(Exception):
     def __init__(self, message, *, code='invalid_evidence', status=None):
@@ -304,7 +308,7 @@ class AIExtractor:
         if not target_sheets:
             return {}
         payload_text = json.dumps({'sheets': target_sheets}, ensure_ascii=False)
-        if len(payload_text) > 60000:
+        if len(payload_text) > MAX_BATCH_TEXT:
             doc['warnings'].append('财务报表行项目上下文过长，未自动调用 AI 行对齐；可在映射编辑器手动指定。')
             return {}
         if material_security.detect(payload_text, origin='source'):
@@ -400,8 +404,8 @@ class AIExtractor:
             pages = doc["pages"][start:start + 3]
             if self.calls >= self.settings.max_calls or time.monotonic() >= self.deadline:
                 raise ExtractionError("本批 AI 调用次数或总时长超限，请减少材料后重试。", code='limit')
-            if sum(len(p["text"]) for p in pages) > 60000:
-                raise ExtractionError("AI 单批原文超过 60000 字符，请拆分材料。")
+            if sum(len(p["text"]) for p in pages) > MAX_BATCH_TEXT:
+                raise ExtractionError(f"AI 单批原文超过 {MAX_BATCH_TEXT} 字符，请拆分材料。")
             text = json.dumps({"allowed_metrics": self.catalog,
                                "historical_metrics": {k: v for k, v in self.catalog.items() if k.startswith('历史.')},
                                "review_scope": doc['extraction']['review_scope'],
@@ -586,8 +590,8 @@ class AIExtractor:
                              "ai_evidence": row.evidence.model_dump() if row.evidence else None,
                              "ai_evidence_verified": evidence_verified})
             warnings.extend(w[:1000] for w in response.warnings)
-        if len(rows) > 500:
-            raise ExtractionError("AI 提取超过 500 项指标，请拆分材料。")
+        if len(rows) > MAX_METRICS:
+            raise ExtractionError(f"AI 提取超过 {MAX_METRICS} 项指标，请拆分材料。")
         # Keep conflict rows visible for review; identical repeats are deduplicated.
         unique = {}
         for row in rows:

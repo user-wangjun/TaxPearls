@@ -34,6 +34,11 @@ ALLOWED_FORMATS = {
     "supporting_material": {"xlsx", "xls", "csv", "tsv", "pdf", "png", "jpg", "jpeg", "tif", "tiff"},
 }
 PARSER_VERSION = hashlib.sha256(Path(__file__).read_bytes() + Path(__file__).with_name("supporting_materials.py").read_bytes()).hexdigest()
+
+# 与上传护栏 material_formats.MAX_PDF_PAGES 对齐：传得上就解析得了。
+# 解析跑在 core_material_jobs 后台队列，无同步超时约束。
+MAX_PDF_PAGES = 300
+MAX_OCR_ROWS = 1200
 REQUIRED = {
     "account_balance": ["account_name", "opening_balance", "current_debit", "current_credit", "closing_balance"],
     "vat_declaration": ["item_label", "declared_value"],
@@ -594,8 +599,8 @@ def parse(raw, name, kind, file_id, mapper, *, ocr=False):
             book.close()
     elif extension == "pdf":
         with pdfplumber.open(BytesIO(raw)) as pdf:
-            if len(pdf.pages) > 50:
-                raise InputError("材料 PDF 最多 50 页，请拆分上传。")
+            if len(pdf.pages) > MAX_PDF_PAGES:
+                raise InputError(f"材料 PDF 最多 {MAX_PDF_PAGES} 页，请拆分上传。")
             for n, page in enumerate(pdf.pages, 1):
                 page_text = page.extract_text() or ""
                 meta = metadata([[line] for line in page_text.splitlines()], kind)
@@ -854,8 +859,10 @@ def _ocr_business_page(raw, page_number, file_id, mapper, kind):
             {"role": "user", "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()}}]},
         ], min(settings.timeout, 60))
         candidate = json.loads(response)
-        if not isinstance(candidate, dict) or not isinstance(candidate.get("rows"), list) or len(candidate["rows"]) > 500:
+        if not isinstance(candidate, dict) or not isinstance(candidate.get("rows"), list):
             raise ValueError("OCR结构无效")
+        if len(candidate["rows"]) > MAX_OCR_ROWS:
+            raise ValueError(f"OCR 结果超过 {MAX_OCR_ROWS} 行，请拆分材料。")
         for key in ["tax_no", "period_start", "period_end", "unit", "quote"]:
             if candidate.get(key) is not None and not isinstance(candidate[key], str):
                 raise ValueError("OCR口径类型无效")
@@ -974,9 +981,10 @@ def _ocr_page(raw, page_number, file_id, mapper):
         if (
             not isinstance(candidate, dict)
             or not isinstance(candidate.get("rows"), list)
-            or len(candidate["rows"]) > 500
         ):
             raise ValueError("OCR结构无效")
+        if len(candidate["rows"]) > MAX_OCR_ROWS:
+            raise ValueError(f"OCR 结果超过 {MAX_OCR_ROWS} 行，请拆分材料。")
         for k in ["form_name", "form_type", "unit", "quote"]:
             if candidate.get(k) is not None and not isinstance(candidate[k], str):
                 raise ValueError("OCR字段类型无效")

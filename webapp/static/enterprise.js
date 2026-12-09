@@ -111,8 +111,8 @@ function createEnterpriseMaterials({api, el, $, user, clear, showError, showResu
   }
   function canLeave() { return !busy && (!dirty || window.confirm("尚有未保存修改，确定放弃这些修改并读取其他材料吗？")); }
   function validateFiles(files) {
-    if (!files.length || files.length > 20 || files.some(f => !/\.(xlsx|xls|csv|tsv|xml|pdf|png|jpg|jpeg|tif|tiff|zip)$/i.test(f.name) || !f.size || f.size > 10 * 1024 * 1024) || files.reduce((sum,f)=>sum+f.size,0)>50*1024*1024) {
-      throw new Error("请选择 1–20 份 XLSX、受控旧版 XLS、CSV/TSV、XML、PDF、PNG/JPEG/TIFF 或 ZIP 材料，单份非空且不超过 10MB，合计不超过 50MB。旧 XLS 的公式、宏和对象仍拒绝。");
+    if (!files.length || files.length > 60 || files.some(f => !/\.(xlsx|xls|csv|tsv|xml|pdf|png|jpg|jpeg|tif|tiff|zip)$/i.test(f.name) || !f.size || f.size > 50 * 1024 * 1024) || files.reduce((sum,f)=>sum+f.size,0)>200*1024*1024) {
+      throw new Error("请选择 1–60 份 XLSX、受控旧版 XLS、CSV/TSV、XML、PDF、PNG/JPEG/TIFF 或 ZIP 材料，单份非空且不超过 50MB，合计不超过 200MB。旧 XLS 的公式、宏和对象仍拒绝。");
     }
   }
   function form(files) {
