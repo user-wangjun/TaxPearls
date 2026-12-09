@@ -500,7 +500,11 @@
 <link rel="stylesheet" href="/continuous-corners.css?v=20261202-3">
 <link rel="stylesheet" href="/select-controls.css?v=20261203-chevron-rotate">
 <link rel="stylesheet" href="/university.css?v=20261203-select-spacing">
-<link rel="stylesheet" href="/workspace.css?v=20261209-kg-nav-expand">
+<link rel="stylesheet" href="/workspace.css?v=20261209-kg-css-prune">
+<style>
+/* 同步按钮与统计文字的间距 */
+#appMain #kgKnowledgeStatus .btn{margin-top:10px}
+</style>
 <link rel="preload" as="image" href="/auth-ocean-poster-desktop.webp?v=20261006-shape-1" media="(min-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" href="/auth-ocean-poster-mobile.webp?v=20261006-shape-1" media="(max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="stylesheet" href="/auth-glass.css?v=bezier-corners-20261202-2">
@@ -718,7 +722,8 @@
           <div class="field"><label for="kgTask">企业检查任务</label><select id="kgTask" data-search-label="检查任务"><option value="">仅检索政策，不读取企业资料</option></select></div>
           <div class="field"><label for="kgRule">检查项目</label><select id="kgRule" data-search-label="检查项目" required><option value="">等待载入检查项目</option></select></div>
           <div class="field"><label for="kgRegion">适用地区</label><select id="kgRegion" data-search-label="适用地区"><option value="">尚未核实地区</option><option value="CN">仅确认全国范围</option></select></div>
-          <div class="field kg-period-field"><label id="kgPeriodLabel">检查区间</label><div class="kg-period" role="group" aria-labelledby="kgPeriodLabel"><input id="kgStart" type="date" required aria-label="检查起始日期"><span class="kg-period-sep" aria-hidden="true">至</span><input id="kgEnd" type="date" required aria-label="检查终止日期"></div></div>
+          <div class="field"><label for="kgStart">检查起始日期</label><input id="kgStart" type="date" required></div>
+          <div class="field"><label for="kgEnd">检查终止日期</label><input id="kgEnd" type="date" required></div>
         </div><div id="kgVATReview" hidden></div><div class="kg-evidence-actions"><button class="btn primary" type="submit">本地检索与核对</button><button class="btn pdf" type="button" id="kgAnalyze">AI 辅助分析</button><button class="btn re" type="button" id="kgReload">刷新任务与项目</button></div></fieldset></form>
         <div id="kgBindings"></div><p id="kgRetrievalStatus" class="muted" role="status"></p><div id="kgTaskChecks"></div><div id="kgEvidenceResult" aria-live="polite"></div>
         <div class="kg-evidence-actions"><button class="btn re" id="kgBackToInputs" type="button" hidden>返回资料补充</button><button class="btn re" id="kgRecheck" type="button" disabled>重检受影响项目（本地）</button><button class="btn primary" id="kgArchiveReport" type="button" disabled>生成检查报告</button></div>
@@ -1164,7 +1169,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261209-kg-boundary-off"></script>
+<script defer src="/auth.js?v=20261209-kg-evidence-polish"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>

@@ -1956,16 +1956,17 @@ html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) .dashboard-calenda
   @container (max-width:400px) { #coreInputs .core-metadata .material-company { grid-template-columns:1fr; } }
 }
 /* Business evidence preview; source text stays intact and wraps within the panel. */
-.kg-evidence{margin:18px 0}.kg-evidence summary{cursor:pointer;font-weight:600}.kg-evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.kg-evidence fieldset{border:0;padding:0;margin:0}.kg-evidence-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.kg-evidence-section{border-top:1px solid var(--line,#dce4ee);padding:12px 0}.kg-clause{padding:10px 0}.kg-original{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.kg-json{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow:auto;font-size:12px}.kg-evidence-result{min-width:0}@media(max-width:760px){.kg-evidence-grid{grid-template-columns:1fr}}
+.kg-evidence{margin:18px 0}.kg-evidence summary{cursor:pointer;font-weight:600}.kg-evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.kg-evidence fieldset{border:0;padding:0;margin:0}.kg-evidence-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.kg-evidence-section{border-top:1px solid var(--line,#dce4ee);padding:12px 0}.kg-clause{padding:10px 0}.kg-original{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.kg-json{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow:auto;font-size:12px}@media(max-width:760px){.kg-evidence-grid{grid-template-columns:1fr}}
 #kgEvidenceFields{min-width:0}
-/* 任务与检查项目、适用地区与检查区间各占一半；起止日期合并为一个区间框。 */
+/* 任务与检查项目、适用地区与检查起止日期各占一半。 */
+#appMain #kgKnowledgeStatus .btn{margin-top:10px}
 #appMain #kgEvidencePanel .kg-evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;padding:0 12px;border:1px solid #c1cdd7;border-radius:calc(12px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(12px);background:linear-gradient(#ffffff, #f5f7f9);box-shadow:0 1px 2px #32485b12 inset,0 1px 0 #ffffff}
-#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period>input[type=date]{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit}
-#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period-sep{flex:0 0 auto;color:var(--ink-2)}
-#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period:focus-within{outline:2px solid #688aa6;outline-offset:2px}
-#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period>input[type=date]:focus-visible{outline:none}
-html[data-theme=dark] #appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period{background:var(--control-field-face);border-color:#696d72;box-shadow:0 1px 2px #00000030 inset}
+#appMain .graph-filterbar .kg-period{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;padding:0 12px;border:1px solid #c1cdd7;border-radius:calc(12px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(12px);background:linear-gradient(#ffffff, #f5f7f9);box-shadow:0 1px 2px #32485b12 inset,0 1px 0 #ffffff}
+#appMain .graph-filterbar .kg-period>input[type=date]{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit}
+#appMain .graph-filterbar .kg-period-sep{flex:0 0 auto;color:var(--ink-2)}
+#appMain .graph-filterbar .kg-period:focus-within{outline:2px solid #688aa6;outline-offset:2px}
+#appMain .graph-filterbar .kg-period>input[type=date]:focus-visible{outline:none}
+html[data-theme=dark] #appMain .graph-filterbar .kg-period{background:var(--control-field-face);border-color:#696d72;box-shadow:0 1px 2px #00000030 inset}
 #appMain .graph-filterbar .kg-period-clear{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink-2,#5a6b7c);cursor:pointer;transition:color .15s,background .15s}
 #appMain .graph-filterbar .kg-period-clear:hover{color:#c25a4a;background:#c25a4a14}
 #appMain .graph-filterbar .kg-period-clear svg{width:15px;height:15px;display:block}

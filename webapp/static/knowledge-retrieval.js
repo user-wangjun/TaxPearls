@@ -50,7 +50,7 @@
       const knowledgeStatus=$kg("kgKnowledgeStatus");knowledgeStatus.replaceChildren();
       knowledgeStatus.append(el("p","muted",`知识库：政策 ${corpus.counts.Policy} 份 · 条款 ${corpus.counts.Clause} 条 · 当前规则 ${corpus.converted_current_rules}/${corpus.current_rules} 已同步 · 高校知识点 ${corpus.teaching_knowledge_points} 个 · 待更新教学版本 ${corpus.outdated_teaching_versions} 个。原文导入不等于政策适用审核。`));
       if(currentUser.role==="platform_admin"&&corpus.manifest_available){
-        const sync=el("button",null,"同步规则、原文与高校知识点");sync.type="button";
+        const sync=el("button","btn re","同步规则、原文与高校知识点");sync.type="button";
         sync.onclick=async()=>{if(busy||!current(ticket,identity))return;busy=true;sync.disabled=true;buttons();
           try{await api("/api/knowledge/corpus/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({manifest_sha256:corpus.manifest_sha256})});if(current(ticket,identity)){busy=false;await loadKnowledge();}}
           catch(error){if(current(ticket,identity))message(error.message);}
