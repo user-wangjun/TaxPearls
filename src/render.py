@@ -204,31 +204,69 @@ def _footer_template(
     # ⚠️ 页码文本必须显式 font-size，且 footer_text 必须转义，防止注入页脚
     safe_footer = escape(" ".join(footer_text.split()))
     suffix = f"　{safe_footer}" if safe_footer else ""
+    # 页码不参与流式宽度：用 flex 时，右栏 nowrap 文本在字体回退环境里会被
+    # 量得过宽，把左栏（min-width:0 + overflow-wrap:anywhere）挤到一两个
+    # 字符宽，整块逐字断行成十来行，页脚高度从 1 行涨到 30mm，页码于是
+    # 顶进末页说明。改成绝对定位后左栏独占固定版心，右侧再宽也不挤压它。
     return (
-        '<div style="box-sizing:border-box;width:210mm;padding:0 20mm;font-size:8pt;line-height:1.3;color:#8A94A6;'
-        "font-family:'Microsoft YaHei','PingFang SC',sans-serif;"
-        'display:flex;justify-content:space-between;">'
-        f'<span style="min-width:0;overflow-wrap:anywhere">税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>'
-        f'<span style="flex:none;white-space:nowrap">第 {page_number} 页 / 共 {page_count} 页</span>'
+        '<div style="box-sizing:border-box;width:210mm;padding:0 65mm 0 20mm;position:relative;'
+        'font-size:8pt;line-height:1.3;color:#8A94A6;'
+        "font-family:'Microsoft YaHei','PingFang SC',sans-serif;\">"
+        f'<span style="overflow-wrap:anywhere">税海拾珠 · {escape(report_title)}　{escape(report_no)}{suffix}</span>'
+        f'<span style="position:absolute;right:20mm;bottom:0;white-space:nowrap">第 {page_number} 页 / 共 {page_count} 页</span>'
         "</div>"
     )
 
 
 def _footer_height_mm(page, footer: str) -> float:
+    # page.pdf() 按 print 媒体排版，而 getBoundingClientRect 默认量的是 screen
+    # 媒体；字体需要回退时才看得出差别（Linux runner 上没有微软雅黑）。
+    # 测量与渲染必须同媒体，否则页脚高度差一行，页码就被顶进末页说明。
+    page.emulate_media(media="print")
     page.set_content('<!doctype html><meta charset="utf-8"><body style="width:210mm;margin:0">' + footer)
     # 与盖章渲染同样等待字体就绪，避免用回退字体的行盒量出偏小的高度
     page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+    # 读一次布局再量，逼浏览器用最终字体完成一次排版
+    page.evaluate("document.body.offsetHeight")
     height = page.locator("body > div").evaluate("footer => footer.getBoundingClientRect().height")
     return height * 25.4 / 96
 
 
-def _bottom_margin_mm(footer_mm: float) -> int:
+# 末页生成说明的排版节奏：说明块距版心底线 NOTE_BODY_GAP_MM，其下再留 2mm
+# 与页脚块（贴页面底边）隔开；说明页至少 NOTE_MIN_HEIGHT_MM 高，避免裁掉行。
+NOTE_BODY_GAP_MM = 4.5
+NOTE_MIN_HEIGHT_MM = 6
+NOTE_WIDTH_MM = 170
+NOTE_STYLE = (
+    'body{margin:0;width:170mm;color:#6B7280;'
+    'font:8.5pt/1.4 "Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}'
+)
+
+
+def _note_height_mm(page, note: str) -> float:
+    """量说明块在盖章宽度下的实际高度。
+
+    必须在 170mm 版心宽下测量：盖章页若按浏览器视口宽排版，文字不换行，
+    量出的高度偏小，最终 170mm 页面里换行后就会裁行并压到页脚。
+    """
+    page.emulate_media(media="print")
+    page.set_content(
+        f'<!doctype html><meta charset="utf-8"><style>{NOTE_STYLE}</style>'
+        f"<body>{escape(note)}</body>",
+        wait_until="load",
+    )
+    page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+    page.evaluate("document.body.offsetHeight")
+    height = page.locator("body").evaluate("el => el.getBoundingClientRect().height")
+    return height * 25.4 / 96
+
+
+def _bottom_margin_mm(footer_mm: float, note_mm: float) -> int:
     """Keep the final-page note clear of both the body area and the stamped footer."""
     from math import ceil
 
-    # The note is stamped with its text ~7.3mm below the bottom-margin line and
-    # the footer block sits 2mm above the page edge; keep ≥2mm between them.
-    return max(18, ceil(footer_mm + 12.5))
+    # 版心底线 = 页脚块 + 说明页 + 版心与说明的间隔 + 与页脚之间保留的 2mm。
+    return max(18, ceil(footer_mm + note_mm + NOTE_BODY_GAP_MM + 2))
 
 
 def _stamp_footer_and_note(
@@ -241,6 +279,7 @@ def _stamp_footer_and_note(
     note: str,
     bottom_margin: int,
     footer_mm: float,
+    note_mm: float,
 ) -> None:
     """Stamp the running footer on every page and the generation note on the
     last page, at positions we control instead of Chromium's margin boxes."""
@@ -263,14 +302,16 @@ def _stamp_footer_and_note(
                 else f"<div>{_footer_template(report_no, footer_text, report_title, index + 1, page_count)}</div>"
                 for index in range(page_count)
             )
+            stamp_page.emulate_media(media="print")
             stamp_page.set_content(
-                '<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>'
+                '<!doctype html><meta charset="utf-8"><style>body{margin:0;width:210mm}</style>'
                 f"<body>{wrappers}</body>",
                 wait_until="load",
             )
             stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
             # 在同一份排版里现场量首个页脚块的实际高度，再定盖章页高，
             # 保证「测量」与「渲染」出自同一个布局，不会因字体状态差异被裁尾行。
+            stamp_page.evaluate("document.body.offsetHeight")
             rendered_mm = stamp_page.locator("body > div").first.evaluate(
                 "footer => footer.getBoundingClientRect().height"
             ) * 25.4 / 96
@@ -281,16 +322,13 @@ def _stamp_footer_and_note(
         note_bottom = bottom_margin
         if note:
             stamp_page.set_content(
-                """<!doctype html><meta charset="utf-8">
-                <style>body{margin:0;color:#6B7280;font:8.5pt/1.4 "Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}</style>
-                <body>"""
-                f"{escape(note)}</body>",
+                f'<!doctype html><meta charset="utf-8"><style>{NOTE_STYLE}</style>'
+                f"<body>{escape(note)}</body>",
                 wait_until="load",
             )
             stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
-            note_height_mm, body_gap_mm = 6, 4.5
-            note_bytes = stamp_page.pdf(width="170mm", height=f"{note_height_mm}mm")
-            note_bottom = bottom_margin - note_height_mm - body_gap_mm
+            note_bytes = stamp_page.pdf(width=f"{NOTE_WIDTH_MM}mm", height=f"{note_mm:.2f}mm")
+            note_bottom = bottom_margin - note_mm - NOTE_BODY_GAP_MM
 
         footer_doc = PdfDocument(footer_bytes) if footer_bytes else None
         note_doc = PdfDocument(note_bytes) if note_bytes else None
@@ -360,7 +398,12 @@ def export_pdf(
             stamp_page = browser.new_page()
             stamp_page.emulate_media(media="print")
             footer_mm = _footer_height_mm(stamp_page, _footer_template(report_no, footer_text, report_title))
-            bottom_margin = _bottom_margin_mm(footer_mm)
+            note_mm = 0.0
+            if final_note:
+                from math import ceil
+
+                note_mm = max(NOTE_MIN_HEIGHT_MM, ceil(_note_height_mm(stamp_page, final_note)) + 1)
+            bottom_margin = _bottom_margin_mm(footer_mm, note_mm)
             # 等待字体加载完成，避免中文回退或字重错乱
             page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
             settings = dict(
@@ -381,6 +424,7 @@ def export_pdf(
                 final_note,
                 bottom_margin,
                 footer_mm,
+                note_mm,
             )
         finally:
             browser.close()

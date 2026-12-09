@@ -9,7 +9,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  TAXPEARLS_PDF_BROWSER: chromium
+  TAXPEARLS_PDF_BROWSER: chrome
   TAXPEARLS_AI_ENABLED: "0"
   TAXPEARLS_NOTIFICATION_EMAIL_ENABLED: "0"
 jobs:
@@ -44,11 +44,11 @@ jobs:
         run: git diff --exit-code
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -58,16 +58,11 @@ jobs:
           cache-dependency-path: requirements.lock
       - name: Install Python test dependencies
         run: python -m pip install -r requirements.lock
-      - name: Install Chromium headless shell and system dependencies
-        timeout-minutes: 10
-        run: |
-          # Keep the runner's regional mirror and add alternatives for APT's failover.
-          printf '%s\tpriority:2\n' https://mirrors.kernel.org/ubuntu/ https://ftp.osuosl.org/pub/ubuntu/ \
-            | sudo tee -a /etc/apt/apt-mirrors.txt > /dev/null
-          # Move to another mirror after a timeout instead of retrying the same URI.
-          printf 'Acquire::Retries "0";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
-            | sudo tee /etc/apt/apt.conf.d/zz-taxpearls-ci > /dev/null
-          python -m playwright install --with-deps --only-shell chromium
+      # Report PDFs and the layout test use the runner's preinstalled Google
+      # Chrome (TAXPEARLS_PDF_BROWSER=chrome); no playwright browser download.
+      # CJK fonts are installed on every shard: report PDFs are rendered by
+      # several modules (layout, archive, protection, org reports), and without
+      # a CJK font Chrome drops glyphs from the PDF text layer.
       - name: Install CJK fonts with mirror fallback
         timeout-minutes: 6
         shell: bash

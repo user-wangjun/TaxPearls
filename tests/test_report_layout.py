@@ -104,8 +104,14 @@ class EvidencePrintLayout(unittest.TestCase):
                 self.assertIsNotNone(match, marker)
                 self.assertIsNone(search.get_next(), marker)
                 start, count = match
-                boxes = [text.get_charbox(index) for index in range(start, start + count)]
-                return min(box[1] for box in boxes), max(box[3] for box in boxes)
+                chars = text.get_text_range(start, count)
+                boxes = [text.get_charbox(start + index)
+                         for index, char in enumerate(chars) if char.strip()]
+                # pypdfium2 对混合回退字体的文本返回字体 bbox 而不是字形框：
+                # 「第 1 页」里落在其他字体上的「页」上界会比「第」高 8mm。
+                # 同一行文本取最小上界/下界才是真实行框，否则正常页脚会被
+                # 误判成压住了末页说明。
+                return min(box[1] for box in boxes), min(box[3] for box in boxes)
 
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -125,7 +131,12 @@ class EvidencePrintLayout(unittest.TestCase):
                 _, page_number_top = vertical_bounds(page, '第 1 页')
                 self.assertGreaterEqual(18 * 72 / 25.4 - note_top, 4 * 72 / 25.4)
                 self.assertGreaterEqual(body_end_bottom - note_top, 4 * 72 / 25.4)
-                self.assertGreaterEqual(note_bottom - page_number_top, 2 * 72 / 25.4)
+                self.assertGreaterEqual(
+                    note_bottom - page_number_top, 2 * 72 / 25.4,
+                    f'末页说明压到页码：note_bottom={note_bottom:.2f}mm '
+                    f'note_top={note_top:.2f}mm page_number_top={page_number_top:.2f}mm '
+                    f'body_end_bottom={body_end_bottom:.2f}mm pages={len(after)} '
+                    f'page_size_pt={page.get_size()}')
 
             filler = '<div style="height:247mm">前页正文</div>'
             judgment = ('<section class="report-closing">'

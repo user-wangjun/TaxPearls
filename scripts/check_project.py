@@ -13,35 +13,44 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Median runtime of modules taking at least 20 seconds across three main CI
-# runs at a6e934c and its predecessors, rounded to the nearest five seconds.
+# Median runtime of modules taking at least 20 seconds across recent main CI
+# runs (job durations and per-test "Slowest test durations" samples), rounded
+# to the nearest five seconds. Values drift as suites grow; refresh them from
+# CI logs when the slowest shard visibly outpaces the others.
 CI_MODULE_SECONDS = {
     'test_ai_coach': 50,
-    'test_ai_probes': 75,
+    'test_ai_probes': 90,
     'test_auth_hardening': 30,
     'test_classroom': 120,
     'test_core_dedup': 85,
-    'test_core_inputs': 155,
+    'test_core_inputs': 180,
     'test_core_material_concurrency': 35,
     'test_email_auth_api': 40,
     'test_engineering': 25,
-    'test_enterprise_graph': 25,
-    'test_enterprise_materials': 80,
-    'test_exercise_generator': 60,
+    'test_enterprise_graph': 40,
+    'test_enterprise_materials': 115,
+    'test_exercise_generator': 70,
     'test_feishu_binding': 130,
-    'test_kg_retrieval': 20,
-    'test_legacy_core_inputs': 25,
+    'test_kg_retrieval': 95,
+    'test_knowledge': 40,
+    'test_knowledge_runs': 55,
+    'test_legacy_core_inputs': 50,
+    'test_material_formats': 45,
     'test_material_jobs': 85,
     'test_member_invitations': 55,
     'test_members': 70,
     'test_mistake_book': 60,
     'test_notifications': 25,
     'test_org_reports': 50,
-    'test_pdf_ranges': 55,
-    'test_report_archive': 45,
-    'test_report_protection': 50,
+    'test_pdf_ranges': 70,
+    'test_policy_migration': 55,
+    'test_public_knowledge_startup': 60,
+    'test_public_rag': 55,
+    'test_report_archive': 60,
+    'test_report_layout': 90,
+    'test_report_protection': 60,
     'test_rule_conversion': 30,
-    'test_rule_management': 25,
+    'test_rule_management': 40,
     'test_supporting_materials': 45,
     'test_teaching_case_tasks': 65,
     'test_teaching_rubric': 35,
@@ -51,6 +60,13 @@ CI_MODULE_SECONDS = {
     'test_training_submissions': 50,
     'test_training_tasks': 60,
 }
+
+
+# Modules that launch a real browser or render PDFs with CJK fonts. They stay
+# pinned to shard 0 so a shard without the browser still runs every other
+# module; CJK fonts are installed on all shards because report PDFs are also
+# produced outside this set (archive, protection, org reports).
+BROWSER_MODULES = frozenset({'test_report_layout'})
 
 
 def shard_suite(suite, index, total):
@@ -70,7 +86,12 @@ def shard_suite(suite, index, total):
     # The remaining modules typically take about half a second per test.
     costs = {name: CI_MODULE_SECONDS.get(name, (len(tests) + 1) // 2) for name, tests in modules.items()}
     loads = [0] * total
-    for name in sorted(modules, key=lambda name: (-costs[name], name)):
+    # Browser modules must land on shard 0 first, then the rest fills the
+    # least-loaded bucket so the pins do not skew the balance.
+    for name in sorted(set(modules) & BROWSER_MODULES, key=lambda name: (-costs[name], name)):
+        buckets[0].append(name)
+        loads[0] += costs[name]
+    for name in sorted(set(modules) - BROWSER_MODULES, key=lambda name: (-costs[name], name)):
         bucket = min(range(total), key=lambda number: (loads[number], number))
         buckets[bucket].append(name)
         loads[bucket] += costs[name]

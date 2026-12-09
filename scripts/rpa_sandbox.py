@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import os
 import sys
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
@@ -125,9 +126,15 @@ def collect(output: str | Path) -> Path:
     if output.exists():
         raise FileExistsError(f"输出文件已存在，不覆盖：{output}")
     with _server() as base_url, sync_playwright() as playwright:
-        # Windows dev machines use the already-installed Chrome; Linux images
-        # with Playwright's bundled Chromium use the default executable.
-        browser = playwright.chromium.launch(headless=True, channel="chrome" if sys.platform == "win32" else None)
+        # 与 src/render.py 用同一个浏览器开关：CI 镜像和 Windows 开发机都有
+        # 预装 Chrome，不依赖 Playwright 自带浏览器；只有显式要求 chromium
+        # （自带浏览器的部署镜像）时才省略 channel。
+        browser_kind = os.getenv("TAXPEARLS_PDF_BROWSER", "chrome" if os.name == "nt" else "chromium")
+        if browser_kind not in {"chrome", "chromium"}:
+            raise ValueError("TAXPEARLS_PDF_BROWSER 仅支持 chrome / chromium")
+        browser = playwright.chromium.launch(
+            headless=True, channel="chrome" if browser_kind == "chrome" else None
+        )
         try:
             context = browser.new_context(service_workers="block")
             context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base_url + "/") else route.abort())
