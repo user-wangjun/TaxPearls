@@ -62,10 +62,10 @@ CI_MODULE_SECONDS = {
 }
 
 
-# Modules that launch a real browser or render PDFs with CJK fonts. They are
-# pinned to shard 0 so CI installs fonts only on that runner; every other
-# module mocks the browser. Keep this set in sync with the "Install CJK
-# fonts" step condition in .github/workflows/check.yml.
+# Modules that launch a real browser or render PDFs with CJK fonts. They stay
+# pinned to shard 0 so a shard without the browser still runs every other
+# module; CJK fonts are installed on all shards because report PDFs are also
+# produced outside this set (archive, protection, org reports).
 BROWSER_MODULES = frozenset({'test_report_layout'})
 
 
