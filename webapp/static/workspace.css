@@ -636,9 +636,13 @@ html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-to
   #appMain #appHeader .account-icon { flex-shrink: 0; }
   #appMain #appHeader .account-label, #appMain .nav-collapsed #appHeader .account-label { display: inline-block; flex-shrink: 0; white-space: nowrap; opacity: 1; transition: opacity .2s ease-in-out .24s; }
   #appMain .nav-collapsed #appHeader .account-label { opacity: 0; pointer-events: none; transition-delay: 0s; }
+  #appMain > .wrap { transition: padding var(--nav-duration) var(--nav-ease) var(--nav-layout-delay); }
+  #appMain > .wrap.nav-collapsed { --sidebar-width: 114px; }
+  #appFooter { transition: margin-left var(--nav-duration) var(--nav-ease) var(--nav-layout-delay); }
+  body:has(> #appMain > .wrap.nav-collapsed) #appFooter { margin-left: 114px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #appMain .nav, #appMain .nav * { transition: none !important; }
+  #appMain .nav, #appMain .nav *, #appMain > .wrap, #appFooter { transition: none !important; }
 }
 
 /* Compact dashboard risk summary, with the legend alongside its title. */
