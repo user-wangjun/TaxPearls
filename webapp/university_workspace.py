@@ -206,7 +206,7 @@ def register(app, store_provider, effective_rules, ai_config):
         identity(store, request)
         from webapp.knowledge import public_graph
         with store.connect() as db:
-            data = public_graph(db, effective_rules(), teaching=True, initial=initial)
+            data = public_graph(db, effective_rules(), teaching=True, initial=initial, present=True)
         base, model, _ = ai_config()
         return response({**data,'ai':{'configured':bool(base and model),'model':model}})
 

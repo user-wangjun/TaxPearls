@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from src import engine, tax_conditions as conditions
 from webapp import app as app_module, policy_graph as pg
 from webapp.storage import Store
-from webapp.knowledge import extract_policy_candidates
+from webapp.knowledge import describe_logic, extract_policy_candidates, present_graph, present_node
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -555,6 +555,148 @@ class PolicyGraphHTTPTests(unittest.TestCase):
                 })
                 self.assertEqual(chg_ok.status_code, 200, chg_ok.text)
                 self.assertGreaterEqual(chg_ok.json()["updated"], 1)
+
+
+class PresentationTests(unittest.TestCase):
+    """The public graph is a business view; stored internals never reach users."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.original = Path(self.directory.name) / "fictional.txt"
+        self.original.write_text("仅用于技术测试，不是税法。", encoding="utf-8")
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        self.addCleanup(self.db.close)
+        pg.migrate(self.db)
+
+    def test_clause_shows_policy_title_and_document_number(self):
+        bundle = demonstration(self.original)
+        bundle["Policy"][0]["document_no"] = "虚构文号〔2026〕1号"
+        bundle["Clause"][0]["source_location"] = "TAX-COLLECTION-LAW-2015_虚构法.txt:L8"
+        bundle["Clause"][0]["version"] = "a" * 64
+        pg.import_bundle(self.db, bundle)
+        clause = next(n for n in present_graph(pg.graph(self.db), self.db)["nodes"]
+                      if n["schema_type"] == "Clause")
+        self.assertEqual(clause["policy_title"], "虚构工程测试背景")
+        self.assertEqual(clause["document_no"], "虚构文号〔2026〕1号")
+        self.assertEqual(clause["issuer"], "测试数据")
+        self.assertEqual(clause["content"], "仅用于技术测试，不是税法。")
+        self.assertEqual(clause["references"], ["https://example.test/fictional"])
+        self.assertEqual(clause["effective_from"], "2026-01-01")
+        self.assertIn("按所属政策期间执行", clause["period_note"])
+        for hidden in ("source_location", "source", "version", "notes", "clause_id", "policy_id",
+                       "record_id", "extraction_status", "requirement"):
+            self.assertNotIn(hidden, clause)
+
+    def test_converted_screening_condition_reads_as_business_text(self):
+        node = {"id": "Condition:x", "schema_type": "Condition", "kind": "condition",
+                "label": "账面收入与增值税销售额差异 · 子条件1计算 > 0 布尔数值",
+                "rule_id": "R-001@2.0:converted:568992b575463176",
+                "left_metric_id": "R-001@2.0:converted:568992b575463176:CALC1",
+                "operator": ">", "right_kind": "literal", "right_literal": "0", "unit": "布尔数值",
+                "condition_source": "internal_screening",
+                "notes": json.dumps({"logic": {"type": "deviation", "left": "营业收入", "right": "增值税.销售额",
+                                               "threshold": 0.1},
+                                     "threshold_basis": "相对偏离超过10%为教学预警参数，并非法定阈值；等于阈值不命中。"},
+                                    ensure_ascii=False)}
+        presented = present_node(node, lambda _: {}, lambda _: "账面收入与增值税销售额差异", lambda _: "")
+        self.assertEqual(presented["label"], "账面收入与增值税销售额差异 · 筛查条件判定")
+        self.assertEqual(presented["unit"], "是否命中")
+        self.assertEqual(presented["calculation_basis"], "营业收入 与 增值税.销售额 的相对偏离度（双向）超过 10%")
+        self.assertEqual(presented["threshold_note"], "相对偏离超过10%为教学预警参数，并非法定阈值；等于阈值不命中。")
+        self.assertEqual(presented["condition_source"], "规则内置筛查条件（非法定标准）")
+        for hidden in ("notes", "left_metric_id", "right_metric_id", "rule_id", "record_id"):
+            self.assertNotIn(hidden, presented)
+
+    def test_unreadable_screening_notes_never_fall_back_to_raw_json(self):
+        node = {"id": "Condition:y", "schema_type": "Condition", "kind": "condition", "label": "原始标签",
+                "rule_id": "R-002@1.0:converted:0123456789abcdef", "left_metric_id": "m", "operator": ">",
+                "right_kind": "literal", "right_literal": "0", "unit": "布尔数值",
+                "condition_source": "internal_screening", "notes": "{不是 JSON"}
+        presented = present_node(node, lambda _: {}, lambda _: "虚构规则", lambda _: "")
+        self.assertEqual(presented["label"], "虚构规则 · 筛查条件判定")
+        self.assertNotIn("calculation_basis", presented)
+        self.assertNotIn("notes", presented)
+
+    def test_statutory_condition_keeps_its_comparison_without_internal_ids(self):
+        pg.import_bundle(self.db, demonstration(self.original))
+        condition = next(n for n in present_graph(pg.graph(self.db), self.db)["nodes"]
+                         if n["id"] == pg.public_id("Condition", "C1"))
+        self.assertEqual(condition["label"], "演示销售额 > 100000 元")
+        self.assertEqual(condition["requirement"], "演示销售额 > 100000 元")
+        self.assertEqual(condition["condition_source"], "规则内置筛查条件（非法定标准）")
+        self.assertNotIn("left_metric_id", condition)
+
+    def test_metrics_and_edges_drop_internal_fields(self):
+        pg.import_bundle(self.db, demonstration(self.original))
+        graph = present_graph(pg.graph(self.db), self.db)
+        metric = next(n for n in graph["nodes"] if n["schema_type"] == "Metric")
+        for hidden in ("source_schema", "source_field", "source_filter_json", "aggregation", "metric_id",
+                       "metric_code", "logical_code", "period_basis", "definition"):
+            self.assertNotIn(hidden, metric)
+        for edge in graph["edges"]:
+            for hidden in ("relationship_id", "from_id", "to_id", "from_type", "to_type", "evidence_clause_id"):
+                self.assertNotIn(hidden, edge)
+
+    def test_logic_wording_covers_supported_shapes_and_rejects_unknown(self):
+        self.assertEqual(describe_logic({"type": "amount_mismatch", "left": "A", "right": "B", "tolerance": 500}),
+                         "A 与 B 的差额（双向）超过 500")
+        self.assertEqual(describe_logic({"type": "ratio_range", "numerator": "A", "denominator": "B",
+                                         "min": "0.1", "max": "0.9"}), "A ÷ B 不在 [0.1, 0.9] 区间内")
+        self.assertEqual(describe_logic({"type": "all", "conditions": [
+            {"type": "deviation", "left": "A", "right": "B", "threshold": 0.1, "direction": "above"},
+            {"type": "amount_mismatch", "left": "C", "right": "D", "tolerance": "1"}]}),
+            "同时满足：（1）A 与 B 的相对偏离度（仅正向）超过 10%；且（2）C 与 D 的差额（双向）超过 1")
+        self.assertEqual(describe_logic({"type": "deviation", "left": {"sub": ["A", "B"]}, "right": "C",
+                                         "threshold": 0.05}), "A − B 与 C 的相对偏离度（双向）超过 5%")
+        self.assertIsNone(describe_logic({"type": "unknown"}))
+        self.assertIsNone(describe_logic({"type": "deviation", "left": "A", "right": "B"}))
+
+    def test_node_ids_are_opaque_stable_and_edges_follow(self):
+        pg.import_bundle(self.db, demonstration(self.original))
+        first, second = pg.graph(self.db), pg.graph(self.db)
+        self.assertEqual([n["id"] for n in first["nodes"]], [n["id"] for n in second["nodes"]])
+        ids = {n["id"] for n in first["nodes"]}
+        for node in first["nodes"]:
+            self.assertRegex(node["id"], r"^[a-z]+-[0-9a-f]{16}$")
+            self.assertNotIn(node["record_id"], node["id"])
+        for edge in first["edges"]:
+            self.assertIn(edge["source"], ids)
+            self.assertIn(edge["target"], ids)
+        presented = present_graph(first, self.db)
+        self.assertEqual([n["id"] for n in presented["nodes"]], [n["id"] for n in first["nodes"]])
+
+    def test_public_graph_api_returns_the_business_view(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path(directory) / "fictional.txt"
+            original.write_text("仅用于技术测试。", encoding="utf-8")
+            store = Store(Path(directory) / "test.db")
+            store.create_user("platform", "policy-test-2026", "平台", "platform_admin", "platform")
+            with patch.object(app_module, "store", store), TestClient(app_module.app) as client:
+                client.post("/api/login", json={"username": "platform", "password": "policy-test-2026"})
+                bundle = demonstration(original)
+                bundle["Policy"][0]["document_no"] = "虚构文号〔2026〕1号"
+                self.assertEqual(client.post("/api/knowledge/candidates", json={"bundle": bundle}).status_code, 200)
+                graph = client.get("/api/knowledge/graph").json()
+                clause = next(n for n in graph["nodes"] if n["id"] == pg.public_id("Clause", "CL1"))
+                self.assertEqual(clause["policy_title"], "虚构工程测试背景")
+                self.assertEqual(clause["document_no"], "虚构文号〔2026〕1号")
+                for node in graph["nodes"]:
+                    for leaked in (":converted:", ":organized:", ":CALC", "TAX-COLLECTION-LAW", "migration:"):
+                        self.assertNotIn(leaked, node["id"], f'{node["id"]} 仍暴露内部标识')
+                hidden = (":converted:", ":CALC", "布尔数值", "子条件", "internal_screening",
+                          "source_filter_json", "left_metric_id", "raw_file_path", "file_sha256",
+                          ".txt", "第 1 行")
+                for node in graph["nodes"]:
+                    text = json.dumps({k: v for k, v in node.items() if k != "id"}, ensure_ascii=False)
+                    for item in hidden:
+                        self.assertNotIn(item, text, f'{node["id"]} 仍包含内部内容：{item}')
+                for edge in graph["edges"]:
+                    text = json.dumps({k: v for k, v in edge.items() if k not in {"source", "target"}},
+                                      ensure_ascii=False)
+                    for item in hidden:
+                        self.assertNotIn(item, text, f'{edge.get("label")} 仍包含内部内容：{item}')
 
 
 if __name__ == "__main__":

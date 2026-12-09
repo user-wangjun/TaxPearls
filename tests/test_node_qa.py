@@ -49,7 +49,7 @@ class ContextTests(unittest.TestCase):
         text = json.dumps(payload, ensure_ascii=False)
         self.assertNotIn('enterprise secret', text)
         self.assertNotIn('C:/private', text)
-        self.assertIn('original.txt:L8', text)
+        self.assertNotIn('original.txt', text)
         self.assertIn('完整条款；但符合例外的除外。', text)
         self.assertIn('candidate', text)
         self.assertEqual(manifest['utf8_bytes'], len(node_qa.canonical(payload).encode()))
@@ -72,10 +72,24 @@ class ContextTests(unittest.TestCase):
     def test_source_json_projects_locations_without_paths(self):
         value = json.dumps({'text_path': 'C:/server/private/file.txt', 'start_line': 8,
                             'end_line': 12, 'pdf_pages': [2], 'internal': 'not sent'})
-        projected = node_qa.public_location(value)
-        self.assertNotIn('server', projected)
-        self.assertNotIn('internal', projected)
-        self.assertIn('file.txt', projected)
+        self.assertEqual(node_qa.public_location(value), '')
+        self.assertEqual(node_qa.public_location('C:/server/private/file.txt:L8'), '')
+        annotated = json.dumps({'provenance_kind': 'manifest_annotation', 'manifest_document_id': 'DOC',
+                                'text_path': 'C:/server/private/file.txt', 'start_line': 8})
+        self.assertEqual(node_qa.public_location(annotated), '{"provenance_kind":"manifest_annotation"}')
+
+    def test_model_payload_carries_business_fields_only(self):
+        graph = graph_fixture()
+        graph['nodes'][0].update(notes='{"logic":{"left":"A"}}', source_filter_json='{"registry":"x"}',
+                                 left_metric_id='m1', version='a' * 64, extraction_status='parsed',
+                                 source_schema='RuleCalculation', aggregation='derived')
+        payload, _ = node_qa.build_context(graph, 'rule', '解释')
+        node = next(n for n in payload['nodes'] if n['id'] == 'rule')
+        for hidden in ('notes', 'source_filter_json', 'left_metric_id', 'record_id', 'source_location',
+                       'source', 'version', 'extraction_status', 'condition_logic_json', 'source_schema',
+                       'aggregation', 'standard_code', 'applicable_region', 'metric_code', 'value_type'):
+            self.assertNotIn(hidden, node)
+        self.assertEqual(node['review_status'], 'candidate')
 
     def test_policy_modification_keeps_amendment_text_and_cycle_terminates(self):
         graph = graph_fixture()

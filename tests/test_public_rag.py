@@ -55,9 +55,24 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn('存在例外', source['content'])
         self.assertEqual(source['validity_status'], 'unverified')
         self.assertNotIn('private', json.dumps(payload))
-        self.assertEqual(source['source_location'], 'original.txt:L5')
+        self.assertEqual(source['source_location'], '')
         self.assertEqual(manifest['retrieval_mode'], 'keyword_only')
         self.assertEqual(manifest['utf8_bytes'], len(node_qa.canonical(payload).encode()))
+
+    def test_model_view_drops_stored_identifiers_but_keeps_meaning(self):
+        payload, _ = rag.retrieve(self.db, '进项税额抵扣有哪些规定？')
+        view = rag.model_view(payload)
+        for node in view['nodes']:
+            for hidden in ('clause_id', 'version', 'content_hash', 'source_locations', 'source_clause_ids',
+                           'evidence_spans', 'original_text_sha256', 'original_char_count', 'selection_kind'):
+                self.assertNotIn(hidden, node)
+            for kept in ('id', 'label', 'content', 'temporal_role', 'validity_status'):
+                self.assertIn(kept, node)
+        for check in view['source_checks']:
+            for hidden in ('start_char', 'end_char', 'source_content_hash'):
+                self.assertNotIn(hidden, check)
+            self.assertIn('text', check)
+        self.assertTrue(any('clause_id' in node for node in payload['nodes']))
 
     def test_planned_core_queries_lead_retrieval_without_losing_raw_facts_or_filters(self):
         question='我方是境内一般纳税人，背景涉及2025年和2026年，请解释进项税额抵扣的凭证要求。'
@@ -697,6 +712,24 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[-1]['type'], 'done')
         self.assertIn('不要求用户先选择', seen[0]['content'])
         self.assertEqual(events[-1]['citations'][0]['id'], 'S1')
+
+    async def test_model_message_is_projected_while_citations_keep_provenance(self):
+        payload, manifest = self.package()
+        payload['nodes'][0].update(clause_id='TAX-COLLECTION-LAW-2015:abc123:第一条', version='a' * 64,
+                                   content_hash='b' * 64)
+        seen = []
+        async def fake(settings, messages, **kw):
+            seen.append(json.loads(messages[-1]['content']))
+            yield json.dumps({'status': 'answerable', 'citations': ['S1'], 'summary': '原文说明',
+                              'answer': '依据原文。[S1]'}, ensure_ascii=False)
+        with patch.object(node_qa, 'chat_stream', fake):
+            events = [e async for e in node_qa.answer_events(AISettings(), payload, manifest, max_tokens=1024,
+                                                             model_payload=rag.model_view(payload))]
+        self.assertNotIn('clause_id', seen[0]['nodes'][0])
+        self.assertNotIn('version', seen[0]['nodes'][0])
+        self.assertNotIn('content_hash', seen[0]['nodes'][0])
+        self.assertEqual(events[-1]['type'], 'done')
+        self.assertEqual(events[-1]['citations'][0]['clause_id'], 'TAX-COLLECTION-LAW-2015:abc123:第一条')
 
     async def test_missing_inline_or_fabricated_citation_not_completed(self):
         for answer in ['没有引用', '错误引用[S999]', '格式错[节点ID：S1]']:
