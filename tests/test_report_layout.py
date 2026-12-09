@@ -125,7 +125,12 @@ class EvidencePrintLayout(unittest.TestCase):
                 _, page_number_top = vertical_bounds(page, '第 1 页')
                 self.assertGreaterEqual(18 * 72 / 25.4 - note_top, 4 * 72 / 25.4)
                 self.assertGreaterEqual(body_end_bottom - note_top, 4 * 72 / 25.4)
-                self.assertGreaterEqual(note_bottom - page_number_top, 2 * 72 / 25.4)
+                self.assertGreaterEqual(
+                    note_bottom - page_number_top, 2 * 72 / 25.4,
+                    f'末页说明压到页码：note_bottom={note_bottom:.2f}mm '
+                    f'note_top={note_top:.2f}mm page_number_top={page_number_top:.2f}mm '
+                    f'body_end_bottom={body_end_bottom:.2f}mm pages={len(after)} '
+                    f'page_size_pt={page.get_size()}')
 
             filler = '<div style="height:247mm">前页正文</div>'
             judgment = ('<section class="report-closing">'

@@ -215,9 +215,15 @@ def _footer_template(
 
 
 def _footer_height_mm(page, footer: str) -> float:
+    # page.pdf() 按 print 媒体排版，而 getBoundingClientRect 默认量的是 screen
+    # 媒体；字体需要回退时才看得出差别（Linux runner 上没有微软雅黑）。
+    # 测量与渲染必须同媒体，否则页脚高度差一行，页码就被顶进末页说明。
+    page.emulate_media(media="print")
     page.set_content('<!doctype html><meta charset="utf-8"><body style="width:210mm;margin:0">' + footer)
     # 与盖章渲染同样等待字体就绪，避免用回退字体的行盒量出偏小的高度
     page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+    # 读一次布局再量，逼浏览器用最终字体完成一次排版
+    page.evaluate("document.body.offsetHeight")
     height = page.locator("body > div").evaluate("footer => footer.getBoundingClientRect().height")
     return height * 25.4 / 96
 
@@ -239,12 +245,14 @@ def _note_height_mm(page, note: str) -> float:
     必须在 170mm 版心宽下测量：盖章页若按浏览器视口宽排版，文字不换行，
     量出的高度偏小，最终 170mm 页面里换行后就会裁行并压到页脚。
     """
+    page.emulate_media(media="print")
     page.set_content(
         f'<!doctype html><meta charset="utf-8"><style>{NOTE_STYLE}</style>'
         f"<body>{escape(note)}</body>",
         wait_until="load",
     )
     page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
+    page.evaluate("document.body.offsetHeight")
     height = page.locator("body").evaluate("el => el.getBoundingClientRect().height")
     return height * 25.4 / 96
 
@@ -290,6 +298,7 @@ def _stamp_footer_and_note(
                 else f"<div>{_footer_template(report_no, footer_text, report_title, index + 1, page_count)}</div>"
                 for index in range(page_count)
             )
+            stamp_page.emulate_media(media="print")
             stamp_page.set_content(
                 '<!doctype html><meta charset="utf-8"><style>body{margin:0;width:210mm}</style>'
                 f"<body>{wrappers}</body>",
@@ -298,6 +307,7 @@ def _stamp_footer_and_note(
             stamp_page.wait_for_function("document.fonts.status === 'loaded'", timeout=15_000)
             # 在同一份排版里现场量首个页脚块的实际高度，再定盖章页高，
             # 保证「测量」与「渲染」出自同一个布局，不会因字体状态差异被裁尾行。
+            stamp_page.evaluate("document.body.offsetHeight")
             rendered_mm = stamp_page.locator("body > div").first.evaluate(
                 "footer => footer.getBoundingClientRect().height"
             ) * 25.4 / 96
