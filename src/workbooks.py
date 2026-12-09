@@ -5,14 +5,14 @@ from zipfile import BadZipFile, ZipFile
 
 from openpyxl import load_workbook
 
-MAX_FILE = 10 * 1024 * 1024
-MAX_EXPANDED = 50 * 1024 * 1024
+MAX_FILE = 50 * 1024 * 1024
+MAX_EXPANDED = 200 * 1024 * 1024
 
 
 def open_workbook(data, *, read_only=False, data_only=False):
     """Check the container before openpyxl allocates workbook objects."""
     if not data or len(data) > MAX_FILE:
-        raise ValueError("Excel 文件为空或超过 10MB。")
+        raise ValueError("Excel 文件为空或超过 50MB。")
     if data.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'):
         from .legacy_workbooks import open_legacy_workbook
         return open_legacy_workbook(data)

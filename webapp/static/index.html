@@ -777,7 +777,7 @@
             <p class="muted core-material-hint">本地优先解析，必要时自动使用已配置模型辅助识别。</p>
             <details><summary>资料处理说明</summary>
               <p class="muted">未知表头自动尝试字段映射，仅发送表头与脱敏值形态；无法本地提取的申报 PDF 页自动尝试 OCR，发送对应页图。模型未配置或识别失败会提示核对，OCR 结果仍须对照原页确认。</p>
-              <p class="muted">原件加密留存，空白按缺失处理。额外材料支持 PDF、Excel、CSV/TSV 和图片。单份上限 10MB，每任务最多 20 份。</p>
+              <p class="muted">原件加密留存，空白按缺失处理。额外材料支持 PDF、Excel、CSV/TSV 和图片。单份上限 50MB，每任务最多 60 份。</p>
             </details>
           </div>
           <button id="coreCreateTask" class="btn pdf" type="button">创建草稿并上传资料</button>
@@ -850,7 +850,7 @@
     <div class="dropzone" id="dropzone">
       <div class="t1">一次选择或拖拽多份 XLSX、受控旧版 XLS、CSV/TSV、XML、PDF、PNG/JPEG/TIFF，也可上传 ZIP 文件包</div>
       <div class="t2">支持 XLSX、CSV/TSV 账表、数电发票 XML、来源银行 Excel / 调节底稿、合同四流台账、文字 / 扫描 PDF 和扫描图片（TIFF 最多 50 页）；AI 候选数据经校验后进入核对页<br>
-        最多 20 份材料，单份 / ZIP 不超过 10MB，解压后合计 50MB · <span id="materialRetentionHint">服务器核对实际格式和危险部件后接收；企业原件受控留存</span></div>
+        最多 60 份材料，单份 / ZIP 不超过 50MB，解压后合计 200MB · <span id="materialRetentionHint">服务器核对实际格式和危险部件后接收；企业原件受控留存</span></div>
       <button class="pick" type="button">选择多份材料</button>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.xml,.pdf,.png,.jpg,.jpeg,.tif,.tiff,.zip" multiple hidden>
     </div>

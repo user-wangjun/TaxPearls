@@ -136,9 +136,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     if(busy&&!uploadRun){showError("正在保存任务，请稍后再添加文件。");return;}
     if(dirty){showError("请先保存资料口径核对，再补传资料。");return;}
     const pending=[...waitingUploads.flatMap(item=>item.files),...(currentUpload&&!currentUpload.received?currentUpload.files:[])];
-    if(files.some(file=>!file.size||file.size>10*1024*1024)){showError("单份文件须非空且不超过 10MB。");return;}
-    if((current.files||[]).filter(file=>!file.deleted_at).length+pending.length+files.length>20){showError("已保存、正在上传和等待上传的文件合计不能超过 20 份。");return;}
-    if([...pending,...files].reduce((n,file)=>n+file.size,0)>50*1024*1024){showError("正在上传和等待上传的文件合计不能超过 50MB。");return;}
+    if(files.some(file=>!file.size||file.size>50*1024*1024)){showError("单份文件须非空且不超过 50MB。");return;}
+    if((current.files||[]).filter(file=>!file.deleted_at).length+pending.length+files.length>60){showError("已保存、正在上传和等待上传的文件合计不能超过 60 份。");return;}
+    if([...pending,...files].reduce((n,file)=>n+file.size,0)>200*1024*1024){showError("正在上传和等待上传的文件合计不能超过 200MB。");return;}
     const result=new Promise(finish=>waitingUploads.push({kind,files,finish,received:false}));
     paintUploads();void drainUploads();return result;
   }

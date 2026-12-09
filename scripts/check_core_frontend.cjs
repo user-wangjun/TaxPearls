@@ -295,8 +295,8 @@ function all(root){return [root,...root.children.flatMap(all)];}
   const queueBox=all($("coreTaskResult")).find(n=>n.className==="core-upload-status"&&all(n).includes(field("发票明细文件传输进度")));
   all(queueBox).find(n=>n.textContent==="清除待上传").onclick();assert.equal(await removed,false);assert.equal(keepRequest.aborted,undefined);
   keepRequest.succeed();await keepActive;
-  const limitPick=field("科目余额表上传"),beforeLimit=uploadRequests.length;limitPick.files=Array.from({length:20},()=>new Blob(["limit"]));await limitPick.onchange();assert.match(errors.at(-1),/合计不能超过 20/);
-  limitPick.files=[{size:10*1024*1024+1}];await limitPick.onchange();assert.match(errors.at(-1),/10MB/);assert.equal(uploadRequests.length,beforeLimit);
+  const limitPick=field("科目余额表上传"),beforeLimit=uploadRequests.length;limitPick.files=Array.from({length:61},()=>new Blob(["limit"]));await limitPick.onchange();assert.match(errors.at(-1),/合计不能超过 60/);
+  limitPick.files=[{size:50*1024*1024+1}];await limitPick.onchange();assert.match(errors.at(-1),/50MB/);assert.equal(uploadRequests.length,beforeLimit);
   const cancelPick=field("发票明细上传");cancelPick.files=[new Blob(["cancel fixture"])];
   const cancelled=cancelPick.onchange(),cancelRequest=uploadRequests.at(-1);const stalePick=field("增值税申报表上传");stalePick.files=[new Blob(["stale queued fixture"])];const staleQueued=stalePick.onchange();
   controller.reset();await cancelled;assert.equal(await staleQueued,false);

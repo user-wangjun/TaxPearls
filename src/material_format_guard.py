@@ -119,7 +119,7 @@ def _check(files, *, expand, timeout):
             output, _ = process.communicate(payload, timeout=timeout)
         except subprocess.TimeoutExpired:
             raise InputError('材料格式检查超时，未接收文件；请拆分或导出简化材料。') from None
-        if process.returncode != 0 or len(output)>72*1024*1024:
+        if process.returncode != 0 or len(output)>288*1024*1024:
             raise InputError('材料格式检查超过资源预算或异常退出，未接收文件。')
         try:
             result = json.loads(output)

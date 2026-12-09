@@ -256,8 +256,8 @@ async function upload(files) {
   hideError();
   if (files.length > 20) return showError("每次最多选择 20 个文件。");
   if (files.some(f => !/\.(xlsx|xls|csv|tsv|xml|pdf|png|jpg|jpeg|tif|tiff|zip)$/i.test(f.name))) return showError("支持 XLSX、受控旧版 XLS、CSV/TSV、数电票据 XML、PDF、PNG/JPEG/TIFF 和 ZIP；实际内容由服务器检查，旧 XLS 的公式、宏和对象仍拒绝。");
-  if (files.some(f => !f.size || f.size > 10 * 1024 * 1024)) return showError("单个文件须非空且不超过 10MB。");
-  if (files.reduce((n,f) => n+f.size,0) > 50 * 1024 * 1024) return showError("上传总大小不能超过 50MB。");
+  if (files.some(f => !f.size || f.size > 50 * 1024 * 1024)) return showError("单个文件须非空且不超过 50MB。");
+  if (files.reduce((n,f) => n+f.size,0) > 200 * 1024 * 1024) return showError("上传总大小不能超过 200MB。");
   if (enterpriseMaterials.enabled()) return enterpriseMaterials.upload(files);
   clearMaterials();
   const request=materialRequest,owner=currentUser?.id;

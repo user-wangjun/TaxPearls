@@ -17,7 +17,7 @@ from .input_errors import InputError
 MAGIC = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
 VERSION = 'fixed-biff578-v2'
 MAX_FILE = 10 * 1024 * 1024
-MAX_CELLS = 500_000
+MAX_CELLS = 2_000_000
 # Calculation/view/print/style metadata are inert: no OS print driver, toolbar,
 # hyperlink, connection or object handler is ever invoked. Unknown IDs fail closed.
 RECORDS = {
@@ -60,7 +60,7 @@ def _records(raw):
             raise InputError('XLS 记录长度无效。')
         count += 1
         if count > MAX_CELLS:
-            raise InputError('XLS 记录数量超限。')
+            raise InputError(f'旧版 XLS 超过 {MAX_CELLS:,} 个单元格，请拆分或转存 XLSX。')
         yield position, code, raw[position + 4:position + 4 + size]
         position += 4 + size
 

@@ -16,8 +16,8 @@ from .input_errors import InputError
 VERSION = 'material-formats-v1'
 EXTENSIONS = ('xlsx', 'xls', 'csv', 'tsv', 'xml', 'pdf', 'png', 'jpg', 'jpeg', 'tif', 'tiff', 'zip')
 IMAGE_FORMATS = {'png': 'PNG', 'jpg': 'JPEG', 'jpeg': 'JPEG', 'tif': 'TIFF', 'tiff': 'TIFF'}
-MAX_FILE = 10 * 1024 * 1024
-MAX_TOTAL = 50 * 1024 * 1024
+MAX_FILE = 50 * 1024 * 1024
+MAX_TOTAL = 200 * 1024 * 1024
 MAX_PDF_PAGES = 300
 PDF_SEGMENT_PAGES = 50
 MAX_PIXELS = 25_000_000

@@ -293,7 +293,7 @@ class MaterialWebFlow(unittest.TestCase):
     def test_upload_limit_is_enforced_before_parser_spills(self):
         response = self.client.post("/api/materials/preview",files={"files":("large.pdf", b'x'*(materials.MAX_FILE+1))})
         self.assertEqual(response.status_code,422)
-        self.assertIn("10MB", response.text)
+        self.assertIn("50MB", response.text)
 
 
 if __name__ == "__main__":
