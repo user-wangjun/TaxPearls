@@ -808,7 +808,7 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
                 if row["source_clause_id"]:
                     link("Clause", row["source_clause_id"], table, row[IDS[table]], "SOURCE_CLAUSE")
     result = {"schema_version": 1, "nodes": nodes, "edges": edges, "audit_id": None,
-              "boundary": "候选知识仅供查看；只有明确审核的版本可进入三态条件试算。现有审计结论仍使用原执行器。"}
+              "boundary": ""}
     if partial:
         result['partial'] = True
     return result

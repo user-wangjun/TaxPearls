@@ -57,12 +57,10 @@ main>.wrap{max-width:none;margin:0;padding:calc(var(--app-header-height) + 28px)
 
 /* Knowledge explorer: focused canvas and compact controls. */
 #knowledgePanel .graph-page-head{align-items:center;margin:0 0 22px;gap:20px}
-#knowledgePanel .graph-page-head h2{font-size:25px;letter-spacing:-.7px;display:flex;align-items:center;gap:12px;margin:8px 0}
-.graph-title-tag{font-size:10px;letter-spacing:0;font-weight:500;color:#6788b9;border:1px solid #d6e3f5;border-radius:calc(6px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(6px);padding:4px 7px}
+.graph-title-tag{display:none}
 .graph-summary{display:flex;gap:30px;flex-shrink:0}.graph-summary>div{display:flex;align-items:baseline;gap:8px}.graph-summary strong{font-size:25px;font-weight:650;color:#345379;letter-spacing:-1px}.graph-summary span{font-size:11px;color:#8695a9}
 .graph-filterbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:16px 20px;background:#fff;border:1px solid #e2e9f3;border-radius:calc(16px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(16px);box-shadow:0 3px 12px #243f6503}
 .graph-filterbar .field{min-width:0}.graph-filterbar label{font-size:10px;letter-spacing:.5px;color:#8292a8}.graph-filterbar select,.graph-filterbar input{background:var(--select-arrow-layer,) #f8fafd;border:1px solid #edf1f6;font-size:12px;padding:10px 12px;color:#405573;min-width:0}
-.graph-scope #graphAuditField{margin-top:10px}.graph-scope .graph-identity{margin:6px 0;font-size:10px;overflow-wrap:anywhere}
 #knowledgePanel .graph-workspace{grid-template-columns:minmax(0,1fr) 310px;gap:18px;margin-top:18px}
 #knowledgePanel .graph-stage{background:radial-gradient(ellipse at 50% 48%,#eaf2ff80,transparent 60%),radial-gradient(circle,#b9cce54d .8px,transparent .8px) 0 0/19px 19px,#fbfcff;border-radius:calc(18px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(18px);box-shadow:0 12px 36px #213b5d04}
 .graph-stage-heading{display:flex;justify-content:space-between;align-items:center;padding:22px 24px 0}.graph-stage-heading strong{font-size:13px;color:#405773;font-weight:600}.graph-live-dot{display:inline-block;width:7px;height:7px;background:#5b8ad3;border-radius:50%;corner-shape:round; border-shape: none;margin-right:8px;box-shadow:0 0 0 4px #eaf1fb}.graph-stage-heading p{font-size:10px;color:#96a3b6;margin:7px 0 0 15px}.graph-mode{font-size:10px;color:#8c9bb1;border:1px solid #e3eaf5;border-radius:calc(20px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(20px);padding:5px 10px;background:#fff8}
@@ -86,7 +84,7 @@ main>.wrap{max-width:none;margin:0;padding:calc(var(--app-header-height) + 28px)
 @media(min-width:1700px){#knowledgePanel #graphCanvas{height:570px}}
 @media(max-width:1150px){#knowledgePanel .graph-workspace{grid-template-columns:minmax(0,1fr) 270px}.graph-summary{display:none}.graph-filterbar{gap:10px;padding:14px}.graph-title-tag{display:none}#knowledgePanel .graph-toolbar{margin-left:12px;margin-right:12px}.graph-stage-heading{padding:18px 16px 0}}
 @media(max-width:950px){#knowledgePanel .graph-workspace{grid-template-columns:1fr}.graph-filterbar{grid-template-columns:1fr 1fr}#knowledgePanel #graphCanvas{height:440px}#knowledgePanel #knowledgeDetail,#knowledgePanel #graphAssistant{max-height:500px}}
-@media(max-width:520px){.graph-filterbar .graph-scope{grid-column:1/-1}#knowledgePanel .graph-page-head h2{font-size:21px}#knowledgePanel .graph-page-head .muted{font-size:11px}.graph-stage-heading{padding:16px 14px 0}#knowledgePanel .graph-toolbar{margin:14px 10px 0;flex-wrap:wrap}#knowledgePanel .graph-toolbar button{padding:7px}#knowledgePanel #graphCanvas{height:350px}#knowledgePanel .graph-legend{padding:12px 14px;gap:12px}.graph-filterbar{gap:12px}#knowledgePanel .graph-hint{padding:4px 14px 14px}}
+@media(max-width:520px){.graph-filterbar .graph-scope{grid-column:1/-1}.graph-stage-heading{padding:16px 14px 0}#knowledgePanel .graph-toolbar{margin:14px 10px 0;flex-wrap:wrap}#knowledgePanel .graph-toolbar button{padding:7px}#knowledgePanel #graphCanvas{height:350px}#knowledgePanel .graph-legend{padding:12px 14px;gap:12px}.graph-filterbar{gap:12px}#knowledgePanel .graph-hint{padding:4px 14px 14px}}
 .risk-hover-card{position:absolute;z-index:25;width:300px;max-width:calc(100% - 16px);padding:15px 17px;background:#fff;border:1px solid #dde5f1;border-radius:calc(6px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(6px);box-shadow:0 3px 10px #23395716;pointer-events:none;color:#344763;font-size:12px}.risk-hover-card[hidden]{display:none}.risk-hover-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid #edf1f6}.risk-hover-heading>span{font-size:11px;color:#7b8aa0;white-space:nowrap}
 
 /* Readable workspace scale and balanced dashboard layout. */
@@ -1956,6 +1954,30 @@ html[data-theme] #appMain :is(#dashboardFilters, #coreInputs) .dashboard-calenda
 /* Business evidence preview; source text stays intact and wraps within the panel. */
 .kg-evidence{margin:18px 0}.kg-evidence summary{cursor:pointer;font-weight:600}.kg-evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.kg-evidence fieldset{border:0;padding:0;margin:0}.kg-evidence-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.kg-evidence-section{border-top:1px solid var(--line,#dce4ee);padding:12px 0}.kg-clause{padding:10px 0}.kg-original{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.kg-json{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow:auto;font-size:12px}.kg-evidence-result{min-width:0}@media(max-width:760px){.kg-evidence-grid{grid-template-columns:1fr}}
 #kgEvidenceFields{min-width:0}
+/* 任务与检查项目、适用地区与检查区间各占一半；起止日期合并为一个区间框。 */
+#appMain #kgEvidencePanel .kg-evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;padding:0 12px;border:1px solid #c1cdd7;border-radius:calc(12px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(12px);background:linear-gradient(#ffffff, #f5f7f9);box-shadow:0 1px 2px #32485b12 inset,0 1px 0 #ffffff}
+#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period>input[type=date]{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit}
+#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period-sep{flex:0 0 auto;color:var(--ink-2)}
+#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period:focus-within{outline:2px solid #688aa6;outline-offset:2px}
+#appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period>input[type=date]:focus-visible{outline:none}
+html[data-theme=dark] #appMain :is(#kgEvidencePanel,.graph-filterbar) .kg-period{background:var(--control-field-face);border-color:#696d72;box-shadow:0 1px 2px #00000030 inset}
+#appMain .graph-filterbar .kg-period-clear{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink-2,#5a6b7c);cursor:pointer;transition:color .15s,background .15s}
+#appMain .graph-filterbar .kg-period-clear:hover{color:#c25a4a;background:#c25a4a14}
+#appMain .graph-filterbar .kg-period-clear svg{width:15px;height:15px;display:block}
+#appMain .graph-filterbar .kg-period-clear .trash-lid{transform-box:fill-box;transform-origin:15% 90%;transition:transform .22s ease}
+#appMain .graph-filterbar .kg-period-clear:hover .trash-lid{transform:rotate(-30deg)}
+html[data-theme=dark] #appMain .graph-filterbar .kg-period-clear{color:#9aa3ab}
+html[data-theme=dark] #appMain .graph-filterbar .kg-period-clear:hover{color:#e08a7a;background:#e08a7a1a}
+#kgTaskChecks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+#kgTaskChecks:empty{display:none;margin:0}
+#kgTaskChecks>button{max-width:100%;padding:5px 12px;border:1px solid #c1cdd7;border-radius:999px;background:var(--surface,#fff);color:var(--ink-2,#5a6b7c);font:inherit;font-size:12px;line-height:1.5;cursor:pointer;text-align:left;overflow-wrap:anywhere;transition:border-color .15s,color .15s,background .15s}
+#kgTaskChecks>button:hover{border-color:#688aa6;color:#3c5568}
+#kgTaskChecks>button.stale{border-color:#d8a26a;color:#9a6a2f;background:#fdf6ee}
+html[data-theme=dark] #kgTaskChecks>button{background:var(--control-field-face,#2a2d31);border-color:#696d72;color:#b8bec4}
+html[data-theme=dark] #kgTaskChecks>button:hover{border-color:#7fa3c0;color:#dbe4ea}
+html[data-theme=dark] #kgTaskChecks>button.stale{border-color:#a97f4f;color:#e0b98a;background:#3a3126}
+@media(max-width:760px){#appMain #kgEvidencePanel .kg-evidence-grid{grid-template-columns:1fr}}
 #kgVATReview{display:grid;gap:12px;min-width:0;max-width:100%;margin:18px 0;padding:16px;border:1px solid var(--line,#dce4ee);border-radius:calc(12px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(12px)}
 #kgVATReview[hidden]{display:none}
 #kgVATReview>label{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}

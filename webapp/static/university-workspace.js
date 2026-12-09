@@ -55,8 +55,6 @@ window.universityWorkspace = (() => {
     heading.querySelector("h2").textContent="政策、规则与知识点";
     heading.querySelector(".eyebrow").remove();
     heading.querySelector(".muted").textContent="从课程知识点查阅关联规则与政策原文，保留来源、版本和审核状态。";
-    $("graphScope").closest(".graph-scope").hidden=true;
-    $("graphStatus").closest(".field").hidden=true;
     $("kgEvidencePanel").hidden=true;
     const prompts=[["学习依据","请解释当前知识点或规则的学习依据，区分已核实来源与待审核内容。"],["知识点关联","请解释当前节点与关联知识点、规则和政策原文的关系，不将学习关联当作法律推导。"],["复习建议","请根据当前节点提供复习顺序；没有学生作答记录时，不推断其掌握程度。"]];
     $("graphAssistant").querySelectorAll("[data-question]").forEach((button,i)=>{button.textContent=prompts[i][0];button.dataset.question=prompts[i][1];});
