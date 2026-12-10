@@ -500,7 +500,7 @@
 <link rel="stylesheet" href="/continuous-corners.css?v=20261202-3">
 <link rel="stylesheet" href="/select-controls.css?v=20261203-chevron-rotate">
 <link rel="stylesheet" href="/university.css?v=20261203-select-spacing">
-<link rel="stylesheet" href="/workspace.css?v=20261209-kg-css-prune">
+<link rel="stylesheet" href="/workspace.css?v=20261210-ai-protocols">
 <style>
 /* 同步按钮与统计文字的间距 */
 #appMain #kgKnowledgeStatus .btn{margin-top:10px}
@@ -683,13 +683,23 @@
             </div>
             <div id="aiKeyAddUsage" class="probe-editor-usages"></div>
             <div class="probe-endpoint-fields">
-              <label class="field">地址预设<select id="aiKeyAddProvider"><option value="configured">当前配置</option><option value="custom">自定义</option></select></label>
+              <div class="field"><span id="aiKeyAddProviderLabel">地址预设</span><div id="aiKeyAddProviderPicker" class="probe-provider-picker"><select id="aiKeyAddProvider" hidden aria-hidden="true" tabindex="-1"><option value="configured">当前配置地址</option><option value="custom">自定义 / 兼容服务</option></select><button id="aiKeyAddProviderToggle" type="button" class="probe-provider-toggle" role="combobox" aria-labelledby="aiKeyAddProviderLabel aiKeyAddProviderValue" aria-haspopup="listbox" aria-expanded="false" aria-controls="aiKeyAddProviderMenu"><span id="aiKeyAddProviderValue">当前配置地址</span><span class="probe-provider-arrow" aria-hidden="true"></span></button><div id="aiKeyAddProviderMenu" class="probe-provider-menu" role="listbox" aria-labelledby="aiKeyAddProviderLabel" popover="manual" hidden></div></div></div>
               <label class="field">接口 URL<input id="aiKeyAddURL" type="url" maxlength="500" required placeholder="https://服务地址/v1"></label>
             </div>
+            <p id="aiKeyProviderHint" class="muted" role="status"></p>
             <div class="field"><label for="aiKeyAddSecret">API key</label><div class="probe-secret-row"><input id="aiKeyAddSecret" type="password" maxlength="4096" required autocomplete="off" spellcheck="false" placeholder="填写 API key"><button id="btnRevealAIKey" type="button" class="btn pdf" hidden>查看 key</button></div></div>
             <div class="field probe-model-field"><div class="probe-field-heading"><label for="aiKeyAddModel">模型名称</label><button id="btnFetchAIModels" type="button" class="btn pdf">从上游获取</button></div><div class="probe-model-combobox"><input id="aiKeyAddModel" maxlength="200" required placeholder="手动填写或从上游获取" role="combobox" aria-autocomplete="none" aria-controls="aiKeyModelChoices" aria-expanded="false" autocomplete="off"><button id="btnChooseAIModel" class="probe-model-toggle" type="button" aria-label="选择上游模型" aria-controls="aiKeyModelChoices" aria-expanded="false" hidden><span aria-hidden="true"></span></button><div id="aiKeyModelChoices" class="probe-model-choices" role="listbox" aria-label="上游模型列表" hidden></div></div><span id="aiKeyModelStatus" class="muted" role="status" aria-live="polite"></span></div>
             <details class="probe-edit-options"><summary>更多设置<span class="muted">余额查询与模型参数</span></summary>
-              <label class="field">余额查询设置<select id="aiKeyEditProtocol"><option value="auto">自动识别</option><option value="deepseek">DeepSeek 账户余额</option><option value="openrouter">OpenRouter 密钥额度</option><option value="credit_grants">兼容额度接口（USD）</option></select></label>
+              <label class="field">调用协议<select id="aiKeyAPIProtocol"><option value="auto">自动识别</option></select></label>
+              <label class="field">余额查询设置<select id="aiKeyEditProtocol"><option value="auto">自动识别</option></select><span id="aiKeyBalanceHint" class="muted"></span></label>
+              <div id="aiKeyBalanceCredentials" class="probe-billing-credentials" hidden>
+                <p><strong>独立的余额查询凭证</strong></p><p id="aiKeyBalanceCredentialHint" class="muted" role="status"></p>
+                <div class="probe-provider-row">
+                  <label class="field">AccessKey ID / SecretId<input id="aiKeyBalanceAccessID" type="password" maxlength="256" autocomplete="off" spellcheck="false" placeholder="余额查询凭证 ID"></label>
+                  <label class="field">AccessKey Secret / SecretKey<input id="aiKeyBalanceAccessSecret" type="password" maxlength="256" autocomplete="off" spellcheck="false" placeholder="余额查询凭证 Secret"></label>
+                </div>
+                <label id="aiKeyBalanceClearField" class="probe-billing-clear" hidden><input id="aiKeyBalanceClear" type="checkbox"> 清除已保存的余额查询凭证</label>
+              </div>
               <div class="field probe-reasoning-field"><label for="aiKeyReasoning">思考程度</label><select id="aiKeyReasoning"><option value="default">上游默认</option></select><span id="aiKeyReasoningStatus" class="muted" role="status" aria-live="polite"></span></div>
               <div class="probe-model-options"><label><input id="aiKeyEditJSON" type="checkbox"> 要求 JSON 输出</label><label><input id="aiKeyEditVision" type="checkbox"> 允许图片输入（须模型支持）</label></div>
             </details>
@@ -700,12 +710,21 @@
       <details class="sheet probe-temporary">
         <summary>临时密钥检测<span class="muted">不保存 key，仅检测一次</span></summary><p class="muted">提交后清空输入，不更改业务配置。“当前配置地址”使用服务端配置的接口。</p>
         <div class="probe-form">
-          <label class="field">服务地址<select id="aiTemporaryProvider"><option value="configured">当前配置地址</option><option value="custom">自定义</option></select></label>
+          <div class="field"><span id="aiTemporaryProviderLabel">服务地址</span><div id="aiTemporaryProviderPicker" class="probe-provider-picker"><select id="aiTemporaryProvider" hidden aria-hidden="true" tabindex="-1"><option value="configured">当前配置地址</option><option value="custom">自定义 / 兼容服务</option></select><button id="aiTemporaryProviderToggle" type="button" class="probe-provider-toggle" role="combobox" aria-labelledby="aiTemporaryProviderLabel aiTemporaryProviderValue" aria-haspopup="listbox" aria-expanded="false" aria-controls="aiTemporaryProviderMenu"><span id="aiTemporaryProviderValue">当前配置地址</span><span class="probe-provider-arrow" aria-hidden="true"></span></button><div id="aiTemporaryProviderMenu" class="probe-provider-menu" role="listbox" aria-labelledby="aiTemporaryProviderLabel" popover="manual" hidden></div></div></div>
+          <label class="field">调用协议<select id="aiTemporaryAPIProtocol"><option value="auto">自动识别</option></select></label>
           <label id="aiTemporaryURLField" class="field" hidden>接口 URL<input id="aiTemporaryURL" type="url" maxlength="500" placeholder="https://服务地址/v1" disabled></label>
-          <label class="field">模型名称<input id="aiTemporaryModel" maxlength="200" placeholder="测活时填写要调用的模型"></label>
+          <label class="field">模型名称<input id="aiTemporaryModel" maxlength="200" placeholder="测活须填写可用模型；仅查余额可留空"></label>
           <label class="field">临时 API key<input id="aiTemporaryKey" type="password" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="仅用于本次检测"></label>
-          <label class="field">余额查询协议<select id="aiTemporaryProtocol"><option value="auto">自动识别</option><option value="deepseek">DeepSeek 账户余额</option><option value="openrouter">OpenRouter 密钥额度</option><option value="credit_grants">兼容额度接口（USD）</option></select></label>
+          <label class="field">余额查询协议<select id="aiTemporaryProtocol"><option value="auto">自动识别</option></select><span id="aiTemporaryBalanceHint" class="muted"></span></label>
         </div>
+        <div id="aiTemporaryBalanceCredentials" class="probe-billing-credentials" hidden>
+          <p><strong>本次余额查询凭证（不保存）</strong></p><p id="aiTemporaryBalanceCredentialHint" class="muted"></p>
+          <div class="probe-provider-row">
+            <label class="field">临时 AccessKey ID / SecretId<input id="aiTemporaryBalanceAccessID" type="password" maxlength="256" autocomplete="off" spellcheck="false"></label>
+            <label class="field">临时 AccessKey Secret / SecretKey<input id="aiTemporaryBalanceAccessSecret" type="password" maxlength="256" autocomplete="off" spellcheck="false"></label>
+          </div>
+        </div>
+        <p id="aiTemporaryProviderHint" class="muted" role="status"></p>
         <div class="probe-actions"><button id="btnTemporaryHealth" type="button" class="btn">测活临时密钥</button><button id="btnTemporaryBalance" type="button" class="btn pdf">查询临时密钥金额</button></div>
         <div id="aiTemporaryResult" role="status" aria-live="polite"></div>
       </details>

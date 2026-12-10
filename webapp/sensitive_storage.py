@@ -22,7 +22,7 @@ REGISTRY = {
     'feishu_binding_requests': (('id',), ('identity_json',)),
     'member_invitations': (('id',), ('code_secret',)),
     'training_invitation_links': (('id',), ('code_secret',)),
-    'ai_service_keys': (('id',), ('secret_value',)),
+    'ai_service_keys': (('id',), ('secret_value', 'balance_credentials')),
     'clients': (('id',), ('taxpayer_id',)),
     'audits': (('id',), ('taxpayer_id', 'dataset_json', 'findings_json')),
     'audit_report_versions': (('audit_id', 'version'), ('html', 'manifest_json', 'pdf_bytes')),

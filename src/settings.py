@@ -46,6 +46,7 @@ class AISettings:
     backup_api_keys: tuple[str, ...] = field(default=(), repr=False)
     reasoning_effort: str = ''
     reasoning_protocol: str = ''
+    api_protocol: str = 'auto'
 
     @classmethod
     def from_env(cls):
@@ -54,6 +55,7 @@ class AISettings:
                    api_key=os.getenv("TAXPEARLS_AI_API_KEY", "").strip(),
                    backup_api_keys=tuple(os.getenv("TAXPEARLS_AI_BACKUP_API_KEYS", "").split(",")),
                    model=os.getenv("TAXPEARLS_AI_MODEL", "ds-v4.1f").strip(),
+                   api_protocol=os.getenv('TAXPEARLS_AI_PROTOCOL', 'auto').strip(),
                    vision=flag("TAXPEARLS_AI_VISION", True),
                    json_mode=flag("TAXPEARLS_AI_JSON_MODE", True),
                    disable_thinking=flag("TAXPEARLS_AI_DISABLE_THINKING", True),
@@ -75,10 +77,13 @@ class AISettings:
         return self.model
 
     def problem(self):
-        from src.ai_reasoning import MODES
+        from src.ai_reasoning import MODES, PROTOCOLS
+        from src.ai_protocols import API_PROTOCOLS
+        if self.api_protocol not in API_PROTOCOLS:
+            return '模型调用协议无效。'
         if self.reasoning_effort and self.reasoning_effort not in MODES:
             return '思考程度配置无效。'
-        if self.reasoning_effort not in ('', 'default') and self.reasoning_protocol not in ('deepseek', 'openrouter'):
+        if self.reasoning_effort not in ('', 'default') and self.reasoning_protocol not in PROTOCOLS:
             return '思考程度缺少已确认的上游协议。'
         if not self.enabled:
             return "AI 提取未启用；当前使用本地解析。"
@@ -99,6 +104,12 @@ class AISettings:
             return "AI 接口须使用 HTTPS（本机接口可使用 HTTP）。"
         if parsed.path.rstrip("/").endswith("chat/completions"):
             return "BASE_URL 填基础地址即可，不要包含 /chat/completions。"
+        if parsed.path.rstrip('/').endswith(('/responses', '/messages', ':generateContent', ':streamGenerateContent')):
+            return '请填写协议对应的基础地址，不要包含具体的生成接口。'
+        from src.ai_providers import MODEL_PROFILES, identify
+        profile = MODEL_PROFILES.get(identify(self.base_url), {}).get(self.effective_model, {})
+        if profile.get('api_protocols') and ('chat' if self.api_protocol == 'auto' else self.api_protocol) not in profile['api_protocols']:
+            return '该模型仅支持 OpenAI Responses，请切换调用协议。'
         return ""
 
     def public_status(self):

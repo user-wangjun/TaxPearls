@@ -488,6 +488,28 @@ Invoke-RestMethod http://127.0.0.1:8000/healthz
 
 提取请求数和溯源调用数仍按逻辑请求计数，每次逻辑请求最多尝试列表中的每把密钥一次。同账号的多个密钥若共享余额，切换不能解决账号余额耗尽。此功能使用本机模拟服务验证，真实提供方错误码和可用性仍须单独确认。
 
+平台后台的密钥管理优先展示国内服务：DeepSeek、阿里云百炼、Kimi 国内站、硅基流动、智谱 BigModel、火山方舟、MiniMax 国内按量 API、百度千帆 V2、腾讯 TokenHub、腾讯混元原平台和讯飞星火 HTTP API；OpenRouter、OpenAI、Anthropic Claude、Google Gemini 放在其他服务分组。选择渠道后填写对应地址、参考模型及默认参数，仍可编辑地址、从上游刷新可用模型或手动填写模型 ID。参考模型和官方文档声明的参数能力不代表当前账号已经获准调用；未知模型保持未知能力，不借用同名模型在其他渠道的设置。
+
+“更多设置”可选择模型调用协议，与余额查询协议分别保存。新选 OpenAI 渠道默认使用 Responses，也支持 Chat Completions；现有配置和迁移记录的 `auto` 继续使用 Chat Completions。官方 OpenAI 请求按模型适配输出预算字段，省略不适用的采样参数，已核对的 GPT-5、o3、o4-mini 模型展示相应思考等级，并设置 `store: false`。Responses、Claude Messages、Gemini 原生 API 已接入模型列表、测活、同步业务调用及流式问答，转换系统提示、历史对话和嵌入式图片，只返回可见回答；截断、拒绝、工具调用和缺少结束标记不会判为成功。自建网关可明确选择协议，不因调用失败自动切换协议或重新发送付费请求。参考 [OpenAI Responses 迁移文档](https://developers.openai.com/api/docs/guides/migrate-to-responses)、[Claude Messages](https://platform.claude.com/docs/en/api/messages/create)和 [Gemini 内容生成](https://ai.google.dev/api/generate-content)。
+
+Claude 使用服务端 Bearer 认证及 `anthropic-version: 2026-10-21`，Gemini 使用 `x-goog-api-key` 请求头；密钥不放入 URL。原生模型列表支持分页，能力证据按调用协议隔离。Claude 默认关闭 JSON 模式；手动开启时通过提示词要求 JSON，并由业务校验实际结构，未用通用空 Schema 冒充严格结构化输出。环境配置可用 `TAXPEARLS_AI_PROTOCOL` 指定协议；基础地址分别为 OpenAI/Claude 的 `/v1` 和 Gemini 的 `/v1beta`，不包含具体生成接口路径。以上为本地模拟和配置流程验证，尚未使用真实 Key 验收账号权限、计费及各模型效果。
+
+OpenAI 思考等级按具体模型展示：已适配 GPT-5.1、5.2、5.4（含 mini/nano）、5.5、5.6 Sol 及 GPT-6 Astra、6 Sol/Luna、6.1 Sol，并识别已核对的日期快照。GPT-6 Astra 和 6.1 Sol 不提供关闭思考；GPT-5.2/5.4/5.5 Pro 仅使用 Responses，档位与普通型号分开。未选模型、GPT-4.1 不支持调节和能力未知会分别提示；模型列表未声明思考参数时，使用已核对的官方能力，不隐藏已有档位，也不猜测未知型号或网关的能力。参数依据见 [OpenAI 思考等级](https://developers.openai.com/api/docs/guides/reasoning)和各型号文档。
+
+Claude 原生接口读取 Models API 的 `capabilities.effort` 和思考模式，按上游声明展示档位；已核对的官方型号可直接配置。等级使用 `output_config.effort`，自适应思考和早期 `budget_tokens` 模式分别处理；强制思考型号不提供关闭，Opus/Sonnet 4.6 提供 `max` 而不提供 `xhigh`。Gemini 3/4 使用原生 `generationConfig.thinkingConfig.thinkingLevel`，按型号区分是否支持 `minimal`；Gemini 2.5 使用 `thinkingBudget` 的开启动态思考（`-1`）或关闭（`0`），Pro 不允许关闭，不把低中高猜测为 Token 预算。测活、同步和流式调用共用这些参数转换。依据见 [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort)、[Claude 思考模式](https://platform.claude.com/docs/en/build-with-claude/thinking)和 [Gemini Generate Content 思考配置](https://ai.google.dev/gemini-api/docs/generate-content/thinking)。
+
+测活、业务 JSON 调用和流式问答使用同一套请求适配：百炼 `qwen-plus` 使用 `enable_thinking`；硅基流动的已适配 DeepSeek 模型使用平台自己的思考开关和等级；Kimi 已适配模型不传受限制的采样温度；GLM、Kimi 和 MiniMax 按已核对的具体模型展示思考开关或等级，强制思考模型不提供关闭选项。MiniMax M3 系列使用 `max_completion_tokens` 和 `reasoning_split`，默认通过提示词要求 JSON 并继续校验实际响应，不强传未确认的 JSON 模式参数。依据来自[百炼思考参数](https://help.aliyun.com/zh/model-studio/deep-thinking/)、[Kimi 接口](https://platform.kimi.com/docs/api/chat)、[智谱思考参数](https://docs.bigmodel.cn/cn/guide/capabilities/thinking)、[MiniMax 接口](https://platform.minimax.cn/docs/api-reference/text-openai-api)和[硅基流动接口](https://docs.siliconflow.cn/docs/api/chat-completions-post)。
+
+凭据随渠道提示：千帆需 V2 API Key，星火 HTTP 需对应模型的 APIPassword；云账户 SecretId / SecretKey、WebSocket 三元组、会员凭据和按量 API key 不能混用。腾讯新开通服务优先选择 TokenHub，原混元入口用于已有服务；方舟、智谱、MiniMax 等套餐不能直接套用按量地址。支持百炼北京工作空间专用地址，以及 MiniMax 已有国内域名的识别；不会自动更换请求域名、向其他渠道转发密钥，或因参数错误自动重试付费调用。接入说明见各渠道旁的官方文档链接。本地验证覆盖合成接口和配置流程，真实账号权限、计费、图片能力及具体模型表现仍须用实际账号另行验收。
+
+余额自动识别仅用于已适配的官方地址：DeepSeek 显示账户余额，Kimi 显示人民币可用余额并区分现金和代金券，OpenRouter 显示密钥剩余额度（[Kimi 余额接口](https://platform.kimi.com/docs/api/balance)）。自建 New API 站点可手动选择令牌额度协议，使用 `/api/usage/token/`，保留反向代理路径并按站点原始额度单位展示，不擅自换算为金额或 Token 数；原有 USD 兼容额度协议继续保留（[New API 令牌额度接口](https://doc.newapi.pro/en/api/token-usage/)）。
+
+可选择“不查询余额”，不影响测活和业务用途。未适配或已下线的余额接口显示说明，打开列表时不发送此类查询，也不据此判定密钥失效。硅基流动旧 `/user/info` 接口已于 2026-08-14 下线，余额需到服务商控制台查看（[官方公告](https://docs.siliconflow.cn/docs/release-notes/overview)）。
+
+百炼、百度千帆、腾讯混元/TokenHub 和火山方舟可单独配置云账户的余额查询凭证：在“更多设置”中填写 AccessKey ID / SecretId 与对应 Secret，使用仅有余额查询权限的凭证。凭证加密保存、不回显，不参与模型调用；编辑时两项留空沿用已保存凭证，替换需同时填写两项，也可明确清除。切换到其他云厂商时不会沿用原厂商凭证；选择“不查询余额”会保留凭证并停止查询。临时查询可以只填写独立余额凭证，无需模型 Key，查询后清空输入且不保存凭证与余额。
+
+查询固定使用各厂商官方财务接口：[阿里云 QueryAccountBalance](https://help.aliyun.com/zh/user-center/developer-reference/api-bssopenapi-2017-12-14-queryaccountbalance)、[百度智能云账户余额](https://cloud.baidu.com/doc/Finance/s/Skhtyytwu)、[腾讯云 DescribeAccountBalance](https://cloud.tencent.com/document/api/555/20253)、[火山引擎 QueryBalanceAcct](https://docs.volcengine.com/docs/billing-center/query-balance-acct-query-user-account-balance-information?lang=zh)。显示云账户余额及来源、查询时间；腾讯接口的分换算为元，现金、可用额度和信控额度分列。云账户资金也可能供其他云产品使用，不表示某个模型的独立余额，资源包和套餐余量需到控制台查询。未配置凭证时显示“待配置余额凭证”，不发起余额请求、不显示为零；查询错误不显示历史金额。本地验证使用官方签名样例及合成响应，真实账户权限与返回值仍需独立验收。
+
 ## 样例与验证
 
 `samples/样例企业-审计材料.xlsx` 与 `samples/合成测试数据/` 均为仿真材料。`samples/规则核对样例.yaml` 提供 96 个标注样例。

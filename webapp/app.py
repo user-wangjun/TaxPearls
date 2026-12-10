@@ -21,7 +21,6 @@ from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Annotated, Literal
-from enum import StrEnum
 from urllib.parse import quote, urlsplit
 
 from fastapi import BackgroundTasks, Cookie, FastAPI, HTTPException, Query, Request
@@ -36,7 +35,9 @@ from src import engine, loader, render, training, sandbox_feedback
 from src import settings as _environment_settings  # noqa: F401 - Load .env before Store and route initialization.
 from src.mailer import MailError, send_password_reset_email, send_registration_code_email, send_login_code_email
 from src.models import Dataset, Rule
-from webapp import captcha, classroom, members, email_auth, ai_probes, ai_keys, policy_graph
+from webapp import captcha, classroom, members, email_auth, ai_probes, ai_keys, ai_balances, policy_graph
+from src.ai_providers import ProviderChoice, BalanceProtocol
+from src.ai_protocols import APIProtocol
 from webapp.access import AccessDenied, current_actor
 from webapp.enterprise_scope import identity
 from webapp.feishu_binding import INTERNAL_PATH as FEISHU_BRIDGE_PATH, register as register_feishu_binding
@@ -151,8 +152,10 @@ email_login_limiter = RateLimiter({"email": (10, 15 * 60), "ip": (60, 15 * 60)})
 ai_probe_limiter = RateLimiter({'actor': (30, 60), 'target': (4, 60)})
 
 
-AIProvider = StrEnum('AIProvider', {name: name for name in ('configured', *ai_probes.PROVIDERS, 'custom')})
-AIBalanceProtocol = Literal['auto', 'deepseek', 'openrouter', 'credit_grants']
+class AIBalanceCredentialsBody(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    access_key_id: str = Field(min_length=1, max_length=256, repr=False)
+    access_key_secret: str = Field(min_length=1, max_length=256, repr=False)
 
 
 class AIProbeBody(BaseModel):
@@ -161,10 +164,12 @@ class AIProbeBody(BaseModel):
     billing_provider: str = Field(default='', max_length=32)
     key_id: str = Field(default='', max_length=64)
     api_key: str = Field(default='', max_length=4096, repr=False)
-    provider: AIProvider = AIProvider.configured
+    provider: ProviderChoice = 'configured'
     base_url: str = Field(default='', max_length=500)
     model: str = Field(default='', max_length=200)
-    balance_protocol: AIBalanceProtocol = 'auto'
+    balance_protocol: BalanceProtocol = 'auto'
+    api_protocol: APIProtocol | None = None
+    balance_credentials: AIBalanceCredentialsBody | None = Field(default=None, repr=False)
 
 
 class AIKeyUsageBody(BaseModel):
@@ -184,11 +189,13 @@ class AIKeyCreateBody(AIKeyUsageBody):
     model_config = ConfigDict(extra='forbid')
     name: str = Field(min_length=1, max_length=80)
     api_key: str = Field(min_length=1, max_length=4096, repr=False)
-    provider: AIProvider = AIProvider.configured
+    provider: ProviderChoice = 'configured'
     model: str = Field(default='', max_length=200)
     base_url: str = Field(default='', max_length=500)
     usage: Literal['all', 'extraction', 'knowledge', 'report', 'tutor', 'none'] | None = None
-    balance_protocol: AIBalanceProtocol = 'auto'
+    balance_protocol: BalanceProtocol = 'auto'
+    balance_credentials: AIBalanceCredentialsBody | None = Field(default=None, repr=False)
+    api_protocol: APIProtocol | None = None
     json_mode: bool | None = Field(default=None, strict=True)
     vision: bool | None = Field(default=None, strict=True)
     disable_thinking: bool | None = Field(default=None, strict=True)
@@ -203,7 +210,10 @@ class AIKeyEditBody(AIKeyUsageBody):
     base_url: str | None = Field(default=None, max_length=500)
     model: str | None = Field(default=None, max_length=200)
     usage: Literal['all', 'extraction', 'knowledge', 'report', 'tutor', 'none'] | None = None
-    balance_protocol: AIBalanceProtocol | None = None
+    balance_protocol: BalanceProtocol | None = None
+    balance_credentials: AIBalanceCredentialsBody | None = Field(default=None, repr=False)
+    clear_balance_credentials: bool = Field(default=False, strict=True)
+    api_protocol: APIProtocol | None = None
     json_mode: bool | None = Field(default=None, strict=True)
     vision: bool | None = Field(default=None, strict=True)
     disable_thinking: bool | None = Field(default=None, strict=True)
@@ -221,6 +231,7 @@ class AIModelsBody(BaseModel):
     api_key: str = Field(default='', max_length=4096, repr=False)
     key_id: str = Field(default='', max_length=64)
     revision: str = Field(default='', max_length=64)
+    api_protocol: APIProtocol | None = None
 
 
 def _ai_key_origin(request):
@@ -244,7 +255,8 @@ def ai_key_create(body: AIKeyCreateBody, request: Request,
                        provider=body.provider, model=body.model, base_url=body.base_url,
                        usage=body.usage, balance_protocol=body.balance_protocol,
                        json_mode=body.json_mode, vision=body.vision, disable_thinking=body.disable_thinking,
-                       reasoning_effort=body.reasoning_effort, usages=body.usages)
+                       reasoning_effort=body.reasoning_effort, usages=body.usages, api_protocol=body.api_protocol,
+                       balance_credentials=body.balance_credentials.model_dump() if body.balance_credentials else None)
 
 
 @app.put('/api/admin/ai-keys/{key_id}')
@@ -261,7 +273,9 @@ def ai_key_edit(key_id: str, body: AIKeyEditBody, request: Request,
                           base_url=body.base_url, model=body.model, usage=body.usage,
                           balance_protocol=body.balance_protocol, json_mode=body.json_mode,
                           vision=body.vision, disable_thinking=body.disable_thinking, reasoning_effort=body.reasoning_effort,
-                          usages=body.usages)
+                          usages=body.usages, api_protocol=body.api_protocol,
+                          balance_credentials=body.balance_credentials.model_dump() if body.balance_credentials else None,
+                          clear_balance_credentials=body.clear_balance_credentials)
 
 
 @app.post('/api/admin/ai-keys/{key_id}/reveal')
@@ -322,7 +336,9 @@ def ai_key_models(body: AIModelsBody, request: Request,
             raise HTTPException(422, '请核对密钥选择。')
         key = body.api_key.strip()
     target = replace(settings, enabled=True, base_url=body.base_url.strip().rstrip('/'),
-                     api_key=key, backup_api_keys=(), model='model-list')
+                     api_key=key, backup_api_keys=(), model='model-list',
+                     api_protocol=body.api_protocol or (entry['settings'].api_protocol if body.key_id else 'auto'),
+                     reasoning_effort='default', reasoning_protocol='', disable_thinking=False)
     if target.problem():
         raise HTTPException(422, '请填写有效的接口 URL 和 key 后获取模型。')
     if not ai_probe_limiter.allow(actor=user['id'], target=ai_probes.identity(target) + ':models'):
@@ -351,31 +367,41 @@ def ai_key_models(body: AIModelsBody, request: Request,
 def _ai_model_probe_target(body):
     try:
         settings = _environment_settings.AISettings.from_env()
+        selected_entry = None
         if body.key_id:
-            if body.api_key or body.provider != 'configured' or body.model or body.base_url:
+            if body.api_key or body.provider != 'configured' or body.model or body.base_url or body.balance_credentials:
                 raise HTTPException(422, '已配置密钥检测不能混用临时密钥或覆盖模型。')
             selected_entry = next((entry for entry in ai_keys.entries(settings, store)
                                    if ai_probes.identity(entry['settings']) == body.key_id), None)
             target = selected_entry['settings'] if selected_entry else None
             if target is None:
                 raise HTTPException(404, '密钥配置已变更，请刷新列表后重试。')
+            if body.api_protocol is not None and body.api_protocol != target.api_protocol:
+                raise HTTPException(422, '已配置密钥测活不能覆盖调用协议，请先编辑保存。')
             if body.operation == 'health':
                 with store.connect() as db:
                     if not ai_keys._reasoning_valid(db, target):
                         raise HTTPException(422, '已保存的思考程度不被上游支持，请编辑配置后测活。')
         else:
-            if not body.api_key.strip():
-                raise HTTPException(422, '请选择已配置密钥或填写临时密钥。')
             if body.base_url and body.provider != 'custom':
                 raise HTTPException(422, '自定义接口地址须选择自定义服务。')
             target = ai_probes.temporary(settings, body.provider, body.api_key.strip(), body.model.strip(), body.base_url)
+            if body.api_protocol is not None:
+                target = replace(target, api_protocol=body.api_protocol)
+            cloud_balance = ai_probes.balance_info(target, body.balance_protocol)['resolved_balance_protocol'] in ai_balances.CLOUDS
+            if not body.api_key.strip():
+                if body.operation != 'balance' or not cloud_balance:
+                    raise HTTPException(422, '请选择已配置密钥或填写临时密钥。')
+                target = replace(target, api_key='balance-query-only')
+            if body.balance_credentials and body.operation != 'balance':
+                raise HTTPException(422, '余额查询凭证只用于查询金额，不用于模型测活。')
         validation = replace(target, model=target.model or ('balance-only' if body.operation == 'balance' else ''))
         if validation.problem():
             raise HTTPException(422, '检测配置无效，请核对密钥格式、接口地址与模型名称。')
     except ValueError:
         raise HTTPException(503, 'AI 环境配置无效，请检查服务端配置。') from None
     protocol = selected_entry['balance_protocol'] if body.key_id and body.balance_protocol == 'auto' else body.balance_protocol
-    return settings, target, protocol
+    return settings, target, protocol, selected_entry
 
 
 @app.post('/api/admin/ai-keys/probe')
@@ -385,6 +411,7 @@ def ai_key_probe(body: AIProbeBody, request: Request,
     _allow(user, 'platform_admin')
     _ai_key_origin(request)
     billing_provider = body.billing_provider
+    selected_entry = None
     if billing_provider:
         if body.operation != 'balance' or body.model_fields_set - {'operation', 'billing_provider'}:
             raise HTTPException(422, '账户余额查询只需指定计费服务商。')
@@ -393,17 +420,29 @@ def ai_key_probe(body: AIProbeBody, request: Request,
         target, protocol = None, 'auto'
         target_id, actor = billing_provider + '-billing', 'billing:' + user['id']
     else:
-        settings, target, protocol = _ai_model_probe_target(body)
+        settings, target, protocol, selected_entry = _ai_model_probe_target(body)
         target_id, actor = ai_probes.identity(target), user['id']
     if not ai_probe_limiter.allow(actor=actor, target=target_id + ':' + body.operation):
         raise HTTPException(429, '检测过于频繁，请一分钟后重试。')
-    result = ai_probes.run(target, body.operation, protocol, billing_provider=billing_provider)
+    credential = (selected_entry['balance_credentials'] if body.key_id else
+                  body.balance_credentials.model_dump() if body.balance_credentials else None)
+    if not body.key_id and credential:
+        try:
+            credential = ai_balances.credentials(credential, ai_probes.balance_info(target, protocol)['resolved_balance_protocol'])
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+    probe_options = {}
+    if billing_provider:
+        probe_options['billing_provider'] = billing_provider
+    elif body.operation == 'balance' and credential:
+        probe_options['balance_credentials'] = credential
+    result = ai_probes.run(target, body.operation, protocol, **probe_options)
     user = _user(session)
     _allow(user, 'platform_admin')
-    # Only saved model keys retain a sanitized monetary snapshot.
-    if body.key_id and not any(ai_probes.identity(entry['settings']) == body.key_id
-                               for entry in ai_keys.entries(settings, store)):
-        raise HTTPException(409, '检测期间密钥已删除，请刷新列表。')
+    # Audit sanitized outcomes only; temporary credentials/results are never persisted.
+    if selected_entry and not any(ai_probes.identity(entry['settings']) == body.key_id and
+                               entry['revision'] == selected_entry['revision'] for entry in ai_keys.entries(settings, store)):
+        raise HTTPException(409, '检测期间密钥或余额凭证已修改，请刷新列表。')
     store.log(user, 'ai_key_probe', 'ai_key_' + body.operation, target_id if body.key_id or billing_provider else 'temporary',
               json.dumps(result, ensure_ascii=False) if body.key_id else
               json.dumps({'operation': body.operation, 'status': result['status']}, ensure_ascii=False))

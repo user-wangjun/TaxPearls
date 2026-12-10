@@ -9,7 +9,8 @@ from io import BytesIO
 import json
 import re
 import time
-from .ai_transport import chat_content, TransportError
+from .ai_transport import chat_content, chat_request, TransportError
+from .ai_protocols import generation_limit
 
 import pypdfium2
 from PIL import Image, ImageOps
@@ -375,6 +376,10 @@ class AIExtractor:
             meta['local'] = local
         doc['extraction'] = meta
         try:
+            if not self.settings.problem():
+                request_options = chat_request(self.settings, [])
+                meta['request_options'].update(temperature=request_options.get('temperature'),
+                                               max_tokens=generation_limit(request_options))
             self._enrich(doc, data)
         except Exception as exc:
             meta.update(method='ai_failed', status='failed',
