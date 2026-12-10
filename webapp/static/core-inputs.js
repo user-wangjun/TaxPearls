@@ -701,13 +701,21 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
         assessments.append(el("p","",item.text));
         if(item.required_materials?.length)assessments.append(el("p","material-note","需补充或核实："+item.required_materials.join("；")));
       }
-      if(!legacy&&ai?.batch_summary&&ai.batch_results?.length>1){
-        const {details:parts}=checkDisclosure(`${foldKey}:batch-evidence`,"各批分析与引用追溯");
-        for(const [index,batch] of ai.batch_results.entries()){
-          parts.append(el("p","muted",`第 ${index+1} 批`));
-          for(const item of batch.assessments||[])parts.append(el("p","",item.text));
+      const initialBatches=ai?.batch_results||[];
+      const deltaBatches=ai?.agent_loop?.delta_batch_results||[];
+      if(!legacy&&ai?.batch_summary&&(initialBatches.length>1||deltaBatches.length)){
+        const evidenceBatches=[
+          ...initialBatches.map((batch,index)=>[`第 ${index+1} 批`,batch.assessments]),
+          ...deltaBatches.map(batch=>[`第 ${batch.round} 轮补检`,batch.assessments]),
+        ].filter(([,items])=>items?.length);
+        if(evidenceBatches.length){
+          const {details:parts}=checkDisclosure(`${foldKey}:batch-evidence`,"各批分析与引用追溯");
+          for(const [label,items] of evidenceBatches){
+            parts.append(el("p","muted",label));
+            for(const item of items)parts.append(el("p","",item.text));
+          }
+          card.append(parts);
         }
-        card.append(parts);
       }
       if(!legacy&&ai?.agent_loop?.rounds?.length){
         const loop=ai.agent_loop,supplements=loop.supplemental_clauses||[];
