@@ -111,7 +111,7 @@ function prepareWorkspacePanel(id) {
       }
     }
     if (id === "aiKeysPanel") {
-      await load("ai-keys.js");
+      await loadClientScript("/ai-keys.js?v=20261210-ai-protocols");
       if (!aiKeyProbes) aiKeyProbes = createAIKeyProbes({api, el, $, user:()=>currentUser});
     }
     if (id === "retrievalChecksPanel") {

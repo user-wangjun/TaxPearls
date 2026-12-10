@@ -71,6 +71,21 @@ class AIContractTests(unittest.TestCase):
                 self.assertNotIn('识别候选原值：1', dataset.detail_of('增值税.销售额'))
                 self.assertEqual(doc['rows'], original)
 
+    def test_provider_wire_options_and_invalid_configuration_keep_truthful_provenance(self):
+        invalid = replace(SETTINGS, reasoning_effort='high', reasoning_protocol='invalid')
+        call = Mock()
+        doc = document()
+        with self.assertRaises(ExtractionError):
+            AIExtractor(invalid, CATALOG, call).enrich(doc, b'')
+        self.assertEqual(doc['extraction']['failure_code'], 'configuration')
+        self.assertEqual(doc['extraction']['status'], 'failed'); call.assert_not_called()
+        kimi = replace(SETTINGS, base_url='https://api.moonshot.cn/v1', model='kimi-k2.6',
+                       reasoning_effort='none', reasoning_protocol='thinking')
+        doc = document()
+        AIExtractor(kimi, CATALOG, lambda *_: answer([row()])).enrich(doc, b'')
+        self.assertIsNone(doc['extraction']['request_options']['temperature'])
+        self.assertEqual(doc['extraction']['status'], 'succeeded')
+
     def test_extraction_provenance_is_per_file_and_contains_no_credentials(self):
         extractor = AIExtractor(SETTINGS, CATALOG, lambda *_: answer([row()]))
         first, second = document(), document()
