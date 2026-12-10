@@ -13,12 +13,13 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
+import httpx2 as httpx
 
 from fastapi.testclient import TestClient
 from src.ai_transport import _key_failures, _key_identity
 from src.settings import AISettings
-from src import ai_reasoning
-from src.ai_transport import chat_content
+from src import ai_reasoning, ai_providers, ai_stream
+from src.ai_transport import chat_content, chat_request
 from webapp import app as module, ai_probes, ai_keys
 from webapp.login_guard import RateLimiter
 from webapp.storage import Store
@@ -237,6 +238,9 @@ class ProbeTransportTests(unittest.TestCase):
     def test_auto_protocol_requires_exact_official_address(self):
         for url,expected in [('https://api.deepseek.com/v1','deepseek'),
                              ('https://openrouter.ai/api/v1','openrouter'),
+                             ('https://vendor.dashscope.aliyuncs.com/compatible-mode/v1','aliyun'),
+                             ('https://vendor.cn-shanghai.maas.aliyuncs.com/compatible-mode/v1','aliyun'),
+                             ('https://vendor.dashscope.aliyuncs.com.example/compatible-mode/v1','unsupported'),
                              ('https://api.deepseek.com.attacker.test','unsupported'),
                              ('https://api.deepseek.com/custom','unsupported')]:
             self.assertEqual(ai_probes.balance_protocol(replace(SETTINGS,base_url=url)),expected)
@@ -247,7 +251,7 @@ class ProbeTransportTests(unittest.TestCase):
             'available_balance': 0, 'voucher_balance': 0, 'cash_balance': -3.125}}
         with patch.object(ai_probes, '_http_json', return_value=payload) as upstream:
             result = ai_probes.run(kimi, 'balance')
-            self.assertEqual(result['protocol'], 'kimi')
+            self.assertEqual(result['protocol'], 'moonshot')
             self.assertEqual(result['scope'], 'account')
             self.assertFalse(result['available'])
             self.assertEqual(result['balances'], [{'currency': 'CNY', 'total': '0', 'voucher': '0', 'cash': '-3.125'}])
@@ -275,7 +279,7 @@ class ProbeTransportTests(unittest.TestCase):
             self.assertNotIn('max_tokens', payload)
             self.assertNotIn('thinking', payload)
         mirrored = replace(target, base_url='https://gateway.example/v1')
-        payload = json.loads(ai_probes.chat_payload(mirrored, [], temperature=0.3, max_tokens=2048))
+        payload = chat_request(mirrored, [], temperature=0.3, max_tokens=2048)
         self.assertEqual(payload['temperature'], 0.3)
         self.assertEqual(payload['max_tokens'], 2048)
 
@@ -377,6 +381,225 @@ class ProbeTransportTests(unittest.TestCase):
               patch.object(ai_probes, '_request_json') as upstream):
             self.assertEqual(ai_probes.run(None, 'balance', billing_provider='aliyun')['status'], 'billing_not_configured')
             upstream.assert_not_called()
+    def test_presets_share_the_server_catalog_and_do_not_guess_models(self):
+        data = ai_probes.catalog(SETTINGS, [])
+        presets = {item['id']: item for item in data['providers']}
+        self.assertTrue({'minimax', 'qianfan', 'tokenhub', 'hunyuan', 'spark'} <= presets.keys())
+        for provider, item in presets.items():
+            target = ai_probes.temporary(SETTINGS, provider, SECRET, 'selected-model')
+            self.assertEqual(target.base_url, item['base_url'])
+            self.assertEqual(target.model, 'selected-model')
+            self.assertEqual(ai_probes.balance_protocol(target), item['balance_protocol'])
+        for url in ['https://api.moonshot.cn/v1/', 'https://API.MOONSHOT.CN:443/v1']:
+            self.assertEqual(ai_probes.balance_protocol(replace(SETTINGS, base_url=url)), 'moonshot')
+        for url in ['http://api.moonshot.cn/v1', 'https://api.moonshot.cn:444/v1',
+                    'https://api.moonshot.cn.attacker.test/v1', 'https://api.moonshot.cn/custom',
+                    'https://api.moonshot.cn/v1?key=secret', 'https://user@api.moonshot.cn/v1']:
+            self.assertEqual(ai_probes.balance_protocol(replace(SETTINGS, base_url=url)), 'unsupported')
+
+    def test_moonshot_keeps_available_balance_and_negative_cash_separate(self):
+        for available, cash in [('46.58893', '-3.00001'), ('0', '-10')]:
+            FakeUpstream.calls = []
+            FakeUpstream.response = {'code': 0, 'status': True, 'data': {
+                'available_balance': available, 'voucher_balance': '46.58893', 'cash_balance': cash}}
+            with patch.object(ai_probes, 'balance_protocol', return_value='moonshot'):
+                result = ai_probes.run(self.settings, 'balance', 'moonshot')
+            self.assertEqual(result['status'], 'ok')
+            self.assertEqual(result['scope'], 'account')
+            self.assertEqual(result['available'], available != '0')
+            self.assertEqual(result['balances'][0], {
+                'currency': 'CNY', 'total': available, 'cash': cash, 'voucher': '46.58893'})
+            self.assertEqual(FakeUpstream.calls, [('/v1/users/me/balance', 'Bearer ' + SECRET, None)])
+
+    def test_newapi_quota_is_never_assumed_to_be_money_or_tokens(self):
+        for unlimited, total in [(False, '987655'), (False, '0'), (True, '0')]:
+            FakeUpstream.calls = []
+            FakeUpstream.response = {'code': True, 'data': {'unlimited_quota': unlimited,
+                                     'total_available': total, 'total_used': 12345}}
+            result = ai_probes.run(self.settings, 'balance', 'newapi')
+            self.assertEqual(result['status'], 'ok')
+            self.assertEqual(result['scope'], 'key_quota')
+            self.assertEqual(result['balances'][0], {
+                'currency': '额度单位', 'total': None if unlimited else total, 'usage': '12345'})
+            self.assertEqual(FakeUpstream.calls, [('/api/usage/token/', 'Bearer ' + SECRET, None)])
+        FakeUpstream.response['success'] = FakeUpstream.response.pop('code')
+        target = replace(self.settings, base_url=self.settings.base_url.replace('/v1', '/proxy/v1'))
+        self.assertEqual(ai_probes.run(target, 'balance', 'newapi')['status'], 'ok')
+        self.assertEqual(FakeUpstream.calls[-1][0], '/proxy/api/usage/token/')
+
+    def test_new_balance_schemas_reject_business_failure_and_invalid_amounts(self):
+        for protocol, response in [
+            ('moonshot', {'code': 1, 'status': False, 'data': {'available_balance': '999'}}),
+            ('moonshot', {'code': False, 'status': True, 'data': {}}),
+            ('moonshot', {'code': 0, 'status': True, 'data': {'available_balance': 'NaN'}}),
+            ('newapi', {'code': False, 'message': SECRET, 'data': {'total_available': 999}}),
+            ('newapi', []), ('newapi', None), ('newapi', {'code': True, 'success': False, 'data': {}}),
+            ('newapi', {'code': True, 'data': {'unlimited_quota': 'false', 'total_available': 999, 'total_used': 1}}),
+            ('newapi', {'code': True, 'data': {'unlimited_quota': True, 'total_available': True, 'total_used': 1}})]:
+            FakeUpstream.response = response
+            with patch.object(ai_probes, 'balance_protocol', return_value='moonshot'):
+                result = ai_probes.run(self.settings, 'balance', protocol)
+            self.assertEqual(result['status'], 'schema')
+            self.assertNotIn('balances', result)
+            self.assertNotIn(SECRET, json.dumps(result))
+
+    def test_numeric_json_amounts_keep_decimal_precision(self):
+        with patch.object(ai_probes, 'build_opener') as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.read.return_value = b'{"total_available":123456789.123456789012}'
+            result = ai_probes.run(self.settings, 'balance', 'credit_grants')
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['balances'][0]['total'], '123456789.123456789012')
+
+    def test_unsupported_retired_and_disabled_queries_make_no_upstream_request(self):
+        for base, protocol, expected in [('https://api.siliconflow.cn/v1', 'auto', 'unsupported'),
+                                         ('https://api.openai.com/v1', 'auto', 'unsupported'),
+                                         ('https://api.moonshot.cn/v1', 'disabled', 'disabled')]:
+            FakeUpstream.calls = []
+            result = ai_probes.run(replace(self.settings, base_url=base), 'balance', protocol)
+            self.assertEqual(result['status'], expected)
+            self.assertNotIn('balances', result)
+            self.assertEqual(FakeUpstream.calls, [])
+            if 'siliconflow' in base:
+                self.assertIn('2026-08-14', result['message'])
+
+
+class DomesticProviderTests(unittest.TestCase):
+    def target(self, provider, model=''):
+        target = ai_probes.temporary(SETTINGS, provider, SECRET, model)
+        return target if target.model else replace(target, model='synthetic-model')
+
+    def test_domestic_credentials_and_reference_defaults_are_explicit(self):
+        domestic = {key for key, item in ai_providers.PROVIDERS.items() if item['group'] == 'domestic'}
+        self.assertEqual(domestic, {'deepseek', 'moonshot', 'dashscope', 'siliconflow', 'zhipu', 'volcengine',
+                                   'minimax', 'qianfan', 'tokenhub', 'hunyuan', 'spark', 'stepfun',
+                                    'ai302', 'anyrouter', 'aihubmix'})
+        self.assertIn('APIPassword', ai_providers.PROVIDERS['spark']['key_hint'])
+        self.assertIn('V2', ai_providers.PROVIDERS['qianfan']['key_hint'])
+        self.assertIn('原平台', ai_providers.PROVIDERS['hunyuan']['name'])
+        for provider in domestic:
+            self.assertEqual(self.target(provider).problem(), '', provider)
+
+    def test_sync_business_and_health_use_the_same_provider_wire_adapter(self):
+        response = {'choices': [{'finish_reason': 'stop', 'message': {'content': '{"probe":"ok"}'}}]}
+        for provider, item in ai_providers.PROVIDERS.items():
+            if item['group'] != 'domestic':
+                continue
+            target = self.target(provider)
+            with self.subTest(provider=provider):
+                with patch('src.ai_transport.build_opener') as opener:
+                    opener.return_value.open.return_value.__enter__.return_value.read.return_value = json.dumps(response).encode()
+                    self.assertEqual(chat_content(target, [{'role': 'user', 'content': 'Return JSON'}], 5), '{"probe":"ok"}')
+                    request = opener.return_value.open.call_args.args[0]
+                    business = json.loads(request.data)
+                    self.assertEqual(request.full_url, target.base_url + '/chat/completions')
+                    self.assertEqual(request.get_header('Authorization'), 'Bearer ' + SECRET)
+                    opener.return_value.open.assert_called_once()
+                with patch.object(ai_probes, 'build_opener') as opener:
+                    opener.return_value.open.return_value.__enter__.return_value.read.return_value = json.dumps(response).encode()
+                    result = ai_probes.run(target, 'health')
+                    self.assertEqual(result['status'], 'ok')
+                    health = json.loads(opener.return_value.open.call_args.args[0].data)
+                    for field in ('thinking', 'enable_thinking', 'reasoning_effort', 'reasoning_split', 'response_format'):
+                        self.assertEqual(health.get(field), business.get(field), (provider, field))
+                if provider == 'dashscope':
+                    self.assertFalse(business['enable_thinking']); self.assertNotIn('thinking', business)
+                if provider == 'siliconflow':
+                    self.assertFalse(business['enable_thinking']); self.assertNotIn('thinking', business)
+                if provider == 'moonshot':
+                    self.assertEqual(business['thinking'], {'type': 'disabled'})
+                    self.assertNotIn('temperature', business); self.assertNotIn('temperature', health)
+                if provider == 'minimax':
+                    self.assertTrue(business['reasoning_split'])
+                    self.assertEqual(business['max_completion_tokens'], target.max_tokens)
+                    self.assertNotIn('max_tokens', business); self.assertNotIn('temperature', business)
+                    self.assertNotIn('response_format', business)
+                    self.assertEqual(health['max_completion_tokens'], target.max_tokens)
+
+    def test_exact_documented_models_offer_only_their_supported_reasoning_modes(self):
+        cases = [('dashscope', 'qwen-plus', 'dashscope', [], True),
+                 ('zhipu', 'glm-5.3', 'thinking', ['low', 'high', 'max'], False),
+                 ('zhipu', 'glm-4.7', 'thinking', [], True),
+                 ('moonshot', 'kimi-k3.1-pro', 'reasoning_effort', ['low', 'high', 'max'], False),
+                 ('minimax', 'MiniMax-M3.1-Flash', 'minimax', ['low', 'medium', 'high', 'xhigh', 'max'], False)]
+        for provider, model, protocol, levels, can_disable in cases:
+            target = self.target(provider, model)
+            info = ai_providers.documented_capability(target)
+            self.assertEqual(info['protocol'], protocol); self.assertEqual(info['levels'], levels)
+            self.assertEqual(info['can_disable'], can_disable)
+            self.assertEqual(ai_reasoning.allowed(info, 'none'), can_disable)
+            self.assertEqual(ai_providers.documented_capability(replace(target, model='unknown-model')), {})
+            self.assertEqual(ai_providers.documented_capability(replace(target, base_url='https://proxy.example/v1')), {})
+        mini = replace(self.target('minimax'), reasoning_effort='high', reasoning_protocol='minimax')
+        self.assertEqual(ai_reasoning.parameters(mini), {'thinking': {'type': 'adaptive'}, 'reasoning_effort': 'high'})
+        kimi = replace(self.target('moonshot', 'kimi-k3.1-pro'), reasoning_effort='low', reasoning_protocol='reasoning_effort')
+        self.assertEqual(ai_reasoning.parameters(kimi), {'reasoning_effort': 'low'})
+
+    def test_upstream_capabilities_keep_vendor_protocol_and_respect_denials(self):
+        target = self.target('minimax')
+        row = {'id': target.model, 'effort': {'supported_levels': ['low', 'high']}}
+        info = ai_probes.model_capability(target, row)
+        self.assertEqual(info['protocol'], 'minimax')
+        self.assertEqual(info['levels'], ['low', 'high']); self.assertFalse(info['can_disable'])
+        self.assertEqual(ai_probes.model_capability(target, {'reasoning': False})['state'], 'unsupported')
+        with patch.object(ai_probes, '_http_json', return_value={'data': [{'id': 'glm-5.3'}]}):
+            info = ai_probes.models(self.target('zhipu'), with_capabilities=True)['capabilities']['glm-5.3']
+            self.assertEqual(info['source'], 'official_docs'); self.assertFalse(info['can_disable'])
+
+    def test_official_aliases_and_workspace_addresses_never_change_the_key_destination(self):
+        for base, provider in [('https://api.minimaxi.com/v1', 'minimax'),
+                               ('https://workspace-123.cn-beijing.maas.aliyuncs.com/compatible-mode/v1', 'dashscope')]:
+            self.assertEqual(ai_providers.identify(base), provider)
+            target = replace(self.target(provider), base_url=base)
+            self.assertEqual(target.base_url, base)
+            self.assertEqual(ai_providers.documented_capability(target)['source'], 'official_docs')
+        for base in ['https://fake.cn-beijing.maas.aliyuncs.com.attacker.test/compatible-mode/v1',
+                     'https://nested.fake.cn-beijing.maas.aliyuncs.com/compatible-mode/v1']:
+            self.assertIsNone(ai_providers.identify(base))
+        custom = replace(self.target('minimax'), base_url='https://custom.example/v1', reasoning_effort='default')
+        payload = chat_request(custom, [], temperature=0.2)
+        self.assertEqual(payload['temperature'], 0.2); self.assertIn('max_tokens', payload)
+        self.assertNotIn('reasoning_split', payload)
+
+    def test_legacy_flags_and_small_spark_model_limits_are_not_misapplied(self):
+        self.assertEqual(ai_reasoning.parameters(replace(self.target('qianfan'), reasoning_effort='', disable_thinking=True)), {})
+        self.assertEqual(chat_request(self.target('spark', 'lite'), [])['max_tokens'], 4096)
+        self.assertEqual(chat_request(self.target('spark'), [])['max_tokens'], 8192)
+
+    def test_upstream_default_domestic_health_has_room_for_reasoning_without_retry(self):
+        targets = [(self.target('tokenhub'), 8192), (self.target('qianfan'), 8192),
+                   (replace(self.target('deepseek'), reasoning_effort='default', disable_thinking=False), 8192),
+                   (self.target('dashscope'), 64)]
+        for target, expected in targets:
+            with patch.object(ai_probes, 'build_opener') as opener:
+                opener.return_value.open.return_value.__enter__.return_value.read.return_value = (
+                    b'{"choices":[{"finish_reason":"stop","message":{"content":"{\\"probe\\":\\"ok\\"}"}}]}')
+                result = ai_probes.run(target, 'health')
+                self.assertEqual(result['status'], 'ok')
+                opener.return_value.open.assert_called_once()
+                payload = json.loads(opener.return_value.open.call_args.args[0].data)
+                self.assertEqual(payload['max_tokens'], expected)
+
+
+class DomesticStreamTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stream_sends_the_same_vendor_fields_and_never_exposes_reasoning(self):
+        wire = (b'data: {"choices":[{"delta":{"reasoning_content":"private reasoning"}}]}\n\n'
+                b'data: {"choices":[{"delta":{"content":"answer"},"finish_reason":"stop"}]}\n\n'
+                b'data: [DONE]\n\n')
+        for provider in ('dashscope', 'siliconflow', 'moonshot', 'zhipu', 'minimax', 'spark'):
+            target = ai_probes.temporary(SETTINGS, provider, SECRET, '')
+            captured = []
+            def handler(request):
+                captured.append(json.loads(request.content))
+                self.assertEqual(request.headers['authorization'], 'Bearer ' + SECRET)
+                return httpx.Response(200, headers={'content-type': 'text/event-stream'}, content=wire)
+            client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+            with patch.object(ai_stream.httpx, 'AsyncClient', return_value=client):
+                result = ''.join([part async for part in ai_stream.chat_stream(target, [], max_tokens=8192)])
+            self.assertEqual(result, 'answer'); self.assertEqual(len(captured), 1)
+            expected = chat_request(target, [], temperature=0.2, max_tokens=8192)
+            expected['stream'] = True
+            self.assertEqual(captured[0], expected)
 
 
 class KeySchemaMigrationTests(unittest.TestCase):
@@ -392,6 +615,7 @@ class KeySchemaMigrationTests(unittest.TestCase):
             self.assertEqual(row['secret_value'],'encrypted-synthetic')
             self.assertEqual(row['revision'],'revision')
             self.assertEqual(row['usage'],'all'); self.assertEqual(row['balance_protocol'],'auto')
+            self.assertEqual(row['api_protocol'], 'auto')
             self.assertEqual(row['json_mode'],1); self.assertEqual(row['vision'],1)
             self.assertEqual(row['disable_thinking'],0)
             self.assertEqual(row['reasoning_effort'],''); self.assertEqual(row['reasoning_protocol'],'')
@@ -419,6 +643,314 @@ class ProbeAPITests(unittest.TestCase):
     def login(self,who):
         self.client.cookies.clear()
         self.client.cookies.set(module.COOKIE_NAME,self.store.authenticate(who['username'],self.password)[1])
+
+    def test_cloud_balance_credentials_encrypt_preserve_rotate_clear_and_never_enter_model_settings(self):
+        from webapp import ai_balances
+        self.login(self.root)
+        cloud = {'access_key_id': 'synthetic-cloud-id', 'access_key_secret': 'synthetic-cloud-secret'}
+        body = {'name': '百炼', 'provider': 'dashscope', 'model': 'qwen-plus', 'api_key': SECRET,
+                'usages': ['knowledge'], 'balance_credentials': cloud}
+        created = self.client.post('/api/admin/ai-keys', json=body)
+        self.assertEqual(created.status_code, 200, created.text)
+        def saved():
+            row = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == '百炼')
+            self.assertNotIn(cloud['access_key_id'], json.dumps(row))
+            self.assertNotIn(cloud['access_key_secret'], json.dumps(row))
+            return row
+        row = saved()
+        self.assertTrue(row['balance_credentials_configured'])
+        self.assertTrue(row['balance_credentials_required'])
+        self.assertEqual(row['resolved_balance_protocol'], 'aliyun')
+        self.assertEqual(row['balance_credentials_provider'], 'aliyun')
+        raw = sqlite3.connect(self.store.path)
+        try:
+            sealed = raw.execute('SELECT balance_credentials FROM ai_service_keys').fetchone()[0]
+            self.assertTrue(sealed.startswith('tp-field-v1:'))
+            self.assertNotIn(cloud['access_key_secret'], sealed)
+            with self.assertRaises(sqlite3.OperationalError):
+                raw.execute("UPDATE ai_service_keys SET balance_credentials='plaintext'")
+        finally:
+            raw.close()
+        effective = ai_keys.apply(SETTINGS, self.store, usage='knowledge')
+        self.assertEqual(effective.api_key, SECRET)
+        self.assertNotIn('cloud', repr(effective))
+        reopened = Store(self.store.path)
+        try:
+            self.assertEqual(ai_keys.entries(SETTINGS, reopened)[-1]['balance_credentials'], {'provider': 'aliyun', **cloud})
+        finally:
+            reopened.close()
+        result = {'scope':'account','balances':[{'currency':'CNY','total':'123.45'}], 'message':'账户可用额度'}
+        with patch.object(ai_balances, 'query', return_value=result) as query:
+            probe = self.client.post('/api/admin/ai-keys/probe', json={'operation':'balance','key_id':row['id']})
+            self.assertEqual(probe.status_code, 200, probe.text)
+            self.assertEqual(probe.json()['balances'][0]['total'], '123.45')
+            self.assertEqual(query.call_args.args[:2], ('aliyun', {'provider':'aliyun', **cloud}))
+        old_id = row['id']
+        changed = self.client.put('/api/admin/ai-keys/'+row['id'], json={'revision':row['revision'], 'api_key':'rotated-model-key'})
+        self.assertEqual(changed.status_code, 200, changed.text)
+        row = saved()
+        self.assertNotEqual(row['id'], old_id)
+        self.assertTrue(row['balance_credentials_configured'])
+        changed = self.client.put('/api/admin/ai-keys/'+row['id'], json={'revision':row['revision'], 'balance_protocol':'disabled'})
+        self.assertEqual(changed.status_code, 200, changed.text)
+        row = saved()
+        self.assertFalse(row['balance_credentials_configured'])
+        self.assertEqual(row['balance_credentials_provider'], 'aliyun')
+        changed = self.client.put('/api/admin/ai-keys/'+row['id'], json={'revision':row['revision'], 'balance_protocol':'auto'})
+        self.assertEqual(changed.status_code, 200, changed.text)
+        row = saved()
+        self.assertTrue(row['balance_credentials_configured'])
+        changed = self.client.put('/api/admin/ai-keys/'+row['id'], json={'revision':row['revision'], 'clear_balance_credentials':True})
+        self.assertEqual(changed.status_code, 200, changed.text)
+        row = saved()
+        self.assertFalse(row['balance_credentials_configured'])
+        with patch.object(ai_balances, 'query') as query:
+            probe = self.client.post('/api/admin/ai-keys/probe', json={'operation':'balance','key_id':row['id']})
+            self.assertEqual(probe.json()['status'], 'needs_credentials')
+            query.assert_not_called()
+        with self.store.connect() as db:
+            logs = json.dumps([dict(item) for item in db.execute('SELECT id,detail FROM audit_log')])
+        self.assertNotIn(cloud['access_key_id'], logs)
+        self.assertNotIn(cloud['access_key_secret'], logs)
+
+    def test_temporary_cloud_balance_needs_no_model_key_and_does_not_persist_credentials(self):
+        from webapp import ai_balances
+        self.login(self.root)
+        cloud = {'access_key_id': 'synthetic-cloud-id', 'access_key_secret': 'synthetic-cloud-secret'}
+        result = {'scope':'account','balances':[{'currency':'CNY','total':'850.1234'}], 'message':'现金余额'}
+        with patch.object(ai_balances, 'query', return_value=result) as query:
+            answer = self.client.post('/api/admin/ai-keys/probe', json={
+                'operation':'balance','provider':'qianfan','balance_credentials':cloud})
+            self.assertEqual(answer.status_code, 200, answer.text)
+            self.assertEqual(answer.json()['balances'][0]['total'], '850.1234')
+            self.assertEqual(query.call_args.args[:2], ('baidu', {'provider':'baidu', **cloud}))
+        self.assertEqual(self.client.get('/api/admin/ai-keys').json()['keys'][0]['source'], 'environment')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) n FROM ai_service_keys').fetchone()['n'], 0)
+            detail = json.dumps([dict(item) for item in db.execute('SELECT id,detail FROM audit_log')])
+        self.assertNotIn('850.1234', detail)
+        self.assertNotIn(cloud['access_key_secret'], detail)
+        with patch.object(ai_balances, 'query') as query:
+            invalid = self.client.post('/api/admin/ai-keys/probe', json={
+                'operation':'health','provider':'qianfan','api_key':SECRET,'model':'model','balance_credentials':cloud})
+            self.assertEqual(invalid.status_code, 422)
+            query.assert_not_called()
+
+    def test_cloud_credentials_validation_provider_switch_and_probe_revision_guard(self):
+        from webapp import ai_balances
+        self.login(self.root)
+        cloud = {'access_key_id':'synthetic-cloud-id','access_key_secret':'synthetic-cloud-secret'}
+        payload = {'name':'独立余额','provider':'qianfan','model':'model','api_key':SECRET,'usages':[]}
+        for invalid in ({'access_key_id':cloud['access_key_id']}, {**cloud,'access_key_secret':'bad\nsecret'}):
+            answer = self.client.post('/api/admin/ai-keys',json={**payload,'balance_credentials':invalid})
+            self.assertEqual(answer.status_code, 422, answer.text)
+            self.assertNotIn(cloud['access_key_id'], answer.text)
+        created = self.client.post('/api/admin/ai-keys',json={**payload,'balance_credentials':cloud})
+        self.assertEqual(created.status_code,200,created.text)
+        row = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name']=='独立余额')
+        for who in (self.owner,):
+            self.login(who)
+            answer=self.client.put('/api/admin/ai-keys/'+row['id'],json={'revision':row['revision'],'balance_credentials':cloud})
+            self.assertEqual(answer.status_code,403)
+        self.login(self.root)
+        denied=self.client.put('/api/admin/ai-keys/'+row['id'],json={'revision':row['revision'],'clear_balance_credentials':True},
+                               headers={'Origin':'https://other.example'})
+        self.assertEqual(denied.status_code,403)
+        def change_during_query(*_):
+            answer=self.client.put('/api/admin/ai-keys/'+row['id'],json={'revision':row['revision'],'balance_credentials':{
+                **cloud,'access_key_secret':'replacement-cloud-secret'}})
+            self.assertEqual(answer.status_code,200,answer.text)
+            return {'scope':'account','balances':[{'currency':'CNY','total':'321.12'}],'message':'test'}
+        with patch.object(ai_balances,'query',side_effect=change_during_query):
+            answer=self.client.post('/api/admin/ai-keys/probe',json={'operation':'balance','key_id':row['id']})
+        self.assertEqual(answer.status_code,409,answer.text)
+        self.assertNotIn('321.12',answer.text)
+        row=next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name']=='独立余额')
+        answer=self.client.put('/api/admin/ai-keys/'+row['id'],json={
+            'revision':row['revision'],'base_url':'https://api.hunyuan.cloud.tencent.com/v1'})
+        self.assertEqual(answer.status_code,200,answer.text)
+        row=next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name']=='独立余额')
+        self.assertFalse(row['balance_credentials_configured'])
+        self.assertEqual(row['resolved_balance_protocol'],'tencent')
+
+    def test_new_provider_creation_persists_urls_and_balance_capabilities(self):
+        self.login(self.root)
+        for provider in ['openai', 'moonshot', 'dashscope', 'siliconflow', 'zhipu', 'volcengine',
+                         'minimax', 'qianfan', 'tokenhub', 'hunyuan', 'spark', 'anthropic', 'gemini']:
+            response = self.client.post('/api/admin/ai-keys', json={
+                'name': provider, 'api_key': SECRET, 'provider': provider, 'model': 'selected-model', 'usages': []})
+            self.assertEqual(response.status_code, 200, response.text)
+        data = self.client.get('/api/admin/ai-keys').json()
+        presets = {item['id']: item for item in data['providers']}
+        for row in data['keys']:
+            if row['name'] in presets:
+                self.assertEqual(row['base_url'], presets[row['name']]['base_url'])
+                self.assertEqual(row['resolved_balance_protocol'], presets[row['name']]['balance_protocol'])
+        self.assertNotIn(SECRET, json.dumps(data))
+
+    def test_api_protocol_is_persisted_migrated_and_scopes_business_profiles_and_capabilities(self):
+        self.login(self.root)
+        created = self.client.post('/api/admin/ai-keys', json={
+            'name': 'Responses', 'api_key': 'synthetic-openai-key', 'provider': 'openai',
+            'model': 'gpt-5', 'usages': ['knowledge']})
+        self.assertEqual(created.status_code, 200, created.text)
+        row = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == 'Responses')
+        self.assertEqual(row['api_protocol'], 'responses')
+        effective = ai_keys.apply(replace(SETTINGS, enabled=True), Store(self.store.path), usage='knowledge')
+        self.assertEqual(effective.api_protocol, 'responses')
+        self.assertIn('max_output_tokens', chat_request(effective, []))
+        self.assertFalse(ai_keys.same_profile(effective, replace(effective, api_protocol='chat')))
+        with self.store.connect() as db:
+            ai_keys.save_capabilities(db, effective, {'gpt-5': ai_probes.reasoning_capability({'reasoning': False})})
+            self.assertEqual(ai_keys.capability(db, effective)['state'], 'unsupported')
+            self.assertEqual(ai_keys.capability(db, replace(effective, api_protocol='chat'))['source'], 'official_docs')
+        with patch.object(ai_probes, 'run') as run:
+            response = self.client.post('/api/admin/ai-keys/probe', json={
+                'key_id': row['id'], 'operation': 'health', 'api_protocol': 'chat'})
+            self.assertEqual(response.status_code, 422); run.assert_not_called()
+        changed = self.client.put('/api/admin/ai-keys/' + row['id'], json={
+            'revision': row['revision'], 'api_protocol': 'chat', 'reasoning_effort': 'default'})
+        self.assertEqual(changed.status_code, 200, changed.text)
+        fresh = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == 'Responses')
+        self.assertEqual(fresh['api_protocol'], 'chat'); self.assertNotEqual(fresh['id'], row['id'])
+        self.assertEqual(self.client.put('/api/admin/ai-keys/' + fresh['id'], json={
+            'revision': fresh['revision'], 'api_protocol': 'not-a-protocol'}).status_code, 422)
+
+    def test_temporary_native_models_and_health_use_selected_auth_without_changing_saved_protocol(self):
+        self.login(self.root)
+        with patch.object(ai_probes, '_http_json', return_value={'models': [{'name': 'models/gemini-test',
+            'supportedGenerationMethods': ['generateContent']}]}) as fetch:
+            result = self.client.post('/api/admin/ai-keys/models', json={
+                'base_url': 'https://generativelanguage.googleapis.com/v1beta', 'api_key': SECRET,
+                'api_protocol': 'gemini'})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()['models'], ['gemini-test'])
+            self.assertEqual(fetch.call_args.kwargs['request_headers']['x-goog-api-key'], SECRET)
+            self.assertNotIn(SECRET, fetch.call_args.args[0])
+        with patch.object(ai_probes, 'build_opener') as opener:
+            opener.return_value.open.return_value.__enter__.return_value.read.return_value = json.dumps({
+                'candidates': [{'content': {'parts': [{'text': '{"probe":"ok"}'}]}, 'finishReason': 'STOP'}]}).encode()
+            result = self.client.post('/api/admin/ai-keys/probe', json={
+                'provider': 'gemini', 'model': 'gemini-test', 'operation': 'health', 'api_key': SECRET})
+            self.assertEqual(result.status_code, 200, result.text); self.assertEqual(result.json()['status'], 'ok')
+            request = opener.return_value.open.call_args.args[0]
+            self.assertEqual(request.get_header('X-goog-api-key'), SECRET)
+        self.assertNotIn(SECRET, json.dumps(self.store.list_logs(self.root)))
+
+    def test_openai_documented_grades_save_without_model_fetch_and_reach_business_calls(self):
+        self.login(self.root)
+        with patch.object(ai_probes, 'models') as fetch:
+            response = self.client.post('/api/admin/ai-keys', json={
+                'name': 'GPT levels', 'provider': 'openai', 'model': 'gpt-5.4', 'api_key': 'synthetic-gpt-levels',
+                'reasoning_effort': 'xhigh', 'usages': ['knowledge']})
+            self.assertEqual(response.status_code, 200, response.text); fetch.assert_not_called()
+        effective = ai_keys.apply(replace(SETTINGS, enabled=True), Store(self.store.path), usage='knowledge')
+        self.assertEqual(chat_request(effective, [])['reasoning'], {'effort': 'xhigh'})
+        row = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == 'GPT levels')
+        self.assertIn('xhigh', row['reasoning_capability']['levels'])
+        self.assertEqual(self.client.put('/api/admin/ai-keys/' + row['id'], json={
+            'revision': row['revision'], 'reasoning_effort': 'none'}).status_code, 200)
+        effective = ai_keys.apply(replace(SETTINGS, enabled=True), Store(self.store.path), usage='knowledge')
+        self.assertEqual(chat_request(effective, [])['reasoning'], {'effort': 'none'})
+        for model, effort in [('gpt-6.1-sol', 'none'), ('gpt-6-astra', 'minimal'), ('gpt-5.4', 'max'), ('gpt-4.1', 'high')]:
+            response = self.client.post('/api/admin/ai-keys', json={
+                'name': 'unsupported grade', 'provider': 'openai', 'model': model,
+                'api_key': 'synthetic-rejected-grade', 'reasoning_effort': effort, 'usages': []})
+            self.assertEqual(response.status_code, 422, response.text)
+        response = self.client.post('/api/admin/ai-keys', json={
+            'name': 'GPT max', 'provider': 'openai', 'model': 'gpt-6.1-sol',
+            'api_key': 'synthetic-gpt-max', 'reasoning_effort': 'max', 'usages': []})
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def test_native_reasoning_grades_persist_without_model_fetch_and_route_business_requests(self):
+        self.login(self.root)
+        for provider, model, effort, usage, expected in [
+            ('anthropic', 'claude-opus-5-5', 'max', 'knowledge', {'effort': 'max'}),
+            ('gemini', 'gemini-4-argon', 'medium', 'report', {'thinkingLevel': 'MEDIUM'}),
+            ('gemini', 'gemini-2.5-flash', 'none', 'tutor', {'thinkingBudget': 0}),
+        ]:
+            with patch.object(ai_probes, 'models') as fetch:
+                response = self.client.post('/api/admin/ai-keys', json={
+                    'name': model, 'provider': provider, 'model': model, 'api_key': 'synthetic-native-' + model,
+                    'reasoning_effort': effort, 'usages': [usage]})
+                self.assertEqual(response.status_code, 200, response.text); fetch.assert_not_called()
+            effective = ai_keys.apply(replace(SETTINGS, enabled=True), Store(self.store.path), usage=usage)
+            body = chat_request(effective, [])
+            self.assertEqual(body['output_config'] if provider == 'anthropic' else
+                             body['generationConfig']['thinkingConfig'], expected)
+        for provider, model, effort in [('anthropic', 'claude-opus-5-5', 'none'),
+                                        ('anthropic', 'claude-sonnet-4-6', 'xhigh'),
+                                        ('gemini', 'gemini-4-argon', 'minimal'),
+                                        ('gemini', 'gemini-2.5-pro', 'none'),
+                                        ('gemini', 'gemini-2.5-flash', 'high')]:
+            response = self.client.post('/api/admin/ai-keys', json={
+                'name': 'invalid native level', 'provider': provider, 'model': model,
+                'api_key': 'synthetic-native-invalid', 'reasoning_effort': effort, 'usages': []})
+            self.assertEqual(response.status_code, 422, response.text)
+
+    def test_domestic_defaults_and_documented_reasoning_reach_saved_business_calls(self):
+        self.login(self.root)
+        for provider, usage, effort in [('dashscope', 'knowledge', 'none'), ('minimax', 'report', 'default')]:
+            response = self.client.post('/api/admin/ai-keys', json={
+                'name': provider, 'api_key': 'synthetic-' + provider, 'provider': provider, 'usages': [usage]})
+            self.assertEqual(response.status_code, 200, response.text)
+            row = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == provider)
+            self.assertEqual(row['reasoning_effort'], effort)
+            self.assertEqual(row['reasoning_capability']['source'], 'official_docs')
+            effective = ai_keys.apply(replace(SETTINGS, enabled=True), Store(self.store.path), usage=usage)
+            self.assertEqual(effective.base_url, ai_providers.PROVIDERS[provider]['base_url'])
+            payload = chat_request(effective, [])
+            if provider == 'dashscope':
+                self.assertFalse(payload['enable_thinking'])
+            else:
+                self.assertTrue(payload['reasoning_split']); self.assertNotIn('response_format', payload)
+        for provider, model, effort in [('dashscope', 'qwen-plus', 'high'),
+                                         ('zhipu', 'glm-5.3', 'none'),
+                                         ('minimax', 'MiniMax-M3.1-Flash', 'none')]:
+            response = self.client.post('/api/admin/ai-keys', json={
+                'name': 'bad mode', 'api_key': 'synthetic-mode-check', 'provider': provider,
+                'model': model, 'reasoning_effort': effort, 'usages': []})
+            self.assertEqual(response.status_code, 422, response.text)
+
+    def test_newapi_balance_protocol_persists_and_disabled_stops_network_only_for_balance(self):
+        self.login(self.root)
+        created = self.client.post('/api/admin/ai-keys', json={'name': 'proxy', 'api_key': SECRET,
+            'provider': 'custom', 'base_url': 'https://proxy.example/site/v1', 'model': 'model',
+            'balance_protocol': 'newapi', 'usages': []})
+        self.assertEqual(created.status_code, 200, created.text)
+        row = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == 'proxy')
+        self.assertEqual(row['resolved_balance_protocol'], 'newapi')
+        response_data = {'code': True, 'data': {'unlimited_quota': False, 'total_available': 123, 'total_used': 45}}
+        with patch.object(ai_probes, '_http_json', return_value=response_data) as fetch:
+            result = self.client.post('/api/admin/ai-keys/probe', json={'key_id': row['id'], 'operation': 'balance'})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()['balances'][0]['currency'], '额度单位')
+            fetch.assert_called_once_with('https://proxy.example/site/api/usage/token/', SECRET)
+        updated = self.client.put('/api/admin/ai-keys/' + row['id'], json={
+            'revision': row['revision'], 'balance_protocol': 'disabled'})
+        self.assertEqual(updated.status_code, 200, updated.text)
+        fresh = next(item for item in self.client.get('/api/admin/ai-keys').json()['keys'] if item['name'] == 'proxy')
+        self.assertEqual(fresh['resolved_balance_protocol'], 'disabled')
+        with patch.object(ai_probes, '_http_json') as fetch:
+            result = self.client.post('/api/admin/ai-keys/probe', json={'key_id': fresh['id'], 'operation': 'balance'})
+            self.assertEqual(result.json()['status'], 'disabled')
+            fetch.assert_not_called()
+        with patch.object(ai_probes, '_content', return_value='{"probe":"ok"}') as call:
+            result = self.client.post('/api/admin/ai-keys/probe', json={'key_id': fresh['id'], 'operation': 'health'})
+            self.assertEqual(result.json()['status'], 'ok', result.text)
+            call.assert_called_once()
+
+    def test_temporary_moonshot_uses_new_adapter_without_saving_secret(self):
+        self.login(self.root)
+        balance = {'code': 0, 'status': True, 'data': {
+            'available_balance': '12.345', 'cash_balance': '-1', 'voucher_balance': '12.345'}}
+        with patch.object(ai_probes, '_http_json', return_value=balance) as fetch:
+            result = self.client.post('/api/admin/ai-keys/probe', json={
+                'provider': 'moonshot', 'operation': 'balance', 'api_key': SECRET})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()['balances'][0]['total'], '12.345')
+            fetch.assert_called_once_with('https://api.moonshot.cn/v1/users/me/balance', SECRET)
+        self.assertNotIn(SECRET, json.dumps(self.store.list_logs(self.root)))
 
     def test_root_only_both_endpoints_before_any_network(self):
         with patch.object(ai_probes,'run') as run:
@@ -467,15 +999,16 @@ class ProbeAPITests(unittest.TestCase):
         catalog = self.client.get('/api/admin/ai-keys').json()
         presets = {item['id']: item['base_url'] for item in catalog['providers']}
         self.assertEqual(presets['deepseek'], 'https://api.deepseek.com')
-        for provider, model in [('kimi', 'kimi-model'), ('aliyun', 'qwen-model')]:
+        for provider, preset, protocol, model in [('kimi', 'moonshot', 'moonshot', 'kimi-model'),
+                                                  ('aliyun', 'dashscope', 'aliyun', 'qwen-model')]:
             created = self.client.post('/api/admin/ai-keys', json={
                 'name': provider, 'api_key': SECRET, 'provider': provider, 'model': model, 'usages': ['report']})
             self.assertEqual(created.status_code, 200, created.text)
             key = next(key for key in self.client.get('/api/admin/ai-keys').json()['keys']
                        if key['id'] == created.json()['id'])
-            self.assertEqual(key['base_url'], presets[provider])
+            self.assertEqual(key['base_url'], presets[preset])
             self.assertEqual(key['balance_protocol'], 'auto')
-            self.assertEqual(key['detected_balance_protocol'], provider)
+            self.assertEqual(key['detected_balance_protocol'], protocol)
             with patch.object(ai_probes, '_http_json', return_value={'code': 0, 'status': True, 'data': {
                     'available_balance': 5, 'voucher_balance': 1, 'cash_balance': 4}}) as upstream:
                 response = self.client.post('/api/admin/ai-keys/probe', json={'operation': 'balance', 'key_id': key['id']})
@@ -484,7 +1017,7 @@ class ProbeAPITests(unittest.TestCase):
                     self.assertEqual(response.json()['balances'][0]['voucher'], '1')
                     upstream.assert_called_once()
                 else:
-                    self.assertEqual(response.json()['status'], 'billing_separate')
+                    self.assertEqual(response.json()['status'], 'needs_credentials')
                     upstream.assert_not_called()
 
     def test_catalog_masking_disabled_ai_single_selection_persistence_and_config_change(self):

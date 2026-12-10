@@ -653,7 +653,55 @@ def sync_rules(db, rules):
     return selected
 
 
-def graph(db, selected=None, *, node_ids=None, focus_first=False):
+_STRUCTURAL_LINKS = {
+    "Clause": (("policy_id", "Policy", "HAS_CLAUSE", True),),
+    "Condition": (
+        ("rule_id", "TaxRule", "HAS_CONDITION", True),
+        ("left_metric_id", "Metric", "USES_METRIC", False),
+        ("right_metric_id", "Metric", "USES_METRIC", False),
+        ("source_clause_id", "Clause", "SOURCE_CLAUSE", True),
+    ),
+    "Exception": (
+        ("rule_id", "TaxRule", "HAS_EXCEPTION", True),
+        ("source_clause_id", "Clause", "SOURCE_CLAUSE", True),
+    ),
+}
+
+
+def _adjacent_records(db, records):
+    """Find one hop of typed records, including the graph's inferred FK links."""
+    by_table = {table: [key for kind, key in records if kind == table] for table in KINDS}
+    neighbors = set(records)
+    for table, keys in by_table.items():
+        if not keys:
+            continue
+        placeholders = ",".join("?" for _ in keys)
+        for row in db.execute(
+                f"SELECT from_type,from_id,to_type,to_id FROM Relationship "
+                f"WHERE (from_type=? AND from_id IN ({placeholders})) "
+                f"OR (to_type=? AND to_id IN ({placeholders}))", [table, *keys, table, *keys]):
+            neighbors.update(((row["from_type"], row["from_id"]), (row["to_type"], row["to_id"])))
+    for table, links in _STRUCTURAL_LINKS.items():
+        key = IDS[table]
+        fields = [(key, table), *((field, kind) for field, kind, *_ in links)]
+        predicates, params = [], []
+        for field, kind in fields:
+            if by_table[kind]:
+                predicates.append(f"{field} IN ({','.join('?' for _ in by_table[kind])})")
+                params.extend(by_table[kind])
+        if not predicates:
+            continue
+        columns = ",".join(field for field, _ in fields)
+        for row in db.execute(f'SELECT {columns} FROM "{table}" WHERE {" OR ".join(predicates)}', params):
+            source = (table, row[key])
+            for field, kind, *_ in links:
+                target = (kind, row[field])
+                if row[field] and (source in records or target in records):
+                    neighbors.update((source, target))
+    return neighbors
+
+
+def graph(db, selected=None, *, node_ids=None, focus_first=False, preview=False):
     """Public definitions only. Audit graphs continue using their frozen findings."""
     selected = selected or {}
     from src.models import Rule
@@ -681,6 +729,7 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
     active_rules=set(converted.values())|{r['rule_id'] for r in db.execute('SELECT rule_id FROM TaxRule WHERE execution_json IS NULL AND conversion_json IS NULL')}
     active_metrics={r['to_id'] for r in db.execute("SELECT from_id,to_id FROM Relationship WHERE from_type='TaxRule' AND to_type='Metric' AND relation_type='USES_METRIC'") if r['from_id'] in active_rules}
     partial = False
+    preview_records = None
     if focus_first:
         first = next((row['rule_id'] for row in db.execute(
             'SELECT rule_id, execution_json IS NOT NULL AS executable, conversion_json IS NOT NULL AS converted '
@@ -689,19 +738,16 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
             and not (row['converted'] and selected and row['rule_id'] not in selected)
             and not (row['executable'] and row['rule_id'] not in selected)), None)
         if first is not None:
-            neighbors = {('TaxRule', first)}
-            for row in db.execute(
-                    "SELECT from_type,from_id,to_type,to_id FROM Relationship "
-                    "WHERE (from_type='TaxRule' AND from_id=?) OR (to_type='TaxRule' AND to_id=?)",
-                    (first, first)):
-                neighbors.update([(row['from_type'], row['from_id']), (row['to_type'], row['to_id'])])
-            for table in ('Condition', 'Exception'):
-                neighbors.update((table, row[IDS[table]]) for row in db.execute(
-                    f'SELECT {IDS[table]} FROM "{table}" WHERE rule_id=?', (first,)))
+            neighbors = _adjacent_records(db, {('TaxRule', first)})
+            if preview and len(neighbors) <= 240:
+                expanded = _adjacent_records(db, neighbors)
+                if len(expanded) <= 240:
+                    preview_records, neighbors = neighbors, expanded
             node_ids = {selected.get(key, f'{table}:{key}') if table == 'TaxRule'
                         else f'{table}:{key}' for table, key in neighbors}
             partial = True
     nodes, identifiers = [], {}
+    policies = {}
     resolutions = None
     for table in KINDS:
         for source in rows(table):
@@ -723,6 +769,7 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
                     "schema_type": table, "kind": KINDS[table],
                     "label": row.get("name") or row.get("title") or row.get("clause_label") or record_id}
             if table == "Policy":
+                policies[record_id] = row
                 node["references"] = [row["source_url"]]
                 node["source"] = row["source_url"]
                 node["review_status"] = "unverified" if row["validity_status"] == "unverified" else "source_recorded"
@@ -737,7 +784,10 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
                             location = {}
                     if isinstance(location, dict) and location.get('text_sha256'):
                         resolutions = citation_resolutions()
-                citation = citation_view(row, get(db, 'Policy', row['policy_id']), resolutions=resolutions)
+                policy_id = row['policy_id']
+                if policy_id not in policies:
+                    policies[policy_id] = get(db, 'Policy', policy_id)
+                citation = citation_view(row, policies[policy_id], resolutions=resolutions)
                 node['content'] = citation['text']
                 node["requirement"] = citation['text']
                 if citation.get('citation_corrections'):
@@ -795,22 +845,23 @@ def graph(db, selected=None, *, node_ids=None, focus_first=False):
         if source and target and (source, target, label) not in seen:
             edges.append({"source": source, "target": target, "label": RELATION_LABELS[label], "relation_type": label, "structural": True})
             seen.add((source, target, label))
-    for table in ("Clause", "Condition", "Exception"):
+    for table, links in _STRUCTURAL_LINKS.items():
         for row in (db.execute(f'SELECT * FROM "{table}"') if node_ids is None else rows(table)):
-            if table == "Clause":
-                link("Policy", row["policy_id"], table, row[IDS[table]], "HAS_CLAUSE")
-            else:
-                link("TaxRule", row["rule_id"], table, row[IDS[table]], "HAS_" + table.upper())
-                if table == "Condition":
-                    for field in ("left_metric_id", "right_metric_id"):
-                        if row[field]:
-                            link(table, row[IDS[table]], "Metric", row[field], "USES_METRIC")
-                if row["source_clause_id"]:
-                    link("Clause", row["source_clause_id"], table, row[IDS[table]], "SOURCE_CLAUSE")
+            source = (table, row[IDS[table]])
+            for field, kind, label, reverse in links:
+                if not row[field]:
+                    continue
+                target = (kind, row[field])
+                start, end = (target, source) if reverse else (source, target)
+                link(*start, *end, label)
     result = {"schema_version": 1, "nodes": nodes, "edges": edges, "audit_id": None,
               "boundary": ""}
     if partial:
         result['partial'] = True
+    if preview_records:
+        result['preview_center'] = identifiers.get(('TaxRule', first))
+        result['expandable_nodes'] = [public_id for record, public_id in identifiers.items()
+                                      if record in preview_records]
     return result
 
 

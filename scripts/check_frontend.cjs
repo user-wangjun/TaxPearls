@@ -847,11 +847,11 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
     $:id=>{if(!graphNodes.has(id))graphNodes.set(id,{...node(),value:'',style:{},addEventListener(){}});return graphNodes.get(id);},
     option:(select,value)=>select.append(value),updateAIContext(){},stopNodeQuestion(){},renderNode(){},
     el:(_tag,_cls,text)=>({...node(),textContent:text,style:{setProperty(){}}}),
-    setTimeout:fn=>graphTimers.push(fn),
+    setTimeout:fn=>graphTimers.push(fn),clearTimeout(){},
     api:url=>new Promise((resolve,reject)=>graphCalls.push({url,resolve,reject})),
     filterGraph:()=>graphDraws.push(vm.runInContext('graphData.audit_id',graphCtx)),focusGraph(){}};
   vm.createContext(graphCtx);
-  vm.runInContext('let graphFullLoad=null,graphFilterRequest=0,nodeQuestionHistory=[],nodeQuestionKey=null,graphMatchedCount=0,graphRequest=0,graphAllowed=new Set(),graphData={nodes:[],edges:[]},graphSelected=null,graphVisible=new Set(),graphPositions=new Map(),graphFocused=false,graphTransform={},graphDrag=null,graphBusy=false;'+
+  vm.runInContext('let graphFullLoad=null,graphFilterRequest=0,graphFilterTimer,nodeQuestionHistory=[],nodeQuestionKey=null,graphMatchedCount=0,graphRequest=0,graphAllowed=new Set(),graphData={nodes:[],edges:[]},graphSelected=null,graphVisible=new Set(),graphPositions=new Map(),graphFocused=false,graphTransform={},graphDrag=null,graphBusy=false;'+
     graph.slice(graph.indexOf('function graphCurrent('),graph.indexOf('function updateGraphRegions('))+
     graph.slice(graph.indexOf('function updateGraphRegions('),graph.indexOf('function neighbors(')),graphCtx);
   // loadGraph must ignore stale responses and preserve the latest owner's view.
@@ -866,10 +866,14 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
   assert.equal(graphCtx.$('graphCount').textContent,'graph failure');assert.equal(graphCtx.$('graphSummary').children.length,0);
   graphCtx.currentUser={id:'business',role:'org_admin',org_type:'enterprise'};
   const businessFirst=graphCtx.loadGraph(),businessCall=graphCalls.shift();
-  assert.equal(businessCall.url,'/api/knowledge/graph?initial=1','Enterprise public view needs the same fast first response');
-  businessCall.resolve({nodes:[],edges:[],partial:true,ai:{configured:false}});await businessFirst;
-  graphTimers.shift()();const businessFull=graphCtx.ensureGraphComplete(),businessFullCall=graphCalls.shift();
-  assert.equal(businessFullCall.url,'/api/knowledge/graph','Enterprise background loading must not call the university endpoint');
+  assert.equal(businessCall.url,'/api/knowledge/graph?initial=1&preview=1','The first response includes the next hop');
+  businessCall.resolve({nodes:[],edges:[],partial:true,expandable_nodes:['root'],
+    filter_options:{regions:['浙江省'],tax_types:['企业所得税']},ai:{configured:false}});await businessFirst;
+  assert.deepEqual(graphCtx.$('graphTaxType').children,['','企业所得税']);
+  assert.deepEqual(graphCtx.$('graphRegion').children,['','浙江省']);
+  assert.equal(graphTimers.length,0,'An enterprise preview must not fetch the whole catalog');
+  const businessFull=graphCtx.ensureGraphComplete(),businessFullCall=graphCalls.shift();
+  assert.equal(businessFullCall.url,'/api/knowledge/graph','The enterprise view completes on demand');
   businessFullCall.resolve({nodes:[],edges:[],ai:{configured:false}});await businessFull;
   graphCtx.currentUser={id:'campus',role:'teacher',org_type:'university'};
   const firstPaint=graphCtx.loadGraph();
@@ -896,6 +900,19 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
   assert.equal(vm.runInContext('graphData.nodes.length',graphCtx),0,'Late full graphs must not restore a closed view');
   vm.runInContext(graph.slice(graph.indexOf('function neighbors('),graph.indexOf('function layoutGraph(')),graphCtx);
   graphCtx.layoutGraph=()=>{};graphCtx.drawGraph=()=>{};graphCtx.renderNode=()=>{};
+  vm.runInContext(graph.slice(graph.indexOf('function hasPreviewNeighborhood('),graph.indexOf('function clearGraphFilters(')),graphCtx);
+  graphCtx.currentUser={id:'business',role:'org_admin',org_type:'enterprise'};
+  vm.runInContext('graphData={nodes:[{id:"root"},{id:"near"},{id:"next"}],edges:[{source:"root",target:"near"},{source:"near",target:"next"}],partial:true,expandable_nodes:["root","near"]};graphVisible=new Set(["root","near"]);graphAllowed=new Set(["root","near","next"]);graphSelected="root";',graphCtx);
+  await graphCtx.expandGraph();
+  assert.equal(graphCalls.length,0,'The preview expands without another fetch');
+  assert.equal(vm.runInContext('graphVisible.has("next")',graphCtx),true);
+  const beyondPreview=graphCtx.expandGraph(),beyondCall=graphCalls.shift();
+  assert.equal(beyondCall.url,'/api/knowledge/graph');
+  beyondCall.resolve({nodes:[{id:'root'},{id:'near'},{id:'next'},{id:'further'}],edges:[
+    {source:'root',target:'near'},{source:'near',target:'next'},{source:'next',target:'further'}
+  ],ai:{configured:false}});
+  await beyondPreview;
+  assert.equal(vm.runInContext('graphVisible.has("further")',graphCtx),true);
   // Tax type and rule level filters apply to rules and their neighbours.
   vm.runInContext('graphData={nodes:[{id:"vat",kind:"rule",rule_level:"national",tax_type:"增值税"},{id:"cit",kind:"rule",rule_level:"national",tax_type:"企业所得税"},{id:"metric",kind:"metric"}],edges:[{source:"vat",target:"metric"},{source:"cit",target:"metric"}]};',graphCtx);
   graphCtx.$('graphTaxType').value='增值税';

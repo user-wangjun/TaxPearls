@@ -1,20 +1,17 @@
 """Bounded asynchronous Chat Completions stream; never replay a started response."""
 import asyncio
-import json
 import time
 
 import httpx2 as httpx
 
-from src.ai_reasoning import parameters
-from src.ai_transport import TransportError, _key_identity, _cooldown_status, _key_lock, _key_failures, _KEY_COOLDOWN_SECONDS
+from src.ai_transport import (
+    TransportError, chat_request, _key_identity, _cooldown_status, _key_lock, _key_failures, _KEY_COOLDOWN_SECONDS,
+)
+from src import ai_protocols
 
 
 async def chat_stream(settings, messages, *, max_tokens):
-    payload = {"model": settings.effective_model, "messages": messages, "stream": True,
-               "max_tokens": max_tokens, "temperature": 0.2,
-               **parameters(settings)}
-    if settings.json_mode:
-        payload['response_format'] = {'type': 'json_object'}
+    payload = chat_request(settings, messages, temperature=0.2, max_tokens=max_tokens, stream=True)
     # read timeout is separate from the total deadline. Cancellation closes the socket.
     try:
         async with asyncio.timeout(min(settings.timeout, 180)):
@@ -26,8 +23,8 @@ async def chat_stream(settings, messages, *, max_tokens):
                     if status is not None:
                         last_status = status
                         continue
-                    async with client.stream("POST", settings.base_url.rstrip('/') + '/chat/completions',
-                                             json=payload, headers={"Authorization": "Bearer " + key}) as response:
+                    async with client.stream("POST", ai_protocols.endpoint(settings, stream=True),
+                                             json=payload, headers=ai_protocols.headers(settings, key)) as response:
                         if response.status_code in {401, 402}:
                             last_status = response.status_code
                             with _key_lock:
@@ -37,7 +34,8 @@ async def chat_stream(settings, messages, *, max_tokens):
                             raise TransportError('http', response.status_code)
                         if 'text/event-stream' not in response.headers.get('content-type', ''):
                             raise TransportError('schema')
-                        buffer, total, finished, done = b'', 0, False, False
+                        buffer, total, event = b'', 0, []
+                        state = ai_protocols.StreamState(ai_protocols.resolve(settings))
                         # SSE metadata and ignored reasoning may repeat for every
                         # token. Bound wire traffic by the requested output size,
                         # independently from the visible answer's own size gate.
@@ -52,40 +50,34 @@ async def chat_stream(settings, messages, *, max_tokens):
                                 if len(line) > 256*1024:
                                     raise TransportError('oversized')
                                 line = line.rstrip(b'\r')
-                                if not line.startswith(b'data:'):
-                                    continue
-                                value = line[5:].strip()
-                                if value == b'[DONE]':
-                                    done = True
+                                value = None
+                                if line.startswith(b'data:'):
+                                    if state.protocol == 'chat':
+                                        value = line[5:].strip()
+                                    else:
+                                        event.append(line[5:].lstrip())
+                                        if sum(map(len, event)) > 256 * 1024:
+                                            raise TransportError('oversized')
+                                elif not line and event:
+                                    value = b'\n'.join(event); event = []
+                                if value:
+                                    try:
+                                        parts = state.feed(value.decode('utf-8'))
+                                    except ai_protocols.ProtocolError as exc:
+                                        raise TransportError(exc.kind, finish_reason=exc.finish_reason) from None
+                                    except (ValueError, KeyError, TypeError, AttributeError):
+                                        raise TransportError('schema') from None
+                                    # Only visible answer text is forwarded. Provider thinking,
+                                    # signatures and Responses reasoning items remain private.
+                                    for part in parts:
+                                        yield part
+                                if state.done:
                                     break
-                                if not value:
-                                    continue
-                                try:
-                                    item = json.loads(value)
-                                except (ValueError, UnicodeDecodeError):
-                                    raise TransportError('schema') from None
-                                if item.get('error'):
-                                    raise TransportError('schema')
-                                for choice in item.get('choices', []):
-                                    if choice.get('index', 0) != 0:
-                                        continue
-                                    delta = choice.get('delta', {}).get('content')
-                                    # Provider reasoning_content is deliberately never forwarded.
-                                    if delta is not None:
-                                        if not isinstance(delta, str) or (finished and delta):
-                                            raise TransportError('schema')
-                                        if delta:
-                                            yield delta
-                                    reason = choice.get('finish_reason')
-                                    if reason is not None:
-                                        if reason != 'stop':
-                                            raise TransportError('incomplete')
-                                        finished = True
-                            if done:
+                            if state.done:
                                 break
                             if len(buffer) > 256*1024:
                                 raise TransportError('oversized')
-                        if not finished or not done:
+                        if not state.finished or not state.done:
                             raise TransportError('incomplete')
                         return
                 raise TransportError('keys_unavailable', last_status)

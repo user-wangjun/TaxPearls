@@ -7,8 +7,9 @@ import logging
 from threading import Lock
 import time
 from src.ai_reasoning import parameters as reasoning_parameters
+from src.ai_providers import adapt_request
+from src import ai_protocols
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -18,10 +19,6 @@ _key_lock = Lock()
 _logger = logging.getLogger(__name__)
 REQUEST_GUARD = ContextVar('material_ai_guard', default=None)
 USAGE_OBSERVER = ContextVar('ai_usage_observer', default=None)
-_KIMI_FIXED_TEMPERATURE_MODELS = {
-    'kimi-k2.6', 'kimi-k2.7-code', 'kimi-k2.7-code-highspeed',
-    'kimi-k3', 'kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed',
-}
 
 
 def _key_identity(base_url, key):
@@ -67,27 +64,21 @@ def _context_rejection(exc):
         return False
 
 
-def uses_kimi_chat_parameters(settings):
-    return (settings.effective_model in _KIMI_FIXED_TEMPERATURE_MODELS
-            and urlsplit(settings.base_url).hostname in ('api.moonshot.cn', 'api.moonshot.ai'))
+def chat_request(settings, messages, *, temperature=0, max_tokens=None, stream=False):
+    payload = {"model": settings.effective_model, "messages": messages, "stream": stream,
+               "max_tokens": max_tokens or settings.max_tokens, "temperature": temperature}
+    if settings.json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    payload.update(reasoning_parameters(settings))
+    try:
+        return ai_protocols.payload(settings, adapt_request(settings, payload))
+    except (ai_protocols.ProtocolError, KeyError, TypeError, AttributeError) as exc:
+        raise TransportError(getattr(exc, 'kind', 'schema')) from None
 
 
 def chat_payload(settings, messages, *, temperature=0, max_tokens=None):
-    payload = {"model": settings.effective_model, "messages": messages, "stream": False}
-    output_limit = max_tokens or settings.max_tokens
-    kimi = uses_kimi_chat_parameters(settings)
-    if kimi:
-        payload["max_completion_tokens"] = output_limit
-    else:
-        payload.update(max_tokens=output_limit, temperature=temperature)
-    if settings.json_mode:
-        payload["response_format"] = {"type": "json_object"}
-    reasoning = reasoning_parameters(settings)
-    # Older environment profiles defaulted to disabling thinking. These models require it.
-    if kimi and payload['model'] != 'kimi-k2.6' and not settings.reasoning_effort:
-        reasoning.pop('thinking', None)
-    payload.update(reasoning)
-    return json.dumps(payload, ensure_ascii=False).encode()
+    return json.dumps(chat_request(settings, messages, temperature=temperature, max_tokens=max_tokens),
+                      ensure_ascii=False).encode()
 
 
 def chat_content(settings, messages, timeout, *, temperature=0, max_tokens=None):
@@ -106,8 +97,8 @@ def chat_content(settings, messages, timeout, *, temperature=0, max_tokens=None)
         remaining = deadline - now
         if remaining <= 0:
             raise TransportError("timeout", attempts=attempts)
-        request = Request(settings.base_url.rstrip("/") + "/chat/completions", data=data,
-                          headers={"Content-Type":"application/json", "Authorization":"Bearer " + key},
+        request = Request(ai_protocols.endpoint(settings), data=data,
+                          headers=ai_protocols.headers(settings, key),
                           method="POST")
         attempts += 1
         try:
@@ -116,7 +107,8 @@ def chat_content(settings, messages, timeout, *, temperature=0, max_tokens=None)
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TransportError("timeout", attempts=attempts)
-                return _content(opener, request, remaining)
+                protocol = ai_protocols.resolve(settings)
+                return _content(opener, request, remaining, **({'protocol': protocol} if protocol != 'chat' else {}))
         except TimeoutError:
             raise TransportError("timeout", attempts=attempts) from None
         except TransportError as exc:
@@ -135,7 +127,7 @@ def chat_content(settings, messages, timeout, *, temperature=0, max_tokens=None)
     raise TransportError("keys_unavailable", last_status, attempts=attempts)
 
 
-def _content(opener, request, timeout):
+def _content(opener, request, timeout, *, protocol='chat'):
     started = time.monotonic()
     try:
         with opener.open(request, timeout=timeout) as response:
@@ -143,14 +135,29 @@ def _content(opener, request, timeout):
         if len(raw) > 2 * 1024 * 1024:
             raise TransportError("oversized")
         result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise TransportError('schema')
         observer = USAGE_OBSERVER.get()
         if observer:
-            usage = result.get("usage", {})
+            usage = result.get('usage', result.get('usageMetadata', {}))
             usage = usage if isinstance(usage, dict) else {}
+            if protocol != 'chat':
+                usage = {
+                    'prompt_tokens': usage.get('input_tokens', usage.get('promptTokenCount')),
+                    'completion_tokens': usage.get('output_tokens', usage.get('candidatesTokenCount')),
+                    'total_tokens': usage.get('total_tokens', usage.get('totalTokenCount')),
+                    'prompt_cache_hit_tokens': usage.get('cache_read_input_tokens',
+                        usage.get('input_tokens_details', {}).get('cached_tokens', usage.get('cachedContentTokenCount'))),
+                }
             safe = {k: v for k, v in usage.items() if k in {"prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"}
                     and type(v) is int and 0 <= v <= 100000000}
             observer({"model": str(result.get("model", ""))[:200], "usage": safe,
                       "elapsed_seconds": round(time.monotonic() - started, 3)})
+        if protocol != 'chat':
+            try:
+                return ai_protocols.response_text(result, protocol)
+            except ai_protocols.ProtocolError as exc:
+                raise TransportError(exc.kind, finish_reason=exc.finish_reason) from None
         choice = result["choices"][0]
         if choice.get("finish_reason") != "stop":
             reason = choice.get('finish_reason')
@@ -170,5 +177,5 @@ def _content(opener, request, timeout):
         raise TransportError("timeout") from None
     except URLError:
         raise TransportError("network") from None
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+    except (KeyError, IndexError, TypeError, AttributeError, UnicodeError, json.JSONDecodeError):
         raise TransportError("schema") from None
