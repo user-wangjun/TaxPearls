@@ -1158,7 +1158,7 @@ async def knowledge_rag_ask(body: RAGQuestion, request: Request):
     return await public_node_answer(body, None, identity_reader=reader, rag=True)
 
 
-def _graph_for_user(user, audit_id, taxpayer_id=None, *, initial=False):
+def _graph_for_user(user, audit_id, taxpayer_id=None, *, initial=False, preview=False):
     if initial and (audit_id is not None or taxpayer_id is not None):
         raise HTTPException(422, '快速首屏仅用于公共图谱，不能代替企业或审计证据图。')
     if taxpayer_id is not None:
@@ -1174,7 +1174,7 @@ def _graph_for_user(user, audit_id, taxpayer_id=None, *, initial=False):
         return {**build_graph([], entry), "schema_version": 1, "view": "frozen_audit_evidence"}
     with store.connect() as db:
         from webapp.knowledge import public_graph
-        return public_graph(db, _effective_rules(), initial=initial, present=True)
+        return public_graph(db, _effective_rules(), initial=initial, present=True, preview=preview)
 
 
 class PolicyBundleBody(BaseModel):
@@ -1387,11 +1387,18 @@ def knowledge_enterprises(session: str | None = Cookie(default=None, alias=COOKI
 
 @app.get("/api/knowledge/graph")
 def knowledge_graph(audit_id: str | None = None, taxpayer_id: str | None = None, initial: bool = False,
-                    session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
+                    preview: bool = False, session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
     user = _user(session)
-    graph = _graph_for_user(user, audit_id, taxpayer_id, initial=True) if initial else _graph_for_user(user, audit_id, taxpayer_id)
+    if preview and not initial:
+        raise HTTPException(422, '邻接预览仅用于公共图谱首屏。')
+    if preview:
+        graph = _graph_for_user(user, audit_id, taxpayer_id, initial=True, preview=True)
+    else:
+        graph = _graph_for_user(user, audit_id, taxpayer_id, initial=True) if initial else _graph_for_user(user, audit_id, taxpayer_id)
     base, model, _ = ai_config()
-    return {**graph, "ai": {"configured": bool(base and model), "model": model}}
+    payload = {**graph, "ai": {"configured": bool(base and model), "model": model}}
+    # Public projection already provides JSON-ready values.
+    return JSONResponse(payload) if graph.get("view") == "public_policy" else payload
 
 
 @app.post("/api/knowledge/ask")
