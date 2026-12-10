@@ -108,7 +108,20 @@
         }
       }
     }
-    if(result.ai){const ai=section("AI 辅助分析 · "+(result.ai.validated?"引用已回查":"仍需复核"));ai.open=true;if(result.ai.reason)ai.append(el("p","material-note",result.ai.reason));for(const claim of result.ai.assessments||[])ai.append(el("p","kv",claim.text),el("p","muted","条款："+claim.clause_ids.join("、")+"；企业来源："+claim.source_ids.join("、")),el("p","muted","需补充："+(claim.required_materials.join("、")||"请复核原始材料")));}
+    if(result.ai){
+      const claims=result.ai.assessments||[],hasCitations=claims.some(claim=>claim.clause_ids?.length);
+      const ai=section("核查说明 · "+(result.ai.validated?(hasCitations?"引用已回查":"已整理待核事项"):"仍需复核"));
+      ai.open=true;
+      if(result.ai.reason)ai.append(el("p","material-note",result.ai.reason));
+      for(const claim of claims){
+        ai.append(el("p","kv",claim.text));
+        const references=[];
+        if(claim.clause_ids?.length)references.push("条款："+claim.clause_ids.join("、"));
+        if(claim.source_ids?.length)references.push("企业来源："+claim.source_ids.join("、"));
+        if(references.length)ai.append(el("p","muted",references.join("；")));
+        if(claim.required_materials?.length)ai.append(el("p","muted","需补充或核实："+claim.required_materials.join("；")));
+      }
+    }
     const raw=section("完整材料包 JSON");raw.append(el("pre","kg-json",JSON.stringify(data,null,2)));
     const download=el("button",null,"导出本次材料包");download.type="button";download.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"})),a=el("a");a.href=url;a.download="evidence-"+data.bundle_id.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};root.append(download);
     message(result.saved?"已保存检查版本 "+result.revision+(result.cached?"，复用未变化的检查结果":""):"仅查看本地政策检索，没有读取企业材料");

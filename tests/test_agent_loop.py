@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from src.kg_retrieval import agent_loop, bundle, fixtures, semantic_search
 from tests.enterprise_support import material_key
-from webapp import app as app_module, core_reports, knowledge_evidence as service
+from webapp import app as app_module, core_reports, knowledge_batches, knowledge_evidence as service
 from webapp.storage import Store
 
 
@@ -37,7 +37,36 @@ def _add_clause(db, originals_dir, *, policy_id, clause_id, title, tax_type, con
     )
 
 
+def _confirm_pending(payload):
+    return [
+        {**{key: need[key] for key in ('gap_type', 'anchor_type', 'anchor_id')},
+         'clause_id': need['cited_clause_ids'][0]}
+        for need in payload['round_state']['pending_legal_needs'] if need['cited_clause_ids']
+    ]
+
+
 class AgentLoopUnitTests(unittest.TestCase):
+    def test_unreviewed_policy_rule_text_is_not_sent_as_legal_evidence(self):
+        part = {
+            "check": {"rule_type": "policy_rule", "review_status": "candidate", "rule_id": "R01",
+                      "outcome_text": "未审核的规则历史原文"},
+            "facts": [{"metric_id": "old"}, {"metric_id": "business", "source_ids": ["S1"]}],
+            "conditions": [{"text": "未审核的规则条件"}], "exceptions": [{"text": "未审核的例外"}],
+            "policy_evidence": [{"clause_id": "law", "applicability": "applicable",
+                                 "clause_label": "第一条", "text": "现行条文正文"}],
+            "policy_leads": [{"clause_id": "old-law", "applicability": "needs_review"}],
+        }
+        package = {**part, "bundle_status": "needs_review", "batching": {"part_count": 1},
+                   "metric_definitions": {"old": {"source_schema": "PolicyInterpretation"}}}
+        payload = knowledge_batches.payload_for(part, package, fact_only_review=True)
+        self.assertNotIn("outcome_text", payload["check"])
+        self.assertEqual(payload["conditions"], [])
+        self.assertEqual(payload["exceptions"], [])
+        self.assertEqual(payload["facts"], [part["facts"][1]])
+        self.assertEqual(payload["response_constraints"]["allowed_clause_ids"], ["law"])
+        self.assertEqual(payload["response_constraints"]["allowed_source_ids"], ["S1"])
+        self.assertIn("outcome_text", part["check"])
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -127,6 +156,11 @@ class AgentLoopUnitTests(unittest.TestCase):
         pkg["supporting_materials"] = [{"source_id": "SUP-01", "text": "合同补充约定小规模免征特殊情形"}]
         r1_assessments = [{"type": "insufficient_evidence", "text": "待核实例外", "clause_ids": ["CL01"], "required_materials": []}]
 
+        pkg["policy_leads"].extend(
+            {"clause_id": f"BASE-LEAD-{index}", "applicability": "needs_review", "text": "原有线索"}
+            for index in range(15)
+        )
+        r1_assessments *= 6
         reflect_calls = []
 
         def reflect_fn(payload):
@@ -153,7 +187,14 @@ class AgentLoopUnitTests(unittest.TestCase):
                     }],
                 }, "reflect-model"
             if rnd == 2:
-                # Graph frontier must now expose CL-VAT-SUP1 -> SUPPLEMENTS -> CL-VAT-SUP2!
+                contents = payload["known_clauses_index"]
+                self.assertEqual(len(contents), 15)
+                self.assertIn("CL-VAT-SUP1", [item["clause_id"] for item in contents[:6]])
+                claims = payload["prior_assessments"]
+                self.assertEqual(len(claims), 6)
+                self.assertIn("CL-VAT-SUP1", claims[0]["clause_ids"])
+                self.assertEqual(contents[0]["discovered_in_round"], 2)
+                # The newly found clause can anchor another graph expansion.
                 frontier_anchors = {f["anchor_id"]: f["unexpanded_relations"] for f in payload["graph_frontier"]}
                 self.assertIn("CL-VAT-SUP1", frontier_anchors)
                 self.assertIn("HAS_EXCEPTION", frontier_anchors["CL-VAT-SUP1"])
@@ -185,6 +226,7 @@ class AgentLoopUnitTests(unittest.TestCase):
                     "supporting_clues_covered": True,
                 },
                 "missing_legal_needs": [],
+                "resolved_legal_needs": _confirm_pending(payload),
             }, "reflect-model"
 
         def delta_fn(round_number, added_clauses, prior):
@@ -229,6 +271,68 @@ class AgentLoopUnitTests(unittest.TestCase):
         # Ensure Round 1 rejection summary of cross-tax/expired hits was recorded on round 1 trace
         self.assertGreaterEqual(loop["rounds"][0]["rejection_summary"]["tax_type_mismatch"], 1)
 
+    def test_high_score_does_not_hide_exception_gap_and_empty_graph_uses_local_search(self):
+        package = self._package()
+        package["gaps"] = [{"code": "exception_review", "message": "例外原文待核"}]
+        checklist = dict.fromkeys(agent_loop.CHECKLIST_KEYS, True)
+        need = {
+            "gap_type": "exception_clause", "anchor_type": "clause", "anchor_id": "CL01",
+            "reason": "核实例外", "action": "expand_graph", "relation_types": ["INTERPRETS"],
+            "query": "增值税小规模优惠适用条件补充说明", "keywords": ["小规模优惠", "补充说明"],
+        }
+
+        def reflect(payload):
+            if payload["round_state"]["round"] == 1:
+                self.assertIn("exception_review", payload["check_summary"]["unresolved_legal_gap_codes"])
+                return {"checklist": {**checklist, "exceptions_grounded": False}, "missing_legal_needs": [need]}, "m"
+            self.assertEqual(payload["check_summary"]["unresolved_legal_gap_codes"], [])
+            return {"checklist": checklist, "missing_legal_needs": [],
+                    "resolved_legal_needs": _confirm_pending(payload)}, "m"
+
+        def delta(round_number, added, _):
+            self.assertEqual(round_number, 2)
+            cids = [clause["clause_id"] for clause in added]
+            self.assertIn("CL-VAT-SUP1", cids)
+            self.assertNotIn("CL-PROP-01", cids)
+            self.assertNotIn("CL-EXP-01", cids)
+            return {"calls": 1, "batch_result": {"assessments": [{"text": "例外条款", "clause_ids": cids}]}}
+
+        self.assertEqual(agent_loop.DEFAULT_MAX_ROUNDS, 3)
+        result = agent_loop.run(package, [], deadline=1e12, retriever=self._retriever(),
+                                reflect_fn=reflect, delta_analyze_fn=delta)
+        loop = result["agent_loop"]
+        self.assertEqual(loop["max_rounds"], 3)
+        self.assertEqual(loop["stop_reason"], "score_sufficient")
+        self.assertGreaterEqual(loop["rounds"][0]["score"], agent_loop.SCORE_THRESHOLD)
+        actions = loop["rounds"][0]["planned_actions"]
+        self.assertEqual([action["action"] for action in actions], ["expand_graph", "retrieve_policy"])
+        self.assertEqual(actions[1]["fallback_from"], "expand_graph")
+        self.assertEqual(actions[1]["query"], need["query"])
+        self.assertEqual(result["calls_added"], 3)
+
+        def reflect_with_wrong_reference(payload):
+            output, model = reflect(payload)
+            if output.get("resolved_legal_needs"):
+                output["resolved_legal_needs"][0]["clause_id"] = "CL01"
+            return output, model
+
+        unresolved = agent_loop.run(package, [], deadline=1e12, retriever=self._retriever(),
+                                    reflect_fn=reflect_with_wrong_reference, delta_analyze_fn=delta)["agent_loop"]
+        self.assertEqual(unresolved["stop_reason"], "legal_gap_unresolved")
+        self.assertEqual(unresolved["unresolved_legal_needs"][0]["gap_type"], "exception_clause")
+
+    def test_required_inapplicable_clause_stays_open_with_all_positive_checklist(self):
+        package = self._package()
+        package["gaps"] = [{"code": "required_clause_inapplicable", "clause_id": "missing", "message": "必需条款不适用"}]
+        result = agent_loop.run(
+            package, [], deadline=1e12, retriever=self._retriever(),
+            reflect_fn=lambda _: ({"checklist": dict.fromkeys(agent_loop.CHECKLIST_KEYS, True),
+                                   "missing_legal_needs": []}, "m"),
+            delta_analyze_fn=lambda *_: self.fail("缺少可执行动作时不能发起增量复审"),
+        )["agent_loop"]
+        self.assertGreaterEqual(result["final_score"], agent_loop.SCORE_THRESHOLD)
+        self.assertEqual(result["stop_reason"], "legal_gap_unresolved")
+
     def test_tax_type_unaligned_prevents_early_stop_even_when_score_is_high(self):
         pkg = self._package()
         pkg["gaps"] = []
@@ -270,20 +374,16 @@ class AgentLoopUnitTests(unittest.TestCase):
         pkg["gaps"] = [{"code": "metric_missing", "metric_id": "M01", "message": "缺少申报销售额"}]
         r1 = [{"type": "insufficient_evidence", "text": "缺企业数据", "clause_ids": ["CL01"], "required_materials": ["申报表"]}]
 
-        # 1. Fact blocked
+        # Pure fact gaps do not invoke the planner or the graph tools.
         res_fact = agent_loop.run(
-            pkg, r1, deadline=1e12, retriever=self._retriever(),
-            reflect_fn=lambda p: ({
-                "checklist": {
-                    "tax_type_aligned": True, "core_behavior_covered": True,
-                    "exceptions_grounded": False, "cross_references_resolved": False, "supporting_clues_covered": True,
-                },
-                "missing_legal_needs": [],
-            }, "m"),
-            delta_analyze_fn=lambda *a: {"calls": 0}, max_rounds=4,
+            pkg, r1, deadline=1e12, retriever=None,
+            reflect_fn=lambda _: self.fail("pure fact gap should not call the planner"),
+            delta_analyze_fn=lambda *a: self.fail("pure fact gap should not call delta analysis"), max_rounds=4,
         )
         self.assertEqual(res_fact["agent_loop"]["stop_reason"], "fact_blocked")
+        self.assertEqual(res_fact["calls_added"], 0)
 
+        pkg["gaps"] = [{"code": "exception_review", "message": "例外待核"}]
         # 2. Budget exhausted
         res_budget = agent_loop.run(
             pkg, r1, deadline=0, retriever=self._retriever(),
@@ -293,7 +393,6 @@ class AgentLoopUnitTests(unittest.TestCase):
         self.assertEqual(res_budget["agent_loop"]["stop_reason"], "budget_exhausted")
 
         # 3. Round limit reached (max_rounds=2)
-        pkg["gaps"] = [{"code": "exception_review", "message": "例外待核"}]
         calls = 0
 
         def reflect_need(p):
@@ -348,6 +447,73 @@ class AgentLoopUnitTests(unittest.TestCase):
         sig = agent_loop.action_signature(item)
         validated = agent_loop.validate_reflection({"checklist": base_chk, "missing_legal_needs": [item]}, anchors, {sig})
         self.assertEqual(validated["missing_legal_needs"], [])
+
+    def test_explicit_citation_uses_local_lookup_and_scope_validation(self):
+        title = "增值税凭证核对办法（试行）"
+        _add_clause(self.db, self.originals, policy_id="P-DIRECT", clause_id="CL-DIRECT", title=title,
+                    tax_type="VAT", content="查询范围内的凭证核对口径。")
+        _add_clause(self.db, self.originals, policy_id="P-OTHER", clause_id="CL-OTHER", title=title + "实施条例",
+                    tax_type="VAT", content="相似文件名下不同的凭证核对口径。")
+        self.db.execute("UPDATE Clause SET clause_label='第十三条' WHERE clause_id IN ('CL-DIRECT', 'CL-OTHER')")
+        self.db.commit()
+        package = self._package()
+        materials = [{"source_id": "SUP-01", "text": f"对应《{title}》第１３条"}]
+        package["supporting_materials"] = materials
+        checklist = dict.fromkeys(agent_loop.CHECKLIST_KEYS, True)
+        raw = {"checklist": checklist, "missing_legal_needs": []}
+        anchors = {"source": ["SUP-01"], "clause": [], "entity": []}
+        state = {"round": 1, "max_rounds": 3, "executed_labels": [], "last_rejection_summary": {}}
+        payload = agent_loop.build_reflect_payload(package, state, [], [], [])
+        citation, = payload["available_citations"]
+        self.assertEqual(citation, "《增值税凭证核对办法(试行)》第13条")
+        self.assertEqual(agent_loop._available_citations("按照中华人民共和国个人所得税法第六条核对", []),
+                         ["《中华人民共和国个人所得税法》第六条"])
+        need = {
+            "gap_type": "cross_reference", "anchor_type": "source", "anchor_id": "SUP-01",
+            "reason": "逐条核对适用依据", "action": "expand_graph", "query": citation,
+            "keywords": [], "relation_types": ["INTERPRETS"],
+        }
+        raw["missing_legal_needs"].append(need)
+        with self.assertRaises(ValueError):
+            agent_loop.validate_reflection(raw, anchors, set())
+        verified = agent_loop.validate_reflection(raw, anchors, set(), available_citations=[citation])
+        plan, = verified["missing_legal_needs"]
+        self.assertEqual(plan["action"], "retrieve_policy")
+        self.assertEqual(plan["relation_types"], [])
+
+        with (patch.object(agent_loop.keyword_search, "search", side_effect=AssertionError("unexpected keyword search")),
+              patch.object(agent_loop.semantic_search, "search", side_effect=AssertionError("unexpected semantic search"))):
+            matches = agent_loop.retrieve_policy(self.db, plan["query"], [], "VAT")
+            self.assertEqual([hit["clause_id"] for hit in matches["hits"]], ["CL-DIRECT"])
+            self.assertEqual(matches["hits"][0]["route"], "exact_citation")
+            wrong_tax = agent_loop.retrieve_policy(self.db, plan["query"], [], "EIT")
+            self.assertEqual(wrong_tax["tax_rejected_ids"], ["CL-DIRECT"])
+            self.assertEqual(wrong_tax["hits"], [])
+            missing = agent_loop.retrieve_policy(self.db, "《增值税凭证核对办法(试行)》第14条", [], "VAT")
+            self.assertEqual(missing["hits"], [])
+
+        excluded = agent_loop.observe_candidates(
+            self.db, {**package["task"], "period_start": "2025-01-01", "period_end": "2025-01-31"},
+            ["CL-DIRECT"], set(), set(), round_number=2, trigger_gap_type="cross_reference",
+        )
+        self.assertEqual(excluded["added_clauses"], [])
+        self.assertEqual(excluded["rejected_ids"], ["CL-DIRECT"])
+
+    def test_compound_planner_query_uses_its_first_focused_legal_term(self):
+        item = {
+            "gap_type": "exception_clause", "anchor_type": "clause", "anchor_id": "CL01",
+            "reason": "查免税销售额核算", "action": "retrieve_policy",
+            "query": "增值税免税销售额单独核算、农产品采购进项抵扣凭证",
+            "keywords": ["免税销售额", "进项抵扣凭证"], "relation_types": [],
+        }
+        raw = {"checklist": dict.fromkeys(agent_loop.CHECKLIST_KEYS, True), "missing_legal_needs": [item]}
+        result = agent_loop.validate_reflection(raw, {"clause": ["CL01"]}, set())
+        need, = result["missing_legal_needs"]
+        self.assertEqual(need["query"], "增值税免税销售额单独核算")
+        self.assertEqual(need["keywords"], ["免税销售额"])
+        item["query"] = "增值税免税销售额单独核算"
+        result = agent_loop.validate_reflection(raw, {"clause": ["CL01"]}, set())
+        self.assertEqual(result["missing_legal_needs"][0]["keywords"], ["免税销售额"])
 
     def test_heading_shell_clauses_filtered_from_frontier_expand_and_search(self):
         _add_clause(
@@ -410,9 +576,10 @@ class AgentLoopUnitTests(unittest.TestCase):
         )
         self.assertEqual([n["query"] for n in validated["missing_legal_needs"]], [distinct["query"]])
 
-    def test_score_converged_stops_when_round3_does_not_improve(self):
+    def test_score_converged_stops_optional_follow_up_without_progress(self):
         pkg = self._package()
-        pkg["gaps"].append({"code": "exception_review", "message": "例外原文待补全"})
+        pkg["gaps"] = [{"code": "supporting_validity_review", "message": "额外口径待复核"}]
+        pkg["supporting_materials"] = [{"source_id": "SUP-01", "text": "补充业务说明"}]
         r1 = [{"type": "insufficient_evidence", "text": "初审", "clause_ids": ["CL01"], "required_materials": []}]
         delta_calls = []
 
@@ -422,10 +589,10 @@ class AgentLoopUnitTests(unittest.TestCase):
                 return {
                     "checklist": {
                         "tax_type_aligned": True, "core_behavior_covered": True,
-                        "exceptions_grounded": False, "cross_references_resolved": False, "supporting_clues_covered": True,
+                        "exceptions_grounded": True, "cross_references_resolved": True, "supporting_clues_covered": False,
                     },
                     "missing_legal_needs": [{
-                        "gap_type": "exception_clause", "anchor_type": "clause", "anchor_id": "CL01",
+                        "gap_type": "supporting_fact_rule", "anchor_type": "clause", "anchor_id": "CL01",
                         "reason": "补查例外", "action": "retrieve_policy",
                         "query": "增值税小规模优惠适用条件补充说明", "keywords": ["小规模优惠"], "relation_types": [],
                     }],
@@ -433,12 +600,12 @@ class AgentLoopUnitTests(unittest.TestCase):
             return {
                 "checklist": {
                     "tax_type_aligned": True, "core_behavior_covered": True,
-                    "exceptions_grounded": False, "cross_references_resolved": False, "supporting_clues_covered": True,
+                    "exceptions_grounded": True, "cross_references_resolved": True, "supporting_clues_covered": False,
                 },
                 "missing_legal_needs": [{
-                    "gap_type": "cross_reference", "anchor_type": "clause", "anchor_id": "CL01",
+                    "gap_type": "supporting_fact_rule", "anchor_type": "clause", "anchor_id": "CL01",
                     "reason": "继续查", "action": "retrieve_policy",
-                    "query": "增值税配套实施细则与交易排除口径",
+                    "query": "增值税特殊交易排除边界的配套实施细则",
                     "keywords": ["特殊交易"], "relation_types": [],
                 }],
             }, "m"
@@ -455,7 +622,7 @@ class AgentLoopUnitTests(unittest.TestCase):
 
         res = agent_loop.run(
             pkg, r1, deadline=1e12, retriever=self._retriever(), reflect_fn=reflect_fn,
-            delta_analyze_fn=delta_fn, max_rounds=4,
+            delta_analyze_fn=delta_fn, max_rounds=4, score_threshold=95,
         )
         loop = res["agent_loop"]
         self.assertEqual(loop["stop_reason"], "score_converged")
@@ -490,6 +657,7 @@ class AgentLoopUnitTests(unittest.TestCase):
             return {
                 "checklist": {k: True for k in agent_loop.CHECKLIST_KEYS},
                 "missing_legal_needs": [],
+                "resolved_legal_needs": _confirm_pending(payload),
             }, "m"
 
         res_rec = agent_loop.run(
@@ -498,7 +666,7 @@ class AgentLoopUnitTests(unittest.TestCase):
                 "calls": 1, "model": "m",
                 "batch_result": {
                     "batch_id": f"b-{rnd}", "round": rnd, "clause_ids": [c["clause_id"] for c in added],
-                    "status": "completed", "model": "m", "assessments": [],
+                    "status": "completed", "model": "m", "assessments": [{"text": "已复核例外", "clause_ids": [c["clause_id"] for c in added]}],
                 },
             },
             max_rounds=3,
@@ -578,7 +746,7 @@ class AgentLoopHTTPTests(unittest.TestCase):
         token = self.store.authenticate("kg-admin", "Knowledge-test-2026!")[1]
         self.client.cookies.set(app_module.COOKIE_NAME, token)
 
-    def _task(self):
+    def _task(self, *, with_support=False):
         from tests.test_core_inputs import TAX, book
         created = self.client.post("/api/enterprise/input-tasks", json={
             "company_name": "纯合成测试企业", "tax_no": TAX,
@@ -593,7 +761,15 @@ class AgentLoopHTTPTests(unittest.TestCase):
             files={"files": ("合成.xlsx", book("vat_declaration"))},
         )
         self.assertEqual(uploaded.status_code, 200, uploaded.text)
-        return uploaded.json()
+        if not with_support:
+            return uploaded.json()
+        extra = self.client.post(
+            f"/api/enterprise/input-tasks/{task['id']}/files",
+            data={"expected_revision": uploaded.json()["revision"], "material_type": "supporting_material"},
+            files={"files": ("补充说明.csv", b"note,value\ncontract,synthetic supporting note\n")},
+        )
+        self.assertEqual(extra.status_code, 200, extra.text)
+        return extra.json()
 
     def _gate(self):
         model, _ = semantic_search.available()
@@ -641,6 +817,37 @@ class AgentLoopHTTPTests(unittest.TestCase):
         self.assertEqual(rechecked.json()["changed_rule_ids"], [by_code["R-009"]])
         self.assertEqual(rechecked.json()["tax_checks"][by_code["R-009"]]["bundle"]["task"]["taxpayer_type"], "small_scale")
 
+    def test_missing_enterprise_data_is_reported_without_forcing_a_citation(self):
+        task = self._task()
+        with (self._gate(), patch.object(service, "task_check_ids", return_value=None),
+              patch("webapp.knowledge._chat_json", return_value=({"assessments": []}, "model")) as provider):
+            response = self.client.post("/api/knowledge/retrieve", json={
+                "rule_id": "R01", "task_id": task["id"], "expected_revision": task["revision"],
+                "region_code": "CN-33", "use_ai": True,
+            })
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        report = result["ai"]
+        self.assertTrue(report["validated"])
+        self.assertEqual(report["status"], "needs_review")
+        self.assertGreater(provider.call_count, 0)
+        for call in provider.call_args_list:
+            prompt, payload, *_ = call.args
+            self.assertEqual(prompt, service.FACT_LIMITED_ANALYSIS_PROMPT)
+            self.assertTrue(payload["response_constraints"]["allowed_clause_ids"])
+        note, = report["assessments"]
+        self.assertEqual(note["type"], "insufficient_evidence")
+        self.assertEqual(note["clause_ids"], [])
+        missing = [fact["name"] for fact in result["bundle"]["facts"]
+                   if fact["state"] != "known" and not fact["is_calculation"]]
+        self.assertTrue(missing)
+        self.assertTrue(all(any(item.startswith(name) for item in note["required_materials"]) for name in missing))
+        self.assertEqual(report["batch_summary"]["assessments"], [note])
+        service.validate_saved_analysis(report, result["bundle"])
+        note["required_materials"].clear()
+        with self.assertRaises(ValueError):
+            service.validate_saved_analysis(report, result["bundle"])
+
     def test_http_retrieve_and_check_runs_persist_agent_loop_and_preserve_recheck_hash(self):
         # The whole method runs against synthetic fixture rules (R01/R03) that
         # live outside the rules/ directory, so the identity allowlist built
@@ -649,7 +856,7 @@ class AgentLoopHTTPTests(unittest.TestCase):
         identity_filter = patch("webapp.knowledge_evidence.task_check_ids", return_value=None)
         identity_filter.start()
         self.addCleanup(identity_filter.stop)
-        task = self._task()
+        task = self._task(with_support=True)
         reflect_turn = {"n": 0}
 
         def chat_provider(system, payload, failure, **kwargs):
@@ -671,16 +878,25 @@ class AgentLoopHTTPTests(unittest.TestCase):
                 return {
                     "checklist": {k: True for k in agent_loop.CHECKLIST_KEYS},
                     "missing_legal_needs": [],
+                    "resolved_legal_needs": _confirm_pending(payload),
                 }, "reflect-provider"
             if "自主补检增量复审" in system:
                 cids = payload["response_constraints"]["allowed_clause_ids"]
-                return {"assessments": [{
+                self.assertEqual(cids, [f"L{index}" for index in range(1, len(cids) + 1)])
+                self.assertEqual(cids, [clause["clause_id"] for clause in payload["policy_leads"]])
+                self.assertTrue(all("clause_ids" not in prior for prior in payload["prior_assessments"]))
+                scoped = {
                     "type": payload["response_constraints"]["required_type"],
                     "text": "纯合成增量补充说明，已引用补充条款。",
                     "rule_id": payload["check"]["rule_id"],
                     "clause_ids": cids,
                     "source_ids": [], "amounts": [], "dates": [], "required_materials": [],
-                }]}, "delta-provider"
+                }
+                return {"assessments": [
+                    {**scoped, "text": "越界引用。", "clause_ids": [cids[0], "CL01"]},
+                    scoped,
+                    {**scoped, "text": "金额不能脱离证据直接引用。", "amounts": [{"metric_id": "invalid", "value": "5"}]},
+                ]}, "delta-provider"
             evidence = [*payload["policy_evidence"], *payload["policy_leads"]]
             return {"assessments": [{
                 "type": payload["response_constraints"]["required_type"],
@@ -708,6 +924,13 @@ class AgentLoopHTTPTests(unittest.TestCase):
             self.assertIn("CL-VAT-SUP1", {e["clause_id"] for e in data["bundle"]["retrieval_trace"]["excluded"]
                                           if e["stage"] == "relevance"})
         self.assertIn("CL-VAT-SUP1", [c["clause_id"] for c in ai["agent_loop"]["supplemental_clauses"]])
+        delta, = ai["agent_loop"]["delta_batch_results"]
+        self.assertEqual(delta["discarded_assessments"], 2)
+        kept, = delta["assessments"]
+        self.assertIn("CL-VAT-SUP1", kept["clause_ids"])
+        self.assertNotIn("CL01", kept["clause_ids"])
+        self.assertEqual(set(kept["clause_ids"]), set(delta["clause_ids"]))
+        self.assertEqual(ai["models"].count("delta-provider"), 1)
         # Saved analysis validation must pass including delta batches and batch_summary
         service.validate_saved_analysis(ai, data["bundle"])
         # Export report evidence must include cited supplemental clause
@@ -723,7 +946,7 @@ class AgentLoopHTTPTests(unittest.TestCase):
         self.assertEqual(recheck.json()["reused_rule_ids"], ["R01"])
 
         # Also test multi-rule streaming check-runs with agent_max_rounds=4 (no SQLite lock issues)
-        task2 = self._task()
+        task2 = self._task(with_support=True)
         reflect_turn["n"] = 0
         with self._gate(), patch("webapp.knowledge._chat_json", side_effect=chat_provider):
             run_resp = self.client.post("/api/knowledge/check-runs", json={

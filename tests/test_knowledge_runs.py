@@ -74,7 +74,8 @@ class CheckRunTests(unittest.TestCase):
             if 'R02' in args[4].get('tax_checks', {}):
                 first_saved.set()
             return result
-        def provider(*args):
+        analyze = service.analyze
+        def analyze_concurrently(package):
             nonlocal active, peak
             with lock:
                 active += 1
@@ -82,12 +83,13 @@ class CheckRunTests(unittest.TestCase):
             barrier.wait(timeout=10)
             # Prove that one result is saved before its siblings finish, without
             # depending on sleep precision or the order of simultaneous futures.
-            if args[1]['check']['rule_id'] != 'R02':
+            if package['check']['rule_id'] != 'R02':
                 self.assertTrue(first_saved.wait(timeout=10), 'first result must be saved while siblings still run')
             with lock:
                 active -= 1
-            return self.answer(*args)
-        with self.gate(), patch('webapp.knowledge._chat_json', side_effect=provider), \
+            return analyze(package)
+        with self.gate(), patch('webapp.knowledge._chat_json', side_effect=self.answer), \
+                patch.object(service, 'analyze', side_effect=analyze_concurrently), \
                 patch.object(batches, '_append', side_effect=save), \
                 patch.object(batches, 'read', side_effect=AssertionError('full history must not be loaded')), \
                 patch.object(batches, 'read_current', wraps=batches.read_current) as read:
