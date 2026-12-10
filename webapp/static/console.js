@@ -91,7 +91,7 @@ function prepareWorkspacePanel(id) {
   if (preparedPanels.has(id)) return Promise.resolve();
   if (panelPreparations.has(id)) return panelPreparations.get(id);
   const preparation = (async () => {
-    const versions={"core-inputs.js":"20261208-react-retrieval","enterprise.js":"20261207-financial-alignment","knowledge-retrieval.js":"20261209-kg-evidence-polish","graph.js":"20261209-kg-boundary-off"};
+    const versions={"core-inputs.js":"20261208-react-retrieval","enterprise.js":"20261207-financial-alignment","knowledge-retrieval.js":"20261209-kg-evidence-polish","graph.js":"20261210-graph-preview"};
     const load = name => loadClientScript("/" + name + "?v=" + (versions[name]||"20261029-teaching-names-12"));
     if (["uploadPanel", "auditPanel", "historyPanel", "trainingPanel", "knowledgePanel"].includes(id)) {
       await Promise.all([load("core-inputs.js"), load("enterprise.js")]);

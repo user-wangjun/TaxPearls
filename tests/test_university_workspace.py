@@ -523,6 +523,26 @@ class UniversityWorkspaceTests(unittest.TestCase):
         self.assertEqual(initial['nodes'], [n for n in full['nodes'] if n['id'] in ids])
         self.assertEqual(initial['edges'], [e for e in full['edges'] if e['source'] in ids and e['target'] in ids])
         self.assertLess(len(initial['nodes']), len(full['nodes']))
+        preview_response = self.client.get('/api/knowledge/graph?initial=1&preview=1')
+        self.assertEqual(preview_response.status_code, 200, preview_response.text)
+        preview = preview_response.json()
+        expanded = ids | {edge['target'] for edge in full['edges'] if edge['source'] in ids}
+        expanded |= {edge['source'] for edge in full['edges'] if edge['target'] in ids}
+        self.assertTrue(preview['partial'])
+        self.assertEqual(preview['preview_center'], root)
+        self.assertEqual(set(preview['expandable_nodes']), ids)
+        self.assertEqual(set(preview['filter_options']['tax_types']),
+                         {n['tax_type'] for n in full['nodes'] if n.get('tax_type')})
+        self.assertEqual(set(preview['filter_options']['regions']),
+                         {n['region'] for n in full['nodes'] if n.get('region')
+                          and n.get('rule_level') in {'provincial', 'municipal'}})
+        self.assertTrue(all('record_id' not in n and 'execution_json' not in n for n in preview['nodes']))
+        self.assertEqual(preview['nodes'], [n for n in full['nodes'] if n['id'] in expanded])
+        self.assertEqual(preview['edges'], [e for e in full['edges']
+                                           if e['source'] in expanded and e['target'] in expanded])
+        self.assertLess(len(preview_response.content), len(self.client.get('/api/knowledge/graph').content) // 10)
+        self.assertEqual(self.client.get('/api/knowledge/graph?preview=1').status_code, 422)
+        self.assertEqual(self.client.get('/api/knowledge/graph?initial=1&preview=1&taxpayer_id=other').status_code, 422)
         self.assertEqual(self.client.get('/api/knowledge/graph?initial=1&taxpayer_id=other').status_code, 422)
         self.assertEqual(self.client.get('/api/knowledge/graph?initial=1&audit_id=other').status_code, 422)
         self.client.cookies.clear()

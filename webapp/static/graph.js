@@ -23,7 +23,7 @@ const NODE_VALUE_TEXT={
 };
 let graphAllowed=new Set();
 let graphMatchedCount=0;
-let graphFullLoad=null,graphFilterRequest=0;
+let graphFullLoad=null,graphFilterRequest=0,graphFilterTimer;
 for(const [kind,[label,color]]of Object.entries(graphKinds)){const item=el("span",null,label);item.style.setProperty("--node-color",color);$("graphLegend").append(item);}
 function graphCurrent(ticket,owner){return ticket===graphRequest&&currentUser?.id===owner&&$("knowledgePanel").classList.contains("active");}
 function updateGraphLegend(){
@@ -34,7 +34,7 @@ function updateGraphStats(){
   $("graphCount").textContent=graphVisible.size?graphVisible.size+" 个节点 · "+graphData.edges.filter(e=>graphVisible.has(e.source)&&graphVisible.has(e.target)).length+" 条关系"+(graphMatchedCount>graphVisible.size?`；匹配 ${graphMatchedCount} 个节点，当前展示前 ${graphVisible.size} 个，可搜索全部知识或按地区缩小范围。`:""):graphData.partial?"正在载入政策关联…":"没有匹配的节点，请调整筛选";
 }
 function clearGraph(message=""){
-  graphFullLoad=null;graphFilterRequest++;
+  graphFullLoad=null;graphFilterRequest++;clearTimeout(graphFilterTimer);
   stopNodeQuestion();nodeQuestionHistory=[];nodeQuestionKey=null;
   graphSelected=null;graphData={nodes:[],edges:[]};graphVisible=new Set();graphAllowed=new Set();graphPositions=new Map();graphFocused=false;graphTransform={x:0,y:0,k:1};graphDrag=null;updateGraphRegions();
   for(const id of ["knowledgeDetail","graphMessages","graphSummary"])$(id).replaceChildren();
@@ -55,16 +55,17 @@ async function loadGraph({throwOnError=false}={}){
   try{
     const params=new URLSearchParams();
     const initial=["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"].every(id=>!$(id).value);
-    if(initial)params.set("initial","1");
-    const data=await api(currentUser?.org_type==="university"?"/api/training/knowledge/graph"+(initial?"?initial=1":""):"/api/knowledge/graph"+(params.size?"?"+params:""));if(!graphCurrent(ticket,owner))return;
-    graphData=data;graphPositions=new Map();graphFocused=false;graphTransform={x:0,y:0,k:1};
+    const teaching=currentUser?.org_type==="university";
+    if(initial){params.set("initial","1");if(!teaching)params.set("preview","1");}
+    const data=await api(teaching?"/api/training/knowledge/graph"+(initial?"?initial=1":""):"/api/knowledge/graph"+(params.size?"?"+params:""));if(!graphCurrent(ticket,owner))return;
+    graphData=data;graphSelected=data.preview_center||null;graphPositions=new Map();graphFocused=false;graphTransform={x:0,y:0,k:1};
     updateGraphLegend();
     if(data.boundary){$("graphCoverage").hidden=false;$("graphCoverage").textContent=data.boundary;}
     if(data.related_paths?.truncated){$("graphCoverage").hidden=false;$("graphCoverage").textContent=`关联方网络仅展示前 ${data.related_paths.shown} 条已复核关系候选路径，并非全部交易；G-001 的冻结结论仍基于全部路径，命中证据卡最多展示前 20 条。请结合原始台账核对其余路径。`;}
     $("graphAIStatus").textContent=data.ai.configured?"":"AI 尚未连接，请先配置模型。";$("graphAIStatus").hidden=data.ai.configured;
     $("graphSend").disabled=!data.ai.configured||graphBusy;
     updateGraphRegions();filterGraph(true);if(data.empty)$("graphCount").textContent="暂无关系数据。";
-    if(data.partial)setTimeout(()=>{if(graphCurrent(ticket,owner)&&graphData===data)ensureGraphComplete();},0);
+    if(data.partial&&!data.expandable_nodes)setTimeout(()=>{if(graphCurrent(ticket,owner)&&graphData===data)ensureGraphComplete();},0);
   }catch(e){if(graphCurrent(ticket,owner)){clearGraph(e.message);if(throwOnError)throw e;}}
 }
 async function ensureGraphComplete(){
@@ -89,17 +90,31 @@ async function ensureGraphComplete(){
 }
 function updateGraphRegions(){
   const select=$("graphRegion"),previous=select.value;select.replaceChildren();option(select,"","全部地域");
-  const regions=[...new Set(graphData.nodes.filter(n=>n.kind==="rule"&&["provincial","municipal"].includes(n.rule_level)&&n.region).map(n=>n.region))].sort((a,b)=>a.localeCompare(b,"zh-CN"));
+  const regions=Array.from(graphData.filter_options?.regions||new Set(graphData.nodes.filter(n=>n.kind==="rule"&&["provincial","municipal"].includes(n.rule_level)&&n.region).map(n=>n.region))).sort((a,b)=>a.localeCompare(b,"zh-CN"));
   for(const region of regions)option(select,region,region);
   if(regions.includes(previous))select.value=previous;
   updateGraphRegionAvailability();
   const taxes=$("graphTaxType"),previousTax=taxes.value;taxes.replaceChildren();option(taxes,"","全部税种");
-  const types=[...new Set(graphData.nodes.map(n=>n.tax_type).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh-CN"));
+  const types=Array.from(graphData.filter_options?.tax_types||new Set(graphData.nodes.map(n=>n.tax_type).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"zh-CN"));
   for(const type of types)option(taxes,type,type);
   if(types.includes(previousTax))taxes.value=previousTax;
 }
 function updateGraphRegionAvailability(){const select=$("graphRegion"),useless=$("graphRuleLevel").value==="national";select.disabled=useless;if(useless&&select.value){select.value="";}}
-for(const id of ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"])$(id).addEventListener(id==="knowledgeSearch"?"input":"change",async()=>{if(id==="graphRuleLevel")updateGraphRegionAvailability();if(id==="graphPeriodStart"||id==="graphPeriodEnd")updateGraphPeriodAll();const request=++graphFilterRequest;if(!await ensureGraphComplete()||request!==graphFilterRequest)return;graphFocused=false;graphTransform={x:0,y:0,k:1};filterGraph();});
+for(const id of ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"]){
+  const typing=id==="knowledgeSearch";
+  $(id).addEventListener(typing?"input":"change",()=>{
+    if(id==="graphRuleLevel")updateGraphRegionAvailability();
+    if(id==="graphPeriodStart"||id==="graphPeriodEnd")updateGraphPeriodAll();
+    const request=++graphFilterRequest,ticket=graphRequest,owner=currentUser?.id;
+    clearTimeout(graphFilterTimer);
+    const apply=async()=>{
+      if(!graphCurrent(ticket,owner)||request!==graphFilterRequest||!await ensureGraphComplete()||request!==graphFilterRequest)return;
+      graphFocused=false;graphTransform={x:0,y:0,k:1};filterGraph();
+    };
+    if(typing)graphFilterTimer=setTimeout(apply,150);
+    else apply();
+  });
+}
 function updateGraphPeriodAll(){const btn=$("graphPeriodAll");if(!btn)return;btn.hidden=!$("graphPeriodStart").value&&!$("graphPeriodEnd").value;}
 $("graphPeriodAll").addEventListener("click",()=>{const hadValue=$("graphPeriodStart").value||$("graphPeriodEnd").value;$("graphPeriodStart").value="";$("graphPeriodEnd").value="";updateGraphPeriodAll();if(!hadValue)return;$("graphPeriodStart").dispatchEvent(new Event("change"));$("graphPeriodEnd").dispatchEvent(new Event("change"));});
 updateGraphPeriodAll();
@@ -197,7 +212,10 @@ function drawGraph(){
   $("graphOverview").classList.toggle("selected",!graphFocused);$("graphFocus").classList.toggle("selected",graphFocused);
   updateGraphStats();
 }
-function selectGraphNode(id){graphSelected=id;drawGraph();renderNode();}
+function selectGraphNode(id){
+  graphSelected=id;drawGraph();renderNode();
+  if(graphData.partial&&!hasPreviewNeighborhood([id]))ensureGraphComplete();
+}
 function renderNode(){
   const box=$("knowledgeDetail"),n=graphData.nodes.find(n=>n.id===graphSelected);box.replaceChildren();updateAIContext();if(!n){box.append(el("p","empty","选择节点查看来源和关联。"));return;}
   const badge=el("span","node-kind",graphKinds[n.kind][0]);badge.style.color=graphKinds[n.kind][1];
@@ -230,19 +248,36 @@ function updateAIContext(){
 }
 
 function focusGraph(){if(!graphSelected)return;graphFocused=true;graphVisible=neighbors(new Set([graphSelected]));limitGraphView();layoutGraph();graphTransform={x:0,y:0,k:1};drawGraph();}
-$("graphFocus").addEventListener("click",async()=>{if(await ensureGraphComplete())focusGraph();});
-$("graphExpand").addEventListener("click",async()=>{if(!await ensureGraphComplete())return;graphVisible=neighbors(graphVisible);layoutGraph();drawGraph();});
-function clearGraphFilters(){for(const id of ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"])$(id).value="";updateGraphRegions();updateGraphPeriodAll();}
+function hasPreviewNeighborhood(ids){
+  const available=graphData.expandable_nodes;
+  return available&&[...ids].every(id=>available.includes(id));
+}
+$("graphFocus").addEventListener("click",async()=>{
+  if(graphSelected&&(hasPreviewNeighborhood([graphSelected])||await ensureGraphComplete()))focusGraph();
+});
+async function expandGraph(){
+  if(!graphVisible.size)return;
+  if(!hasPreviewNeighborhood(graphVisible)&&!await ensureGraphComplete())return;
+  graphVisible=neighbors(graphVisible);
+  if(!graphData.taxpayer_id&&!graphData.audit_id)limitGraphView();
+  layoutGraph();drawGraph();
+}
+$("graphExpand").addEventListener("click",expandGraph);
+function clearGraphFilters(){graphFilterRequest++;clearTimeout(graphFilterTimer);for(const id of ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"])$(id).value="";updateGraphRegions();updateGraphPeriodAll();}
 $("graphOverview").addEventListener("click",async()=>{if(!await ensureGraphComplete())return;graphFocused=false;clearGraphFilters();graphTransform={x:0,y:0,k:1};filterGraph();});
 $("graphCenter").addEventListener("click",()=>{graphTransform={x:0,y:0,k:1};layoutGraph();drawGraph();});
-$("graphReset").addEventListener("click",()=>{clearGraphFilters();graphSelected=null;graphFocused=false;graphDrag=null;graphDragged=false;graphPositions=new Map();graphTransform={x:0,y:0,k:1};filterGraph(true);graphTab(false);if(graphData.empty)$("graphCount").textContent="暂无关系数据。";});
-function zoomGraph(factor,p={x:480,y:340}){const old=graphTransform.k,k=Math.max(.35,Math.min(3,old*factor));graphTransform.x=p.x-(p.x-graphTransform.x)*k/old;graphTransform.y=p.y-(p.y-graphTransform.y)*k/old;graphTransform.k=k;drawGraph();}
+$("graphReset").addEventListener("click",()=>{clearGraphFilters();graphSelected=graphData.preview_center||null;graphFocused=false;graphDrag=null;graphDragged=false;graphPositions=new Map();graphTransform={x:0,y:0,k:1};filterGraph(true);graphTab(false);if(graphData.empty)$("graphCount").textContent="暂无关系数据。";});
+function transformGraph(){
+  const {x,y,k}=graphTransform;
+  graphCanvas.lastElementChild?.setAttribute("transform",`translate(${x} ${y}) scale(${k})`);
+}
+function zoomGraph(factor,p={x:480,y:340}){const old=graphTransform.k,k=Math.max(.35,Math.min(3,old*factor));graphTransform.x=p.x-(p.x-graphTransform.x)*k/old;graphTransform.y=p.y-(p.y-graphTransform.y)*k/old;graphTransform.k=k;transformGraph();}
 $("graphZoomIn").addEventListener("click",()=>zoomGraph(1.2));$("graphZoomOut").addEventListener("click",()=>zoomGraph(1/1.2));
 function svgPoint(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(graphCanvas.getScreenCTM().inverse());}
 graphCanvas.addEventListener("wheel",e=>{e.preventDefault();zoomGraph(e.deltaY<0?1.1:1/1.1,svgPoint(e));},{passive:false});
 let graphDrag=null,graphDragged=false;
 graphCanvas.addEventListener("pointerdown",e=>{if(e.button!==0)return;const p=svgPoint(e);graphDragged=false;graphDrag={id:e.target.closest("[data-node]")?.getAttribute("data-node"),p};});
-window.addEventListener("pointermove",e=>{if(!graphDrag)return;const p=svgPoint(e),dx=p.x-graphDrag.p.x,dy=p.y-graphDrag.p.y;if(Math.abs(dx)+Math.abs(dy)>2)graphDragged=true;if(!graphDragged)return;if(graphDrag.id){const n=graphPositions.get(graphDrag.id);n.x+=dx/graphTransform.k;n.y+=dy/graphTransform.k;}else{graphTransform.x+=dx;graphTransform.y+=dy;}graphDrag.p=p;drawGraph();});
+window.addEventListener("pointermove",e=>{if(!graphDrag)return;const p=svgPoint(e),dx=p.x-graphDrag.p.x,dy=p.y-graphDrag.p.y;if(Math.abs(dx)+Math.abs(dy)>2)graphDragged=true;if(!graphDragged)return;graphDrag.p=p;if(graphDrag.id){const n=graphPositions.get(graphDrag.id);if(!n)return;n.x+=dx/graphTransform.k;n.y+=dy/graphTransform.k;drawGraph();}else{graphTransform.x+=dx;graphTransform.y+=dy;transformGraph();}});
 window.addEventListener("pointerup",()=>{graphDrag=null;});window.addEventListener("pointercancel",()=>{graphDrag=null;});
 function graphTab(ai){$("graphAssistant").hidden=!ai;$("knowledgeDetail").hidden=ai;$("nodeTab").classList.toggle("active",!ai);$("aiTab").classList.toggle("active",ai);}
 $("nodeTab").addEventListener("click",()=>graphTab(false));$("aiTab").addEventListener("click",()=>graphTab(true));

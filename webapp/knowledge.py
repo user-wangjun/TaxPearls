@@ -278,7 +278,7 @@ def present_graph(graph, db):
     return {**graph, 'nodes': nodes, 'edges': edges}
 
 
-def public_graph(db, rules, *, teaching=False, initial=False, present=False):
+def public_graph(db, rules, *, teaching=False, initial=False, present=False, preview=False):
     """One public-policy catalog and graph contract for both workspaces.
 
     Learning objects reference canonical rule IDs. They never assert a legal
@@ -294,8 +294,22 @@ def public_graph(db, rules, *, teaching=False, initial=False, present=False):
     node_ids = {row['target_id'] for row in db.execute(
         "SELECT target_id FROM knowledge_point_link WHERE target_type='rule'")
     } if initial_teaching else None
-    graph = policy_graph.graph(db, selected, node_ids=node_ids, focus_first=initial and not teaching)
+    graph = policy_graph.graph(db, selected, node_ids=node_ids, focus_first=initial and not teaching,
+                               preview=preview)
     graph.update(public_source='shared_policy_catalog', view='public_policy')
+    if graph.get('expandable_nodes'):
+        # Region and tax filters must offer the entire catalog even on the first paint.
+        policy_regions = db.execute(
+            "SELECT DISTINCT applicable_region FROM TaxRule WHERE rule_type='policy_rule' "
+            "AND applicable_region LIKE 'CN-%' AND execution_json IS NULL AND conversion_json IS NULL")
+        regions = {'广东省' if row[0] == 'CN-GD' else row[0] for row in policy_regions}
+        regions.update(rule.region.strip() for rule in rules if rule.rule_level in {'provincial', 'municipal'}
+                       and rule.region.strip())
+        tax_types = db.execute(
+            "SELECT tax_type FROM Policy UNION SELECT tax_type FROM TaxRule "
+            "WHERE execution_json IS NULL AND conversion_json IS NULL")
+        taxes = {row[0] for row in tax_types if row[0]} | {rule.tax_type for rule in rules if rule.tax_type}
+        graph['filter_options'] = {'regions': sorted(regions), 'tax_types': sorted(taxes)}
     if initial_teaching:
         graph['partial'] = True
     if not teaching:
