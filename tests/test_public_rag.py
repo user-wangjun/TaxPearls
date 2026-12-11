@@ -94,6 +94,31 @@ class RetrievalTests(unittest.TestCase):
                 self.assertEqual(rag.semantic.call_args.args[1],question)
                 self.assertEqual(payload['question'],question)
 
+    def test_mixed_query_routes_keep_both_topics_near_the_front(self):
+        question = '怎么查进项税额的凭证要求？广东契税的地区规定又是什么？'
+        searches = ['进项税额抵扣凭证要求', '广东契税地区条件']
+        plan = {'status': 'used', 'queries': searches, 'subquestions': [
+            {'quote': quote + '？', 'queries': [search], 'unresolved_reference': ''}
+            for quote, search in zip(question.split('？'), searches)]}
+        payload, _ = rag.retrieve(self.db, question, query_plan=plan)
+        self.assertEqual([part['id'] for part in payload['question_parts']], ['Q1', 'Q2'])
+        self.assertEqual({node['clause_id'] for node in payload['nodes'][:2]}, {'credit', 'gd-rate'})
+        matched = {node['clause_id']: node.get('matched_question_ids', []) for node in payload['nodes']}
+        self.assertIn('Q1', matched['credit'])
+        self.assertIn('Q2', matched['gd-rate'])
+        self.assertNotIn('sh-rate', [node['clause_id'] for node in payload['nodes']])
+
+    def test_split_fallback_does_not_drop_an_explicit_subquestion(self):
+        question = '什么是进项税额？我们这笔能抵扣吗？'
+        plan = {'status': 'used', 'queries': ['进项税额定义'], 'subquestions': [
+            {'quote': '什么是进项税额？', 'queries': ['进项税额定义'], 'unresolved_reference': ''}]}
+        for planning in (plan, {'status': 'fallback'}):
+            with self.subTest(planning=planning):
+                payload, _ = rag.retrieve(self.db, question, query_plan=planning)
+                self.assertEqual([part['question'] for part in payload['question_parts']],
+                                 ['什么是进项税额？', '我们这笔能抵扣吗？'])
+                self.assertIn('credit', [node['clause_id'] for node in payload['nodes']])
+
     def test_source_check_cost_is_budgeted_without_silently_dropping_checks(self):
         body='\n'.join('不可省略核对：第'+str(i)+'类主体不得享受该项优惠。' for i in range(30))
         self.db.execute("UPDATE Clause SET content=? WHERE clause_id='credit'",(body,))
@@ -323,7 +348,7 @@ class RetrievalTests(unittest.TestCase):
                             (cid, 'national', cid, index, '合成扩展主题说明。' * 50, 'parsed'))
         with patch.object(rag, 'subject_queries', return_value=['扩展主题']), \
              patch.object(rag, 'semantic', return_value={
-                 'status': 'ready', 'hits': [('credit', .9)], 'facet_hits': distractors}):
+                 'status': 'ready', 'hits': [('credit', .9)], 'facets': {'其他主题': distractors}}):
             payload, manifest = rag.retrieve(self.db, '解释这笔业务', budget=3000)
         self.assertEqual(payload['nodes'][0]['clause_id'], 'credit')
         self.assertEqual(next(n['content'] for n in payload['nodes'] if n['clause_id']=='credit'),
@@ -501,7 +526,7 @@ class RetrievalTests(unittest.TestCase):
 
     def test_multi_topic_retrieval_keeps_secondary_subject_evidence(self):
         self.db.execute("UPDATE Policy SET tax_type='TAX_ADMIN' WHERE policy_id='national'")
-        with patch.object(rag,'semantic',return_value={'status':'ready','hits':[('credit',.9)],'facet_hits':[('refund',.85)]}):
+        with patch.object(rag,'semantic',return_value={'status':'ready','hits':[('credit',.9)],'facets':{'退税申请':[('refund',.85)]}}):
             payload,_=rag.retrieve(self.db,'工资改为咨询费后开票')
         self.assertIn('refund',[n['clause_id'] for n in payload['nodes']])
 
@@ -630,6 +655,25 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
     def package(self):
         nodes = [{'id': 'S1', 'label': '合成测试原文', 'content': '合成测试：存在例外。'}]
         return {'nodes': nodes, 'question': '解释'}, {'content_hash': 'test', 'node_ids': ['S1']}
+
+    async def test_multipart_missing_duplicate_or_unfounded_answer_never_streams(self):
+        payload, manifest = self.package()
+        payload['question_parts'] = [
+            {'id': 'Q1', 'question': '什么是进项税额？', 'unresolved_reference': ''},
+            {'id': 'Q2', 'question': '我们这笔能抵扣吗？', 'unresolved_reference': '这笔'}]
+        clear = {'id': 'Q1', 'status': 'answerable', 'citations': ['S1'], 'answer': '说明[S1]。'}
+        invalid_parts = [[clear], [clear, clear],
+                         [clear, {**clear, 'id': 'Q2', 'citations': ['S99'], 'answer': '说明[S99]。'}],
+                         [clear, {'id': 'Q2', 'status': 'clarify', 'citations': [], 'answer': '哪笔？有凭证吗？'}],
+                         [clear, {'id': 'Q2', 'status': 'clarify', 'citations': [],
+                                  'answer': '这笔肯定能抵扣。你有凭证吗？'}]]
+        for result in [[], *({'summary': '', 'parts': parts} for parts in invalid_parts)]:
+            async def upstream(*args, **kwargs):
+                yield json.dumps(result)
+            with self.subTest(result=result), patch.object(node_qa, 'chat_stream', upstream):
+                events = [e async for e in rag.answer_events(AISettings(), payload, manifest, max_tokens=1024)]
+                self.assertEqual([event['type'] for event in events], ['context', 'error'])
+                self.assertEqual(events[-1]['error_code'], 'output_validation')
 
     async def test_source_exclusions_are_preserved_for_expansion_without_extending_model_answer(self):
         payload,manifest=self.package()
@@ -835,6 +879,109 @@ class GenerationPlanTests(unittest.TestCase):
 
 class EndpointTests(unittest.TestCase):
     setUp = test_node_qa.EndpointTests.setUp
+
+    def test_mixed_question_answers_before_followup_and_runs_one_plan_and_generation(self):
+        from webapp import query_planning
+        from tests.test_query_planning import CAPABILITY
+        with module.store.connect() as db:
+            fixtures(db)
+        ambiguous, clear = '我们这笔能抵扣吗？', '什么是进项税额？'
+        searches = ['增值税进项抵扣凭证要求', '增值税进项税额定义']
+        plan = {'queries': searches, 'facts': [], 'periods': [], 'subquestions': [
+            {'quote': ambiguous, 'queries': searches[:1], 'unresolved_reference': '这笔'},
+            {'quote': clear, 'queries': searches[1:], 'unresolved_reference': ''}]}
+        seen = []
+
+        async def upstream(settings, messages, **kwargs):
+            self.assertIn('json', messages[0]['content'].casefold())
+            payload = json.loads(messages[-1]['content'])
+            seen.append(payload)
+            sid = next(node['id'] for node in payload['nodes'] if '应核对凭证' in node['content'])
+            yield json.dumps({'summary': '依据合成原文', 'parts': [
+                {'id': 'Q1', 'status': 'clarify', 'citations': [], 'answer': '这笔交易取得了什么凭证？'},
+                {'id': 'Q2', 'status': 'answerable', 'citations': [sid], 'answer': f'合成资料说明[{sid}]。'}]})
+
+        settings = AISettings(enabled=True, api_key='synthetic', max_calls=2)
+        with patch('webapp.ai_keys.apply', return_value=settings), \
+             patch('webapp.ai_keys.capability', return_value=CAPABILITY), \
+             patch.object(query_planning, 'chat_content', return_value=json.dumps(plan)) as planning, \
+             patch.object(rag, 'semantic', return_value={'status': 'not_ready', 'hits': []}), \
+             patch.object(node_qa, 'chat_stream', upstream):
+            response = self.client.post('/api/knowledge/rag-ask', json={'question': ambiguous + clear})
+        self.assertEqual(response.status_code, 200)
+        planning.assert_called_once()
+        self.assertEqual(len(seen), 1)
+        self.assertEqual([part['question'] for part in seen[0]['question_parts']], [ambiguous, clear])
+        final = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')][-1]
+        self.assertEqual(final['type'], 'done')
+        self.assertEqual([(part['question'], part['status']) for part in final['parts']],
+                         [(clear, 'answerable'), (ambiguous, 'clarify')])
+        self.assertIn('取得了什么凭证？', final['parts'][1]['answer'])
+        self.assertEqual(len(final['citations']), 1)
+
+    def test_targeted_zero_hit_clarification_is_distinct_from_missing_public_sources(self):
+        settings = AISettings(enabled=True, api_key='synthetic')
+        with patch('webapp.ai_keys.apply', return_value=settings), patch.object(node_qa, 'chat_stream') as upstream:
+            for question, status, message in [
+                ('这个优惠还能用吗？', 'clarify', '你指的是哪一项税收优惠？'),
+                ('研发费用加计扣除的比例是多少？', 'insufficient', '未找到足够相关的原文')]:
+                with self.subTest(question=question):
+                    response = self.client.post('/api/knowledge/rag-ask', json={'question': question})
+                    self.assertEqual(response.status_code, 200)
+                    final = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')][-1]
+                    self.assertEqual(final['status'], status)
+                    self.assertIn(message, final['answer'])
+            response = self.client.post('/api/knowledge/rag-ask', json={
+                'question': '这个优惠还能用吗？研发费用加计扣除的比例是多少？'})
+            self.assertEqual(response.status_code, 200)
+            final = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')][-1]
+            self.assertEqual([part['status'] for part in final['parts']], ['insufficient', 'clarify'])
+            upstream.assert_not_called()
+
+    def test_isolated_policy_reference_skips_provider_and_retrieval_but_a_followup_does_not(self):
+        from webapp import query_planning
+        with module.store.connect() as db:
+            fixtures(db)
+        with patch('webapp.ai_keys.apply', return_value=AISettings()), \
+             patch.object(query_planning, 'plan_query') as planning, \
+             patch.object(rag, 'retrieve', wraps=rag.retrieve) as retrieve, \
+             patch.object(node_qa, 'chat_stream') as upstream:
+            response = self.client.post('/api/knowledge/rag-ask', json={'question': '这个优惠还能用吗？'})
+            events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(events[0]['manifest']['retrieval_mode'], 'not_run')
+            self.assertEqual(events[0]['manifest']['query_planning']['reason'], 'unresolved_policy_reference')
+            self.assertEqual(events[-1]['answer'], '你指的是哪一项税收优惠？')
+            retrieve.assert_not_called()
+            planning.assert_not_called()
+            upstream.assert_not_called()
+
+            self.client.post('/api/knowledge/rag-ask', json={
+                'question': '这个优惠还能用吗？', 'previous_questions': ['解释研发费用加计扣除']})
+            retrieve.assert_called_once()
+
+    def test_followup_retrieves_the_selected_part_with_supplemented_facts(self):
+        with module.store.connect() as db:
+            fixtures(db)
+        seen = []
+
+        async def upstream(settings, messages, **kwargs):
+            payload = json.loads(messages[-1]['content'])
+            seen.append(payload)
+            sid = payload['nodes'][0]['id']
+            yield json.dumps({'status': 'answerable', 'citations': [sid], 'summary': '', 'answer': f'说明[{sid}]。'})
+
+        with patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
+             patch.object(rag, 'semantic', return_value={'status': 'not_ready', 'hits': []}) as semantic, \
+             patch.object(node_qa, 'chat_stream', upstream):
+            response = self.client.post('/api/knowledge/rag-ask', json={
+                'question': '取得了增值税凭证', 'followup_to': '该笔进项税额能抵扣吗？',
+                'previous_questions': ['什么是退税？该笔进项税额能抵扣吗？']})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('"type": "done"', response.text)
+        self.assertEqual(seen[0]['question'], '该笔进项税额能抵扣吗？\n补充信息：取得了增值税凭证')
+        self.assertNotIn('question_parts', seen[0])
+        self.assertNotIn('退税', semantic.call_args.args[1])
 
     def test_query_plan_is_used_before_retrieval_without_changing_question_or_answer_effort(self):
         from webapp import query_planning

@@ -7,29 +7,32 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
 // Sending consumes the question immediately; delayed answers cannot erase a new draft.
 (async()=>{
   const source=fs.readFileSync("webapp/static/graph.js","utf8");
-  const code=source.slice(source.indexOf("async function readNodeStream("),source.indexOf("function ragSourceCard("))
-    +source.slice(source.indexOf("function ragRetrievalProcess("),source.indexOf('$("graphQuestionForm").addEventListener("submit"'))
-    +source.slice(source.indexOf('$("graphQuestionForm").addEventListener("submit"'),source.indexOf("let graphResizeTimer;"));
+  const code=source.slice(source.indexOf("const ragFollowupDraft="),source.indexOf('$("graphAskPublic").addEventListener'))
+    +source.slice(source.indexOf("async function readNodeStream("),source.indexOf("let graphResizeTimer;"));
   function setup(mode="rag"){
     const nodes=new Map();let submit,resolve,reject,stream;
-    const element=(tag,cls,text="")=>({tag,className:cls,textContent:text,value:"",children:[],dataset:{},
+    const element=(tag,cls,text="")=>({tag,className:cls,textContent:text,value:"",children:[],dataset:{},focus(){},
       append(...items){this.children.push(...items);},insertBefore(item,before){this.children.splice(this.children.indexOf(before),0,item);},
-      querySelectorAll(){return [];},addEventListener(type,handler){if(type==="submit")submit=handler;}});
+      replaceChildren(...items){this.textContent="";this.children=items;},querySelectorAll(){return [];},
+      addEventListener(type,handler){if(type==="submit")submit=handler;if(type==="click")this.click=handler;}});
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
-    const request=new Promise((yes,no)=>{resolve=yes;reject=no;});
     const calls=[];
-    const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return request;};
+    const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
     const ctx={$:get,el:element,AbortController,TextDecoder,Uint8Array,currentUser:{id:"owner"},
       graphSelected:mode==="rag"?null:"rule",graphData:{ai:{configured:true},...(mode==="enterprise"?{audit_id:"audit",taxpayer_id:"company"}:{})},
-      graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,
+      graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,ragFollowup:null,
       nodeGateLabels:{},graphRagMode:()=>mode==="rag",graphCurrent:(version,owner)=>version===ctx.graphRequest&&owner===ctx.currentUser.id,
-      fetch:send,api:send};
+      fetch:send,api:send,formatPolicySourceLocation:()=>""};
     vm.createContext(ctx);vm.runInContext(code,ctx);
     const raw="  增值税进项税额抵扣有哪些规定？  ";get("graphQuestion").value=raw;
-    return {ctx,get,raw,calls,submit:()=>submit({preventDefault(){}}),reject,
+    return {ctx,get,raw,calls,submit:()=>submit({preventDefault(){}}),reject(error){reject(error);},
       async context(manifest={node_ids:[]}){
         resolve({ok:true,headers:new Headers({"content-type":"text/event-stream"}),body:new ReadableStream({start(controller){stream=controller;}})});
         stream.enqueue(new TextEncoder().encode('data: '+JSON.stringify({type:"context",message:"已检索并读取 13 条公共原文。",manifest})+'\n\n'));
+        await new Promise(setImmediate);
+      },
+      async emit(event){
+        stream.enqueue(new TextEncoder().encode('data: '+JSON.stringify(event)+'\n\n'));
         await new Promise(setImmediate);
       },
       complete(extra={}){if(mode==="enterprise")resolve({answer:"核对原文",citations:[]});else{
@@ -105,7 +108,60 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     assert.ok(review.children.some(n=>n.textContent==="S1 · "+quote));
     assert.ok(review.children.some(n=>n.textContent==="待补充：机构设立依据"));
   }
-  console.log("Graph composer: immediate clearing, streamed context, draft preservation, failure recovery and submit guards passed.");
+  {
+    const test=setup();test.get("graphQuestion").value="什么是进项税额？这笔能抵扣吗？";
+    const pending=test.submit();
+    await test.context({node_ids:["S1"],sources:[{id:"S1",label:"合成条文"}]});
+    test.complete({parts:[
+      {status:"answerable",question:"什么是进项税额？",answer:"合成解释[S1]。"},
+      {status:"clarify",question:"这笔能抵扣吗？",answer:"你取得了什么凭证？"}
+    ]});
+    await pending;
+    const turn=test.get("graphMessages").children[0];
+    const text=turn.children.find(node=>node.className==="ai-text");
+    assert.deepEqual(text.children.map(node=>node.textContent),[
+      "已回答 · 什么是进项税额？","合成解释[合成条文]。","需要补充 · 这笔能抵扣吗？","你取得了什么凭证？","补充这项"
+    ]);
+    text.children.at(-1).click();
+    test.get("graphQuestion").value="拿到了对应凭证";
+    const followup=test.submit();
+    assert.equal(test.calls[1].body.followup_to,"这笔能抵扣吗？");
+    assert.equal(test.calls[1].body.question,"拿到了对应凭证");
+    await test.context();test.complete();await followup;
+    assert.equal(test.ctx.ragFollowup,null);
+  }
+  {
+    const test=setup(),pending=test.submit();
+    await test.context({node_ids:["S1"],sources:[{id:"S1",label:"合成条文"}]});
+    const first={id:"Q1",status:"answerable",question:"什么是进项税额？",answer:"经过核对的解释[S1]。"};
+    const citation={id:"S1",label:"合成条文",content:"合成原文"};
+    await test.emit({type:"reviewed_part",part:first,citations:[citation]});
+    const turn=test.get("graphMessages").children[0];
+    const text=turn.children.find(node=>node.className==="ai-text");
+    assert.equal(test.ctx.graphBusy,true);
+    assert.deepEqual(text.children.map(node=>node.textContent),[
+      "已回答 · 什么是进项税额？","经过核对的解释[合成条文]。"
+    ]);
+    await test.emit({type:"delta",text:"兼容旧前端的完整正文"});
+    assert.equal(text.children.length,2);
+    test.complete({parts:[
+      first,
+      {id:"Q2",status:"insufficient",question:"这笔能抵扣吗？",answer:"本项核对未完成。"}
+    ],citations:[citation],condition_review:{status:"partial",parts:[
+      {id:"Q1",question:"什么是进项税额？",status:"passed",checks:[],issues:[]},
+      {id:"Q2",question:"这笔能抵扣吗？",status:"unavailable",checks:[],issues:["本项核对未完成。"]}
+    ]}});
+    await pending;
+    assert.equal(turn.children.filter(node=>node.className==="ai-rag-source").length,1);
+    assert.deepEqual(text.children.map(node=>node.textContent),[
+      "已回答 · 什么是进项税额？","经过核对的解释[合成条文]。","条件核对未完成 · 这笔能抵扣吗？","本项核对未完成。"
+    ]);
+    const details=turn.children.find(node=>node.className?.includes("ai-condition-review"));
+    assert.deepEqual(details.children.map(node=>node.textContent),[
+      "条件核对 · 部分未完成","什么是进项税额？ · 已核对","这笔能抵扣吗？ · 未完成","本项核对未完成。"
+    ]);
+  }
+  console.log("Graph composer: mixed answers, targeted follow-up, streamed context and draft safeguards passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Roster edits expose current placement and allow explicit repair of legacy duplicates.
@@ -846,6 +902,7 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
     URLSearchParams,
     $:id=>{if(!graphNodes.has(id))graphNodes.set(id,{...node(),value:'',style:{},addEventListener(){}});return graphNodes.get(id);},
     option:(select,value)=>select.append(value),updateAIContext(){},stopNodeQuestion(){},renderNode(){},
+    ragFollowup:null,setRagFollowup:value=>{graphCtx.ragFollowup=value;},
     el:(_tag,_cls,text)=>({...node(),textContent:text,style:{setProperty(){}}}),
     setTimeout:fn=>graphTimers.push(fn),clearTimeout(){},
     api:url=>new Promise((resolve,reject)=>graphCalls.push({url,resolve,reject})),
@@ -859,7 +916,9 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
   const graphNew=graphCtx.loadGraph();graphCalls.shift().resolve({nodes:[],edges:[],view:'new',ai:{configured:false}});await graphNew;
   oldGraph.resolve({nodes:[],edges:[],view:'old',ai:{configured:true}});await graphOld;
   assert.equal(vm.runInContext('graphData.view',graphCtx),'new');
-  const leaving=graphCtx.loadGraph(),leaveCall=graphCalls.shift();graphCtx.invalidateGraph();
+  const leaving=graphCtx.loadGraph(),leaveCall=graphCalls.shift();
+  graphCtx.ragFollowup='上一轮待补充的问题';graphCtx.invalidateGraph();
+  assert.equal(graphCtx.ragFollowup,null,'Closing the graph discards the pending clarification');
   leaveCall.resolve({nodes:[{id:'secret'}],edges:[],view:'old',ai:{configured:true}});await leaving;
   assert.equal(vm.runInContext('graphData.nodes.length',graphCtx),0);assert.equal(graphCtx.$('graphSend').disabled,true);
   const failure=graphCtx.loadGraph();graphCalls.shift().reject(new Error('graph failure'));await failure;

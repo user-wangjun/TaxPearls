@@ -35,7 +35,7 @@ function updateGraphStats(){
 }
 function clearGraph(message=""){
   graphFullLoad=null;graphFilterRequest++;clearTimeout(graphFilterTimer);
-  stopNodeQuestion();nodeQuestionHistory=[];nodeQuestionKey=null;
+  stopNodeQuestion();nodeQuestionHistory=[];nodeQuestionKey=null;setRagFollowup(null);
   graphSelected=null;graphData={nodes:[],edges:[]};graphVisible=new Set();graphAllowed=new Set();graphPositions=new Map();graphFocused=false;graphTransform={x:0,y:0,k:1};graphDrag=null;updateGraphRegions();
   for(const id of ["knowledgeDetail","graphMessages","graphSummary"])$(id).replaceChildren();
   graphCanvas.replaceChildren();graphCanvas.style.height="";graphCanvas.setAttribute("viewBox","0 0 960 680");
@@ -233,7 +233,7 @@ function graphRagMode(){return graphQuestionMode==="rag"&&!graphData.audit_id&&!
 function updateAIContext(){
   const n=graphData.nodes.find(n=>n.id===graphSelected),isPublic=!graphData.audit_id&&!graphData.taxpayer_id,rag=graphRagMode();
   const key=[graphRequest,currentUser?.id,rag?"rag":graphSelected].join(":");
-  if(key!==nodeQuestionKey){stopNodeQuestion();nodeQuestionKey=key;nodeQuestionHistory=[];$("graphMessages").replaceChildren();}
+  if(key!==nodeQuestionKey){stopNodeQuestion();nodeQuestionKey=key;nodeQuestionHistory=[];setRagFollowup(null);$("graphMessages").replaceChildren();}
   $("graphQuestionModes").hidden=!isPublic;
   $("graphAskPublic").setAttribute("aria-pressed",String(rag));$("graphAskNode").setAttribute("aria-pressed",String(!rag));
   $("graphAIContext").textContent=rag?"公共税务知识 · 无需选择节点":n?"围绕："+n.label+(n.audit_period?" · "+n.audit_period:""):"请先在图谱中选择一个节点";
@@ -281,8 +281,20 @@ window.addEventListener("pointermove",e=>{if(!graphDrag)return;const p=svgPoint(
 window.addEventListener("pointerup",()=>{graphDrag=null;});window.addEventListener("pointercancel",()=>{graphDrag=null;});
 function graphTab(ai){$("graphAssistant").hidden=!ai;$("knowledgeDetail").hidden=ai;$("nodeTab").classList.toggle("active",!ai);$("aiTab").classList.toggle("active",ai);}
 $("nodeTab").addEventListener("click",()=>graphTab(false));$("aiTab").addEventListener("click",()=>graphTab(true));
-document.querySelectorAll("[data-question]").forEach(b=>b.addEventListener("click",()=>{$("graphQuestion").value=b.dataset.question;$("graphQuestion").focus();}));
-let nodeQuestionController=null,nodeQuestionHistory=[],nodeQuestionKey=null,graphQuestionMode="rag";
+document.querySelectorAll("[data-question]").forEach(b=>b.addEventListener("click",()=>{setRagFollowup(null);$("graphQuestion").value=b.dataset.question;$("graphQuestion").focus();}));
+let nodeQuestionController=null,nodeQuestionHistory=[],nodeQuestionKey=null,graphQuestionMode="rag",ragFollowup=null;
+const ragFollowupDraft=el("div","ai-text"),ragFollowupLabel=el("span","muted");
+const cancelRagFollowup=el("button","btn","取消补充");
+cancelRagFollowup.type="button";
+cancelRagFollowup.addEventListener("click",()=>{setRagFollowup(null);$("graphQuestion").focus();});
+ragFollowupDraft.append(ragFollowupLabel,cancelRagFollowup);
+ragFollowupDraft.hidden=true;
+$("graphQuestionForm").insertBefore(ragFollowupDraft,$("graphQuestion"));
+function setRagFollowup(question){
+  ragFollowup=question;
+  ragFollowupDraft.hidden=!question;
+  ragFollowupLabel.textContent=question?`正在补充「${question}」 `:"";
+}
 $("graphAskPublic").addEventListener("click",()=>{graphQuestionMode="rag";updateAIContext();});
 $("graphAskNode").addEventListener("click",()=>{graphQuestionMode="node";updateAIContext();});
 function stopNodeQuestion(){
@@ -361,14 +373,17 @@ function ragRetrievalProcess(manifest){
 }
 function ragConditionReview(review){
   const details=el("details","ai-reference-scope ai-condition-review");
-  const label={passed:"已核对",revised:"已修订",clarify:"需补充事实",unavailable:"未完成"}[review.status]||"未完成";
-  details.append(el("summary",null,"条件核对 · "+label));
-  for(const check of review.checks||[]){
-    details.append(el("p","ai-text",check.note),el("p","muted",check.source_id+" · "+check.quote));
-    if(check.known_facts?.length)details.append(el("p","muted","已知事实："+check.known_facts.join("；")));
-    if(check.missing_facts?.length)details.append(el("p","muted","待补充："+check.missing_facts.join("；")));
+  const labels={passed:"已核对",revised:"已修订",clarify:"需补充事实",unavailable:"未完成",partial:"部分未完成"};
+  details.append(el("summary",null,"条件核对 · "+(labels[review.status]||"未完成")));
+  for(const report of review.parts?.length?review.parts:[review]){
+    if(report!==review)details.append(el("p","ai-text",`${report.question} · ${labels[report.status]||"未完成"}`));
+    for(const check of report.checks||[]){
+      details.append(el("p","ai-text",check.note),el("p","muted",check.source_id+" · "+check.quote));
+      if(check.known_facts?.length)details.append(el("p","muted","已知事实："+check.known_facts.join("；")));
+      if(check.missing_facts?.length)details.append(el("p","muted","待补充："+check.missing_facts.join("；")));
+    }
+    for(const issue of report.issues||[])details.append(el("p","muted",issue));
   }
-  for(const issue of review.issues||[])details.append(el("p","muted",issue));
   return details;
 }
 function ragSourceChecks(event){
@@ -385,27 +400,57 @@ function ragSourceChecks(event){
   }
   return details;
 }
+function ragAnswerParts(container, parts, citationMap, review){
+  const labels={answerable:"已回答",clarify:"需要补充",insufficient:"原文依据不足",out_of_scope:"超出税务知识范围"};
+  const failed=new Set((review?.parts||[]).filter(part=>part.status==="unavailable").map(part=>part.id));
+  container.replaceChildren();
+  for(const part of parts){
+    const label=failed.has(part.id)?"条件核对未完成":labels[part.status];
+    container.append(el("p","muted",`${label} · ${part.question}`),
+      el("p","ai-text",readableCitations(part.answer,citationMap)));
+    if(part.status==="clarify"){
+      const reply=el("button","btn","补充这项");
+      reply.type="button";
+      reply.addEventListener("click",()=>{if(!graphBusy){setRagFollowup(part.question);$("graphQuestion").focus();}});
+      container.append(reply);
+    }
+  }
+}
 $("graphQuestionForm").addEventListener("submit",async e=>{
   e.preventDefault();if(graphBusy||(!graphRagMode()&&!graphSelected))return;
   const draft=$("graphQuestion").value,question=draft.trim();if(!question)return;
   const node=graphSelected,audit=graphData.audit_id,taxpayer=graphData.taxpayer_id,version=graphRequest,owner=currentUser?.id;
   const publicMode=!audit&&!taxpayer,rag=graphRagMode(),controller=new AbortController(),key=nodeQuestionKey;
+  const followup=rag?ragFollowup:null;
   nodeQuestionController=controller;
-  const box=$("graphMessages"),turn=el("div","ai-answer"),state=el("p","muted",rag?"正在整理问题并检索公共原文…":"正在读取节点及关联依据…"),text=el("p","ai-text","");
+  const box=$("graphMessages"),turn=el("div","ai-answer"),state=el("p","muted",rag?"正在整理问题并检索公共原文…":"正在读取节点及关联依据…"),text=el("div","ai-text","");
   turn.append(el("p","ai-question",question),state,text);box.append(turn);box.scrollTop=box.scrollHeight;
   graphBusy=true;$("graphSend").disabled=true;$("graphStop").hidden=false;
   $("graphQuestion").value="";
   const current=()=>graphCurrent(version,owner)&&nodeQuestionKey===key&&!controller.signal.aborted;
   let citationMap=new Map();
+  const reviewedParts=new Map(),shownSources=new Set();
+  function appendRagSources(sources){
+    for(const source of sources){
+      if(shownSources.has(source.id))continue;
+      if(!shownSources.size)turn.append(el("p","muted","原文依据 · 展开查看"));
+      shownSources.add(source.id);
+      turn.append(ragSourceCard(source));
+    }
+  }
   try{
     if(publicMode){
+      const body={question,previous_questions:nodeQuestionHistory};
+      if(followup)body.followup_to=followup;
+      if(!rag)body.node_id=node;
       const response=await fetch(rag?"/api/knowledge/rag-ask":"/api/knowledge/node-ask",{method:"POST",credentials:"same-origin",signal:controller.signal,
-        headers:{"Content-Type":"application/json"},body:JSON.stringify(rag?{question,previous_questions:nodeQuestionHistory}:{node_id:node,question,previous_questions:nodeQuestionHistory})});
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       await readNodeStream(response,event=>{
         if(!current())return;
         if(event.type==="context"){
           state.textContent=event.message;
           citationMap=citationLabels(rag?(event.manifest.sources||[]):graphData.nodes);
+          if(rag&&event.manifest.retrieval_mode==="not_run")return;
           turn.querySelectorAll(".ai-reference-scope").forEach(item=>item.remove());
           const details=rag?ragRetrievalProcess(event.manifest):el("details","ai-reference-scope");
           if(!rag)details.append(el("summary",null,"本次参考范围"));
@@ -417,11 +462,33 @@ $("graphQuestionForm").addEventListener("submit",async e=>{
         }else if(event.type==="progress"&&event.message)state.textContent=event.message;
         else if(event.type==="gate")state.textContent=event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status]||"正在生成…";
         else if(event.type==="summary"&&event.text){const details=el("details","ai-reason-summary");details.append(el("summary",null,"回答依据说明"),el("p","ai-text",event.text));turn.insertBefore(details,text);}
-        else if(event.type==="delta"){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;text.textContent+=event.text;if(nearBottom)box.scrollTop=box.scrollHeight;}
+        else if(event.type==="reviewed_part"&&rag){
+          const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+          reviewedParts.set(event.part.id,event.part);
+          ragAnswerParts(text,[...reviewedParts.values()].sort((a,b)=>a.id.localeCompare(b.id)),citationMap);
+          appendRagSources(event.citations);
+          state.textContent="已显示通过核对的回答 · 正在完成本轮";
+          if(nearBottom)box.scrollTop=box.scrollHeight;
+        }
+        else if(event.type==="delta"&&!reviewedParts.size){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;text.textContent+=event.text;if(nearBottom)box.scrollTop=box.scrollHeight;}
         else if(event.type==="done"){
-          text.textContent=readableCitations(event.answer,citationMap);state.textContent=event.status==="answerable"?(rag?"已完成 · 请结合引用原文核实":"已完成 · 引用节点已核对，原文状态请见来源"):event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status];
-          if(event.citations.length)turn.append(el("p","muted",rag?"原文依据 · 展开查看":"参考节点 · 点击查看"));
-          for(const cited of event.citations){if(rag)turn.append(ragSourceCard(cited));else turn.append(action(cited.label,()=>{selectGraphNode(cited.id);focusGraph();renderNode();}));}
+          state.textContent=event.status==="answerable"?(rag?"已完成 · 请结合引用原文核实":"已完成 · 引用节点已核对，原文状态请见来源"):event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status];
+          const parts=rag?(event.parts||(event.status==="clarify"?[{status:event.status,question:followup||question,answer:event.answer}]:null)):null;
+          if(parts){
+            ragAnswerParts(text,parts,citationMap,event.condition_review);
+            if(event.status==="answerable"){
+              if(parts.some(part=>part.status==="clarify"))state.textContent="已回答部分问题 · 需要补充";
+              else if(event.condition_review?.status==="partial")state.textContent="已回答部分问题 · 部分条件核对未完成";
+              else if(parts.some(part=>part.status==="insufficient"))state.textContent="已回答部分问题 · 部分原文依据不足";
+            }
+          }else text.textContent=readableCitations(event.answer,citationMap);
+          if(rag){
+            setRagFollowup(null);
+            appendRagSources(event.citations);
+          }else if(event.citations.length){
+            turn.append(el("p","muted","参考节点 · 点击查看"));
+            for(const cited of event.citations)turn.append(action(cited.label,()=>{selectGraphNode(cited.id);focusGraph();renderNode();}));
+          }
           if(rag&&event.condition_review)turn.append(ragConditionReview(event.condition_review));
           if(rag&&event.source_checks?.length)turn.append(ragSourceChecks(event));
           if(event.status==="answerable"||(rag&&["clarify","insufficient"].includes(event.status)))nodeQuestionHistory=[...nodeQuestionHistory,question.slice(0,500)].slice(-3);
