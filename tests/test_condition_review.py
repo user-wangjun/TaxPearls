@@ -1,5 +1,6 @@
 import copy
 import asyncio
+from contextlib import aclosing
 from dataclasses import replace
 import json
 import unittest
@@ -57,6 +58,188 @@ class ConditionReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(final['answer'],result['response']['answer'])
         self.assertEqual(''.join(e['text'] for e in events if e['type']=='delta'),final['answer'])
         self.assertNotIn(draft['answer'],json.dumps(events,ensure_ascii=False))
+
+    async def test_multipart_review_revises_only_answered_part_and_keeps_the_followup(self):
+        payload, draft, result = self.package()
+        clear = payload['question']
+        ambiguous = '这所学校能免税吗？'
+        payload['question'] += ambiguous
+        payload['question_parts'] = [
+            {'id': 'Q1', 'question': clear, 'unresolved_reference': ''},
+            {'id': 'Q2', 'question': ambiguous, 'unresolved_reference': ''}]
+        clarify = {'id': 'Q2', 'status': 'clarify', 'citations': [], 'answer': '这项收入来自什么服务？'}
+        original = {'id': 'Q1', **{key: draft[key] for key in ('status', 'citations', 'answer')}}
+        revision = result['response']['answer']
+        result['blocking_followup'] = None
+        for response in (result, {}):
+            with self.subTest(reviewer_returns_revision=bool(response)), \
+                 patch.object(node_qa, 'chat_stream', self.upstream({'summary': draft['summary'], 'parts': [original, clarify]})), \
+                 patch.object(review, 'chat_stream', self.upstream(response)):
+                events = [e async for e in rag.answer_events(AISettings(), payload, {'content_hash': 'test'},
+                                                            max_tokens=1024, review_settings=AISettings())]
+            final = events[-1]
+            self.assertEqual(final['condition_review']['status'], 'revised' if response else 'unavailable')
+            self.assertEqual([part['id'] for part in final['condition_review']['parts']], ['Q1'])
+            self.assertEqual([part['status'] for part in final['parts']],
+                             ['answerable' if response else 'insufficient', 'clarify'])
+            self.assertEqual(final['parts'][1]['answer'], clarify['answer'])
+            self.assertNotIn(original['answer'], json.dumps(events, ensure_ascii=False))
+            if response:
+                self.assertEqual(final['parts'][0]['answer'], revision)
+
+    async def test_failed_part_review_preserves_successful_sibling_and_respects_call_budget(self):
+        payload, draft, result = self.package()
+        concept = payload['question']
+        case = '这所学校的服务能免税吗？'
+        payload['question'] += case
+        payload['question_parts'] = [
+            {'id': 'Q1', 'question': concept, 'unresolved_reference': ''},
+            {'id': 'Q2', 'question': case, 'unresolved_reference': ''}]
+        payload['nodes'].append({'id': 'S2', 'label': '教育服务', 'content': '例示：教育服务区分学历教育与其他服务。'})
+        case_draft = '未经复核的具体免税结论。[S2]'
+        generation = {'summary': '涉及学校范围和服务条件', 'parts': [
+            {'id': 'Q1', 'status': 'answerable', 'citations': ['S1'], 'answer': draft['answer']},
+            {'id': 'Q2', 'status': 'answerable', 'citations': ['S2'], 'answer': case_draft}]}
+        for failure, max_calls in [('invalid_review', 3), ('upstream_timeout', 3), ('call_budget', 2)]:
+            calls = {}
+
+            async def checking(settings, messages, **kwargs):
+                data = json.loads(messages[-1]['content'])
+                calls[data['focus_question']] = data
+                if data['focus_question'] == concept:
+                    yield json.dumps({**result, 'blocking_followup': None})
+                elif failure == 'upstream_timeout':
+                    raise TransportError('timeout')
+                else:
+                    yield '{}'
+
+            with self.subTest(failure=failure), patch.object(node_qa, 'chat_stream', self.upstream(generation)), \
+                 patch.object(review, 'chat_stream', checking):
+                events = [e async for e in rag.answer_events(replace(AISettings(), max_calls=max_calls), payload,
+                    {'content_hash': 'test'}, max_tokens=1024, review_settings=AISettings())]
+            final = events[-1]
+            self.assertEqual(final['status'], 'answerable')
+            self.assertEqual(final['condition_review']['status'], 'partial')
+            self.assertEqual([(part['id'], part['status']) for part in final['parts']],
+                             [('Q1', 'answerable'), ('Q2', 'insufficient')])
+            self.assertEqual(final['condition_review']['parts'][1]['reason'], failure)
+            if failure == 'invalid_review':
+                self.assertEqual(final['condition_review']['parts'][1]['validation_code'], 'review_fields')
+            else:
+                self.assertNotIn('validation_code', final['condition_review']['parts'][1])
+            self.assertEqual(final['parts'][0]['answer'], result['response']['answer'])
+            self.assertEqual(final['parts'][0]['citations'], ['S1'])
+            self.assertNotIn(case_draft, json.dumps(events, ensure_ascii=False))
+            self.assertEqual(set(calls), {concept, case} if max_calls == 3 else {concept})
+            for question, expected_sources in [(concept, ['S1']), (case, ['S2'])]:
+                if question in calls:
+                    self.assertEqual([node['id'] for node in calls[question]['sources']], expected_sources)
+                    self.assertEqual(calls[question]['question'], payload['question'])
+
+    async def test_completed_review_streams_before_sibling_and_cancellation_closes_sibling(self):
+        payload, draft, result = self.package()
+        clear, other = payload['question'], '这所学校能免税吗？'
+        payload['question'] += other
+        payload['question_parts'] = [{'id': key, 'question': question, 'unresolved_reference': ''}
+                                     for key, question in [('Q1', clear), ('Q2', other)]]
+        original = {key: draft[key] for key in ('status', 'citations', 'answer')}
+        generated = {'summary': '', 'parts': [{**original, 'id': 'Q1'}, {**original, 'id': 'Q2'}]}
+        sibling_started, sibling_closed = asyncio.Event(), asyncio.Event()
+
+        async def checking(settings, messages, **kwargs):
+            question = json.loads(messages[-1]['content'])['focus_question']
+            if question == clear:
+                await sibling_started.wait()
+                yield json.dumps({**result, 'blocking_followup': None})
+            else:
+                sibling_started.set()
+                try:
+                    await asyncio.Event().wait()
+                    yield ''
+                finally:
+                    sibling_closed.set()
+
+        async def next_part(events):
+            async for event in events:
+                if event['type'] == 'reviewed_part':
+                    return event
+
+        with patch.object(node_qa, 'chat_stream', self.upstream(generated)), patch.object(review, 'chat_stream', checking):
+            async with aclosing(rag.answer_events(AISettings(), payload, {'content_hash': 'test'},
+                                                  max_tokens=1024, review_settings=AISettings())) as events:
+                first = await asyncio.wait_for(next_part(events), 1)
+                self.assertEqual(first['part']['id'], 'Q1')
+                self.assertEqual(first['part']['answer'], result['response']['answer'])
+                self.assertEqual([node['id'] for node in first['citations']], ['S1'])
+                self.assertFalse(sibling_closed.is_set())
+            self.assertTrue(sibling_closed.is_set())
+
+    async def test_blocking_missing_fact_forces_followup_despite_an_answerable_revision(self):
+        payload, draft, general_review = self.package()
+        clear, case = payload['question'], '这所学校提供的服务能免税吗？'
+        payload['question'] += case
+        payload['question_parts'] = [{'id': key, 'question': text, 'unresolved_reference': ''}
+                                     for key, text in [('Q1', clear), ('Q2', case)]]
+        rule = '合成事实：教育服务免税取决于所提供的具体服务。'
+        payload['nodes'].append({'id': 'S2', 'content': rule})
+        claim = '若属于免税服务则可以免税。[S2]'
+        missing = '学校提供的具体服务类型'
+        followup = '这所学校提供的具体服务是什么？'
+        case_review = {'decision': 'revise', 'issues': [], 'blocking_followup': {'fact': missing, 'question': followup},
+                       'checks': [{'relation': 'scope', 'source_id': 'S2', 'quote': rule, 'draft_quote': claim,
+                                   'verdict': 'needs_condition', 'known_facts': [], 'missing_facts': [missing],
+                                   'note': '服务类型会改变个案结论。'}],
+                       'response': {'status': 'answerable', 'summary': '', 'citations': ['S2'], 'answer': claim}}
+        generation = {'summary': '', 'parts': [
+            {'id': 'Q1', **{key: draft[key] for key in ('status', 'citations', 'answer')}},
+            {'id': 'Q2', 'status': 'answerable', 'citations': ['S2'], 'answer': claim}]}
+
+        async def checking(settings, messages, **kwargs):
+            question = json.loads(messages[-1]['content'])['focus_question']
+            yield json.dumps({**general_review, 'blocking_followup': None} if question == clear else case_review)
+
+        with patch.object(node_qa, 'chat_stream', self.upstream(generation)), patch.object(review, 'chat_stream', checking):
+            events = [e async for e in rag.answer_events(AISettings(), payload, {'content_hash': 'test'},
+                                                        max_tokens=1024, review_settings=AISettings())]
+        self.assertEqual([p['status'] for p in events[-1]['parts']], ['answerable', 'clarify'])
+        self.assertEqual(events[-1]['parts'][1]['answer'], followup)
+        self.assertEqual(events[-1]['condition_review']['parts'][1]['blocking_fact'], missing)
+        self.assertNotIn(claim, json.dumps(events, ensure_ascii=False))
+
+    def test_only_a_verified_blocking_fact_forces_clarification(self):
+        payload, draft, result = self.package()
+        payload['focus_question'] = payload['question']
+        result['checks'][0]['missing_facts'] = ['学校的办学层次']
+        result['blocking_followup'] = None
+        response = review.validate(result, payload, payload['nodes'], draft, rag.validate_part_response)
+        self.assertEqual(response['status'], 'answerable')
+        for invalid in [{'fact': '交易时间', 'question': '交易时间是哪天？'},
+                        {'fact': '学校的办学层次', 'question': '先下结论。办学层次是什么？'}]:
+            with self.subTest(followup=invalid), self.assertRaises(ValueError):
+                review.validate({**result, 'blocking_followup': invalid}, payload, payload['nodes'], draft,
+                                rag.validate_part_response)
+
+    async def test_review_failure_reports_stable_location_without_quoting_provider_output(self):
+        payload, draft, result = self.package()
+        payload['focus_question'] = payload['question']
+        untrusted = '这段是模型错误输出中的私有内容'
+        bad_quote = copy.deepcopy(result)
+        bad_quote['blocking_followup'] = None
+        bad_quote['checks'][0]['quote'] = untrusted
+        bad_followup = copy.deepcopy(result)
+        bad_followup['blocking_followup'] = {'fact': untrusted, 'question': '具体是什么？'}
+        cases = [(untrusted, 'invalid_json'), (json.dumps(result), 'review_fields'),
+                 (json.dumps(bad_quote), 'check_source_quote'), (json.dumps(bad_followup), 'blocking_followup_fact')]
+        for body, code in cases:
+            async def response(*args, **kwargs):
+                yield body
+            with self.subTest(code=code), patch.object(review, 'chat_stream', response):
+                output, diagnostic = await review.review(AISettings(), payload, payload['nodes'], draft,
+                                                         rag.validate_part_response)
+                self.assertEqual(output['status'], 'insufficient')
+                self.assertEqual(diagnostic['reason'], 'invalid_review')
+                self.assertEqual(diagnostic['validation_code'], code)
+                self.assertNotIn(untrusted, json.dumps(diagnostic, ensure_ascii=False))
 
     async def test_failed_review_withholds_draft_and_revoked_identity_skips_paid_review(self):
         payload,draft,_=self.package()

@@ -1013,7 +1013,8 @@ class PublicQuestion(BaseModel):
 
     @model_validator(mode='after')
     def valid_text(self):
-        for value in [getattr(self, 'node_id', ''), self.question, *self.previous_questions]:
+        for value in [getattr(self, 'node_id', ''), getattr(self, 'followup_to', None) or '',
+                      self.question, *self.previous_questions]:
             if any((ord(c) < 32 and c not in '\n\r\t') or 0xD800 <= ord(c) <= 0xDFFF for c in value):
                 raise ValueError('输入包含无效控制字符。')
         return self
@@ -1026,6 +1027,7 @@ class NodeQuestion(PublicQuestion):
 class RAGQuestion(PublicQuestion):
     as_of: date | None = None
     region: str = Field(default='', max_length=30, pattern=r'^(?:CN(?:-[A-Za-z0-9]+)*)?$')
+    followup_to: str | None = Field(default=None, min_length=1, max_length=2000)
 
     @model_validator(mode='after')
     def valid_region(self):
@@ -1056,6 +1058,11 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
     _node_question_active.add(user['id'])
     try:
         def prepare():
+            if rag and not (body.previous_questions or body.followup_to or body.region or body.as_of):
+                clarification = public_rag.direct_policy_clarification(body.question, question_time)
+                if clarification is not None:
+                    payload, manifest = clarification
+                    return None, payload, manifest, 0, None
             from webapp.knowledge import public_graph
             review_settings = None
             settings = ai_keys.apply(AISettings.from_env(), usage='knowledge')
@@ -1074,23 +1081,27 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                 raise HTTPException(413, '模型可用上下文不足，请调整模型或输出额度。')
             if rag:
                 from webapp import query_planning
+                question = body.question
+                if body.followup_to:
+                    question = f'{body.followup_to}\n补充信息：{question}'
                 # Validate explicit time filters before adding a paid planning
                 # call. No open database transaction spans the network request.
-                public_rag.reference_scope(body.question, body.region, body.as_of, reference_date=question_time.date())
+                public_rag.reference_scope(question, body.region, body.as_of, reference_date=question_time.date())
                 with store.connect() as db:
                     has_public = db.execute('SELECT 1 FROM Clause LIMIT 1').fetchone() is not None
                 plan = {'status':'skipped','effort':'none','elapsed_seconds':0.0,'request_attempted':False}
                 if has_public and not settings.problem():
                     if reader()['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
-                    history = body.previous_questions if public_rag.follows_topic(body.question) else ()
-                    plan = query_planning.plan_query(settings, info, body.question, history, reference_time=question_time)
+                    history = body.previous_questions if body.followup_to or public_rag.follows_topic(question) else ()
+                    plan = query_planning.plan_query(settings, info, question, history, reference_time=question_time)
                     if reader()['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
                 with store.connect() as db:
-                    payload, manifest = public_rag.retrieve(db, body.question, body.previous_questions,
+                    payload, manifest = public_rag.retrieve(db, question, body.previous_questions,
                                                            region=body.region, as_of=body.as_of, budget=budget,
-                                                           query_plan=plan, question_time=question_time)
+                                                           query_plan=plan, question_time=question_time,
+                                                           focused_followup=bool(body.followup_to))
                 manifest['query_planning'] = {k:plan[k] for k in ('status','effort','elapsed_seconds','reason') if k in plan}
                 if plan['status']=='used':
                     manifest['query_planning'].update(facts=plan.get('facts',[]), queries=plan.get('queries',[]),

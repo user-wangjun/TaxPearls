@@ -55,6 +55,22 @@ class PlanningTests(unittest.TestCase):
                 self.assertEqual(result['status'],'fallback')
                 self.assertEqual(result['queries'],[])
 
+    def test_subquestions_are_anchored_in_current_question_and_validated_separately(self):
+        question = '什么是进项税额？这笔能抵扣吗？'
+        plan = {'facts': [], 'periods': [], 'queries': ['进项税额定义', '进项税额抵扣条件']}
+        parts = [
+            {'quote': '什么是进项税额？', 'queries': plan['queries'][:1], 'unresolved_reference': ''},
+            {'quote': '这笔能抵扣吗？', 'queries': plan['queries'][1:], 'unresolved_reference': '这笔'}]
+        for updated, expected in [(parts, parts), (list(reversed(parts)), []),
+                                  ([parts[0], {**parts[1], 'quote': '上次能抵扣吗？'}], []),
+                                  ([parts[0], {**parts[1], 'queries': ['编造搜索']}], []),
+                                  ([parts[0], {**parts[1], 'unresolved_reference': '抵扣'}], [])]:
+            with self.subTest(parts=updated):
+                result = planner.validate_plan(json.dumps({**plan, 'subquestions': updated}),
+                                               question, ('上次能抵扣吗？',), date(2026, 11, 15))
+                self.assertEqual(result['subquestions'], expected)
+                self.assertEqual(result['queries'], plan['queries'])
+
     def test_timeout_or_invalid_json_falls_back_once(self):
         for effect in (TransportError('timeout'), 'not json'):
             with self.subTest(effect=type(effect).__name__), patch.object(planner,'chat_content') as request:

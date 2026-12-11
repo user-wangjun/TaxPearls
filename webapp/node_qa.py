@@ -244,7 +244,7 @@ def validate(fields, allowed, *, final=False):
 
 async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMPT,
                         validator=validate, refusal='当前问答围绕所选节点展开，请提问与该节点有关的内容。',
-                        context_message=None, model_payload=None):
+                        context_message=None, model_payload=None, buffered=False):
     allowed = {n['id']: n for n in payload['nodes']}
     yield {'type': 'context', 'manifest': manifest, 'message': context_message or f"已读取 {len(allowed)} 个公共节点及相关原文。"}
     raw, sent, gate = '', '', False
@@ -255,6 +255,8 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
                 raw += delta
                 if len(raw) > 150000:
                     raise ValueError('oversized')
+                if buffered:
+                    continue
                 fields = partial_fields(raw)
                 if not {'status', 'citations', 'summary'} <= fields.keys():
                     continue
@@ -272,10 +274,14 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
                         yield {'type': 'delta', 'text': answer[len(sent):]}
                         sent = answer
         final = json.loads(raw)
+        if not isinstance(final, dict):
+            raise ValueError('answer must be a JSON object')
         validator(final, allowed, final=True)
         if final['status'] == 'out_of_scope':
             final['answer'] = refusal
             final['summary'], final['citations'] = '', []
+        if buffered:
+            yield {'type': 'gate', 'status': final['status'], 'citation_ids': final['citations']}
         # Only safe projected node data is returned; no raw database rows/paths.
         yield {'type': 'done', **final, 'citations': [allowed[c] for c in dict.fromkeys(final['citations'])],
                'model': settings.effective_model, 'context_hash': manifest['content_hash']}
