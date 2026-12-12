@@ -51,6 +51,8 @@ class CheckRunTests(unittest.TestCase):
 
     @staticmethod
     def answer(system, payload, failure):
+        if system == service.POLICY_SUPPORT_PROMPT:
+            return {'supported': []}, 'unit-test-provider'
         evidence = [*payload['policy_evidence'], *payload['policy_leads']]
         return {'assessments': [{'type': payload['response_constraints']['required_type'],
                                 'text': '纯合成测试说明，请核对原始依据及缺失材料。',
