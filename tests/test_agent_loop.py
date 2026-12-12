@@ -46,6 +46,22 @@ def _confirm_pending(payload):
 
 
 class AgentLoopUnitTests(unittest.TestCase):
+    def test_policy_batches_join_only_within_budget_and_keep_reviewed_sources(self):
+        package = {'check': {'rule_id': 'R1'}, 'bundle_status': 'needs_review', 'batching': {
+            'output_tokens': 4096, 'input_budget': 16000, 'output_budget': 3072, 'part_count': 2}}
+        parts = [{'check': package['check'], 'task': {}, 'policy_evidence': [
+            {'clause_id': cid, 'text': '本条用于核对企业所得税扣除条件。', 'applicability': 'applicable'}],
+            'policy_leads': [{'clause_id': 'other', 'applicability': 'needs_review'}]}
+            for cid in ('a', 'b')]
+        joined, = knowledge_batches.policy_parts(parts, package)
+        self.assertEqual([c['clause_id'] for c in joined['policy_evidence']], ['a', 'b'])
+        self.assertEqual(joined['policy_leads'], [])
+        parts[0]['policy_evidence'][0]['fragment_count'] = 2
+        self.assertEqual(knowledge_batches.policy_parts(parts, package), parts)
+        parts[0]['policy_evidence'][0].pop('fragment_count')
+        package['batching']['input_budget'] = 256
+        self.assertEqual(knowledge_batches.policy_parts(parts, package), parts)
+
     def test_unreviewed_policy_rule_text_is_not_sent_as_legal_evidence(self):
         part = {
             "check": {"rule_type": "policy_rule", "review_status": "candidate", "rule_id": "R01",
@@ -309,6 +325,35 @@ class AgentLoopUnitTests(unittest.TestCase):
         self.assertEqual(actions[1]["fallback_from"], "expand_graph")
         self.assertEqual(actions[1]["query"], need["query"])
         self.assertEqual(result["calls_added"], 3)
+
+        # One remaining call cannot cover both a draft and its mandatory review.
+        limited = agent_loop.run(package, [], deadline=1e12, retriever=self._retriever(),
+                                 reflect_fn=reflect, delta_analyze_fn=delta, max_calls=2, delta_call_budget=2)
+        self.assertEqual(limited['calls_added'], 1)
+        self.assertEqual(limited['agent_loop']['stop_reason'], 'budget_exhausted')
+        self.assertEqual(limited['agent_loop']['delta_batch_results'], [])
+
+        def rejected_delta(*_):
+            return {'calls': 2, 'batch_result': {'assessments': [], 'discarded_assessments': 2}}
+
+        rejected = agent_loop.run(package, [], deadline=1e12, retriever=self._retriever(),
+                                  reflect_fn=reflect, delta_analyze_fn=rejected_delta, delta_call_budget=2)
+        self.assertEqual(rejected['calls_added'], 3)
+        self.assertEqual(rejected['agent_loop']['stop_reason'], 'no_grounded_delta')
+        self.assertEqual(rejected['agent_loop']['delta_batch_results'][0]['discarded_assessments'], 2)
+        self.assertTrue(rejected['agent_loop']['unresolved_legal_needs'])
+
+        retriever = self._retriever()
+        pending = [{'clause_id': f'pending-{i}', 'applicability': 'needs_review', 'text': '待审核条款'}
+                   for i in range(agent_loop.MAX_CLAUSES_PER_ROUND)]
+        with patch.object(retriever, 'expand', return_value={
+                'added_clauses': pending, 'rejection_summary': {}, 'rejected_ids': []}):
+            result = agent_loop.run(package, [], deadline=1e12, retriever=retriever,
+                                    reflect_fn=reflect, delta_analyze_fn=delta)
+        first_round = result['agent_loop']['rounds'][0]
+        self.assertEqual(first_round['planned_actions'][1]['fallback_from'], 'expand_graph')
+        self.assertIn('CL-VAT-SUP1', first_round['added_clause_ids'])
+        self.assertLessEqual(len(first_round['added_clause_ids']), agent_loop.MAX_CLAUSES_PER_ROUND)
 
         def reflect_with_wrong_reference(payload):
             output, model = reflect(payload)
@@ -860,6 +905,13 @@ class AgentLoopHTTPTests(unittest.TestCase):
         reflect_turn = {"n": 0}
 
         def chat_provider(system, payload, failure, **kwargs):
+            if system == service.POLICY_SUPPORT_PROMPT:
+                claim, = payload['claims']
+                if claim['sentences'] != ['纯合成增量补充说明，已引用补充条款。']:
+                    return {'supported': []}, 'source-review'
+                key = next(cid for cid in claim['source_ids']
+                           if '特殊情形免税核对' in payload['sources'][cid]['text'])
+                return {'supported': [{'id': claim['id'], 'keep': 1, 'source_ids': [key]}]}, 'source-review'
             if "missing_legal_needs" in system:
                 reflect_turn["n"] += 1
                 if reflect_turn["n"] == 1:
@@ -929,7 +981,8 @@ class AgentLoopHTTPTests(unittest.TestCase):
         kept, = delta["assessments"]
         self.assertIn("CL-VAT-SUP1", kept["clause_ids"])
         self.assertNotIn("CL01", kept["clause_ids"])
-        self.assertEqual(set(kept["clause_ids"]), set(delta["clause_ids"]))
+        self.assertEqual(kept["clause_ids"], ["CL-VAT-SUP1"])
+        self.assertIn("CL-VAT-SUP1", delta["clause_ids"])
         self.assertEqual(ai["models"].count("delta-provider"), 1)
         # Saved analysis validation must pass including delta batches and batch_summary
         service.validate_saved_analysis(ai, data["bundle"])

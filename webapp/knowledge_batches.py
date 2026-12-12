@@ -22,6 +22,33 @@ def usable_policy_clauses(clauses):
             if clause.get('applicability') == 'applicable' and not agent_loop.is_heading_shell(clause)]
 
 
+def policy_parts(parts, package):
+    """Join small, authorized policy batches after filtering, within the original budgets."""
+    plan = package['batching']
+    if len(parts) < 2 or not plan.get('output_tokens'):
+        return parts
+    # The program reports missing enterprise facts separately. Keep the task,
+    # the supporting clues and the full text of each eligible policy here.
+    merged = dict(task=parts[0]['task'], check=parts[0]['check'], bundle_status='needs_review',
+                  analysis_mode='review_only', facts=[], conditions=[], exceptions=[], relationships=[],
+                  gaps=[], part_number=1, part_count=1, batch_category='policy_basis',
+                  batch_category_name='政策依据')
+    materials = {digest(m): m for part in parts for m in part.get('supporting_materials', [])}
+    if materials:
+        merged['supporting_materials'] = list(materials.values())
+    fields = ('clause_id', 'policy_id', 'title', 'document_no', 'text', 'applicability',
+              'effective_from', 'effective_to', 'region_code', 'partial_clause', 'required')
+    for key in ('policy_evidence', 'policy_leads'):
+        clauses = [c for part in parts for c in usable_policy_clauses(part[key])]
+        if any(c.get('fragment_count', 1) > 1 for c in clauses):
+            return parts
+        merged[key] = [{k: c[k] for k in fields if k in c} for c in clauses]
+    if (batching.encoded_size(payload_for(merged, package, fact_only_review=True)) > plan['input_budget']
+            or batching.output_estimate(merged) > plan['output_budget']):
+        return parts
+    return [merged]
+
+
 def remove_unreviewed_policy_rule_text(payload, package):
     check = package['check']
     if check.get('rule_type') != 'policy_rule' or check.get('review_status') == 'approved':
@@ -102,7 +129,7 @@ def children(part, package, target, destination):
     return delivery['parts']
 
 
-def saved_scopes(package, splits, *, fact_only_review=False):
+def saved_scopes(package, splits, *, fact_only_review=False, join_policies=False):
     """Replay only local deterministic splitting; never contact a provider."""
     scopes = []
     def visit(part, depth=0):
@@ -118,7 +145,10 @@ def saved_scopes(package, splits, *, fact_only_review=False):
                 visit(child, depth + 1)
         else:
             scopes.append(payload)
-    for part in outbound.prepare(package, authorized=True, destination='https://validation.local')['parts']:
+    parts = outbound.prepare(package, authorized=True, destination='https://validation.local')['parts']
+    if join_policies:
+        parts = policy_parts(parts, package)
+    for part in parts:
         visit(part)
     return scopes
 
