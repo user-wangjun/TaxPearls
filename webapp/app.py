@@ -1024,10 +1024,26 @@ class NodeQuestion(PublicQuestion):
     node_id: str = Field(min_length=1, max_length=200)
 
 
+class DialogueTurn(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    user: str = Field(min_length=1, max_length=700)
+    assistant: str = Field(default='', max_length=350)
+
+    @model_validator(mode='after')
+    def valid_text(self):
+        if any((ord(c) < 32 and c not in '\n\r\t') or 0xD800 <= ord(c) <= 0xDFFF for c in self.user + self.assistant):
+            raise ValueError('上下文包含无效控制字符。')
+        return self
+
+
 class RAGQuestion(PublicQuestion):
     as_of: date | None = None
     region: str = Field(default='', max_length=30, pattern=r'^(?:CN(?:-[A-Za-z0-9]+)*)?$')
     followup_to: str | None = Field(default=None, min_length=1, max_length=2000)
+    conversation: list[DialogueTurn] = Field(default_factory=list, max_length=5)
+    scenarios: bool = False
+    followup_queries: list[Annotated[str, Field(min_length=1, max_length=120,
+                                               pattern=r'^[^\x00-\x1f]+$')]] = Field(default_factory=list, max_length=6)
 
     @model_validator(mode='after')
     def valid_region(self):
@@ -1058,13 +1074,13 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
     _node_question_active.add(user['id'])
     try:
         def prepare():
-            if rag and not (body.previous_questions or body.followup_to or body.region or body.as_of):
+            if rag and not (body.previous_questions or body.conversation or body.followup_to or body.region or body.as_of):
                 clarification = public_rag.direct_policy_clarification(body.question, question_time)
                 if clarification is not None:
                     payload, manifest = clarification
                     return None, payload, manifest, 0, None
             from webapp.knowledge import public_graph
-            review_settings = None
+            supplement = None
             settings = ai_keys.apply(AISettings.from_env(), usage='knowledge')
             if settings.problem() and not rag:
                 raise HTTPException(503, 'AI 尚未连接，请检查模型配置。')
@@ -1090,29 +1106,44 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                 with store.connect() as db:
                     has_public = db.execute('SELECT 1 FROM Clause LIMIT 1').fetchone() is not None
                 plan = {'status':'skipped','effort':'none','elapsed_seconds':0.0,'request_attempted':False}
+                history = [turn.user for turn in body.conversation] or body.previous_questions
+                references = [turn.assistant for turn in body.conversation]
                 if has_public and not settings.problem():
                     if reader()['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
-                    history = body.previous_questions if body.followup_to or public_rag.follows_topic(question) else ()
-                    plan = query_planning.plan_query(settings, info, question, history, reference_time=question_time)
+                    plan = query_planning.plan_query(settings, info, question, history, reference_time=question_time,
+                                                     assistant_context=references)
                     if reader()['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
-                with store.connect() as db:
-                    payload, manifest = public_rag.retrieve(db, question, body.previous_questions,
-                                                           region=body.region, as_of=body.as_of, budget=budget,
-                                                           query_plan=plan, question_time=question_time,
-                                                           focused_followup=bool(body.followup_to))
+                turns = plan.get('context_turns')
+                if turns is not None:
+                    if body.followup_to and history and len(history) not in turns:
+                        turns = [*turns, len(history)]
+                    history = [history[i-1] for i in turns]
+                    if references:
+                        references = [references[i-1] for i in turns]
+
+                def retrieve_public(queries=(), prior=()):
+                    with store.connect() as db:
+                        return public_rag.retrieve(
+                            db, question, history, region=body.region, as_of=body.as_of, budget=budget,
+                            query_plan=plan, question_time=question_time, focused_followup=bool(body.followup_to),
+                            assistant_context=references, scenarios=body.scenarios, supplement_queries=queries,
+                            prior_clauses=prior)
+
+                # A card can resume a previous search. Re-resolve the terms
+                # against today's store and the corrected scope, never client text as law.
+                prior_queries = body.followup_queries if body.followup_to else []
+                payload, manifest = retrieve_public(prior_queries)
+                if prior_queries:
+                    manifest['followup_queries'] = prior_queries
+                supplement = retrieve_public
                 manifest['query_planning'] = {k:plan[k] for k in ('status','effort','elapsed_seconds','reason') if k in plan}
                 if plan['status']=='used':
                     manifest['query_planning'].update(facts=plan.get('facts',[]), queries=plan.get('queries',[]),
                                                        periods=plan.get('time_ranges',[]))
                 if plan.get('request_attempted'):
                     settings = replace(settings, max_calls=max(1,settings.max_calls-1))
-                if settings.max_calls >= 2:
-                    review_settings = query_planning.planning_settings(settings, info, 'low')
-                    if review_settings is not None:
-                        review_settings = replace(review_settings, json_mode=True, max_tokens=8192,
-                                                  timeout=min(60, settings.timeout), max_calls=1)
                 if payload['nodes'] and settings.problem():
                     raise HTTPException(503, 'AI 尚未连接，请检查模型配置；检索已找到原文。')
             else:
@@ -1120,8 +1151,8 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                                                         body.previous_questions, budget=budget)
             manifest['capacity_source'] = 'provider_models' if limits.get('context_window') else 'conservative_fallback'
             manifest['output_reserve'] = output
-            return settings, payload, manifest, output, review_settings
-        settings, payload, manifest, output, review_settings = await run_in_threadpool(prepare)
+            return settings, payload, manifest, output, supplement
+        settings, payload, manifest, output, supplement = await run_in_threadpool(prepare)
     except BaseException:
         _node_question_active.discard(user['id'])
         raise
@@ -1135,7 +1166,9 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                     raise HTTPException(401, '登录身份已变化。')
             await guard()
             handler = public_rag.answer_events if rag else node_qa.answer_events
-            kwargs = {'review_settings':review_settings,'review_guard':guard} if rag else {}
+            # The generator checks its own answer. Keep the identity guard for
+            # retries and policy searches even without an independent review.
+            kwargs = {'review_guard':guard,'supplement':supplement} if rag else {}
             async with aclosing(handler(settings, payload, manifest, max_tokens=output, **kwargs)) as source:
                 async for event in source:
                     # Never release deltas after a session has been revoked.

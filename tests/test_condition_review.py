@@ -45,6 +45,92 @@ class ConditionReviewTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(mutation=mutation),self.assertRaises(ValueError):
                 review.validate(bad,payload,payload['nodes'],draft,rag.validate)
 
+    def test_review_distinguishes_background_from_policy_and_ignores_assistant_claims(self):
+        payload, draft, result = self.package()
+        payload['assistant_context'] = ['该校提供培训服务']
+        check = result['checks'][0]
+        check.update(verdict='needs_condition', missing_facts=['服务类型'])
+        card = {'multiple': False, 'options': ['学历教育', '培训服务'], 'help': '请查看合同服务项目。'}
+        result.update(decision='clarify', response=dict(status='clarify', summary='', citations=[],
+                                                       answer='学校实际提供哪种服务？', question_card=card))
+        self.assertEqual(review.validate(result, payload, payload['nodes'], draft, rag.validate)['question_card'], card)
+        result.update(decision='revise', response=dict(status='insufficient', summary='', citations=[],
+                                                      answer='缺少例外原文', policy_query='教育服务例外'))
+        self.assertEqual(review.validate(result, payload, payload['nodes'], draft, rag.validate)['policy_query'],
+                         '教育服务例外')
+        check['known_facts'] = ['该校提供培训服务']
+        with self.assertRaisesRegex(ValueError, 'invented facts'):
+            review.validate(result, payload, payload['nodes'], draft, rag.validate)
+
+    async def test_review_keeps_or_replaces_card_alongside_cited_body(self):
+        for decision in ('keep', 'revise'):
+            payload, draft, result = self.package()
+            card = dict(question='请问办学层次是什么？', multiple=False, options=[], help='请查阅办学许可证。')
+            draft['question_card'] = card
+            if decision == 'keep':
+                result.update(decision='keep', issues=[], response=None)
+                result['checks'][0]['verdict'] = 'supported'
+                expected = draft
+            else:
+                result['response']['question_card'] = dict(card, question='学校是否依法设立？')
+                expected = result['response']
+
+            async def reviewer(settings, messages, **kwargs):
+                self.assertEqual(json.loads(messages[1]['content'])['draft']['question_card'], card)
+                yield json.dumps(result)
+
+            with self.subTest(decision=decision), patch.object(node_qa, 'chat_stream', self.upstream(draft)), \
+                    patch.object(review, 'chat_stream', reviewer):
+                events = [e async for e in rag.answer_events(AISettings(), payload, {'content_hash':'test'},
+                                                            max_tokens=1024, review_settings=AISettings())]
+                self.assertEqual(events[-1]['question_card'], expected['question_card'])
+                self.assertEqual([e['text'] for e in events if e['type'] == 'delta'], [expected['answer']])
+                self.assertFalse(any('question_card' in e for e in events[:-1]))
+
+    async def test_nonblocking_review_can_omit_null_followup_and_fill_missing_card(self):
+        payload, draft, result = self.package()
+        payload['focus_question'] = payload['question']
+        result['checks'][0].update(verdict='needs_condition', missing_facts=['学校的办学层次'])
+        for scenarios in (True, False):
+            with self.subTest(scenarios=scenarios), patch.object(review, 'chat_stream', self.upstream(result)):
+                response, report = await review.review(AISettings(), dict(payload, scenarios=scenarios),
+                                                       payload['nodes'], draft, rag.validate_part_response)
+                self.assertEqual(report['status'], 'revised')
+                self.assertEqual(response['answer'], result['response']['answer'])
+                if scenarios:
+                    self.assertNotIn('question_card', response)
+                else:
+                    self.assertIn('学校的办学层次', response['question_card']['question'])
+        with self.assertRaisesRegex(ValueError, 'blocking follow-up'):
+            review.validate(dict(result, decision='clarify', response=None), payload, payload['nodes'], draft,
+                            rag.validate_part_response)
+
+    async def test_malformed_draft_retry_reserves_review_call(self):
+        payload, draft, result = self.package()
+        for budget in (2, 3):
+            calls = []
+
+            async def upstream(*args, **kwargs):
+                calls.append('draft')
+                yield json.dumps(draft)[:-1] if len(calls) == 1 else json.dumps(draft)
+
+            async def reviewer(*args, **kwargs):
+                calls.append('review')
+                yield json.dumps(result)
+
+            with self.subTest(budget=budget), patch.object(node_qa, 'chat_stream', upstream), \
+                    patch.object(review, 'chat_stream', reviewer):
+                events = [e async for e in rag.answer_events(AISettings(max_calls=budget), payload,
+                                                            {'content_hash':'test'}, max_tokens=1024,
+                                                            review_settings=AISettings())]
+                self.assertNotIn(draft['answer'], json.dumps(events, ensure_ascii=False))
+                if budget == 2:
+                    self.assertEqual(calls, ['draft'])
+                    self.assertEqual(events[-1]['error_code'], 'invalid_json')
+                else:
+                    self.assertEqual(calls, ['draft', 'draft', 'review'])
+                    self.assertEqual(events[-1]['answer'], result['response']['answer'])
+
     async def test_reviewed_draft_never_leaks_and_revised_stream_matches_done(self):
         payload,draft,result=self.package()
         async def fake(*a,**kw):
@@ -190,6 +276,8 @@ class ConditionReviewTests(unittest.IsolatedAsyncioTestCase):
                                    'verdict': 'needs_condition', 'known_facts': [], 'missing_facts': [missing],
                                    'note': '服务类型会改变个案结论。'}],
                        'response': {'status': 'answerable', 'summary': '', 'citations': ['S2'], 'answer': claim}}
+        card = {'multiple': True, 'options': ['学历教育', '职业培训'], 'help': '核对服务内容。'}
+        case_review['blocking_followup']['question_card'] = card
         generation = {'summary': '', 'parts': [
             {'id': 'Q1', **{key: draft[key] for key in ('status', 'citations', 'answer')}},
             {'id': 'Q2', 'status': 'answerable', 'citations': ['S2'], 'answer': claim}]}
@@ -203,6 +291,7 @@ class ConditionReviewTests(unittest.IsolatedAsyncioTestCase):
                                                         max_tokens=1024, review_settings=AISettings())]
         self.assertEqual([p['status'] for p in events[-1]['parts']], ['answerable', 'clarify'])
         self.assertEqual(events[-1]['parts'][1]['answer'], followup)
+        self.assertEqual(events[-1]['parts'][1]['question_card'], card)
         self.assertEqual(events[-1]['condition_review']['parts'][1]['blocking_fact'], missing)
         self.assertNotIn(claim, json.dumps(events, ensure_ascii=False))
 
@@ -228,7 +317,7 @@ class ConditionReviewTests(unittest.IsolatedAsyncioTestCase):
         bad_quote['checks'][0]['quote'] = untrusted
         bad_followup = copy.deepcopy(result)
         bad_followup['blocking_followup'] = {'fact': untrusted, 'question': '具体是什么？'}
-        cases = [(untrusted, 'invalid_json'), (json.dumps(result), 'review_fields'),
+        cases = [(untrusted, 'invalid_json'), (json.dumps(dict(result, unexpected=True)), 'review_fields'),
                  (json.dumps(bad_quote), 'check_source_quote'), (json.dumps(bad_followup), 'blocking_followup_fact')]
         for body, code in cases:
             async def response(*args, **kwargs):
