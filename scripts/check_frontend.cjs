@@ -14,7 +14,8 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     const element=(tag,cls,text="")=>({tag,className:cls,textContent:text,value:"",children:[],dataset:{},focus(){},
       append(...items){this.children.push(...items);},insertBefore(item,before){this.children.splice(this.children.indexOf(before),0,item);},
       replaceChildren(...items){this.textContent="";this.children=items;},querySelectorAll(){return [];},
-      addEventListener(type,handler){if(type==="submit")submit=handler;if(type==="click")this.click=handler;}});
+      querySelector(){return null;},getBoundingClientRect(){return {top:0};},setAttribute(key,value){this[key]=value;},
+      addEventListener(type,handler){if(type==="submit")submit=handler;else this[type]=handler;}});
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
     const calls=[];
     const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
@@ -129,6 +130,121 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     assert.equal(test.calls[1].body.question,"拿到了对应凭证");
     await test.context();test.complete();await followup;
     assert.equal(test.ctx.ragFollowup,null);
+  }
+  {
+    const test=setup(),pending=test.submit(),question="车辆平时怎么使用？";
+    await test.context({node_ids:["S1"],sources:[{id:"S1",label:"合成条文"}]});
+    test.complete({answer:"按用途区分[S1]。",question_card:{
+      question,options:["日常经营","私人使用"],multiple:false,help:"可查看用车记录。"
+    }});
+    await pending;
+    const turn=test.get("graphMessages").children[0];
+    const [body,card]=turn.children.find(n=>n.className==="ai-text").children;
+    assert.equal(body.textContent,"按用途区分[合成条文]。");
+    assert.match(turn.children[1].textContent,/需要补充/);
+    const fields=card.children[0].children[1];
+    const [title,first]=fields.children;
+    assert.equal(title.textContent,question);
+    assert.equal(first.children[0].type,"radio");
+    first.children[0].checked=true;
+    fields.input();
+    const reply=fields.children.at(-1).children[0].click();
+    assert.deepEqual(test.calls[1].body,{question:"日常经营",followup_to:test.raw.trim(),
+      conversation:[{user:test.raw.trim(),assistant:question}]});
+    await test.context();test.complete();await reply;
+    assert.equal(turn.children[1].textContent,"已补充信息");
+    card.children[0].children.at(-1).children[1].click();
+    assert.match(turn.children[1].textContent,/修改/);
+    const skip=fields.children.at(-1).children[1].click();
+    await test.context();test.complete();await skip;
+    assert.equal(turn.children[1].textContent,"已跳过追问");
+  }
+  {
+    const test=setup(),pending=test.submit();
+    await test.context();
+    const question="3月销售额是多少？",queries=["起征点标准"];
+    const part={id:"Q1",status:"answerable",question:"这个优惠还能用吗？",answer:"适用条件已核对。",
+      question_card:{question,options:[],multiple:false,help:"请查看当月记录。"}};
+    test.complete({parts:[part],followup_queries:queries});
+    await pending;
+    const text=test.get("graphMessages").children[0].children.find(n=>n.className==="ai-text");
+    const fields=text.children.at(-1).children[0].children[1];
+    assert.equal(fields.children[0].textContent,question);
+    fields.children[1].value="8万元";
+    fields.input();
+    const reply=fields.children.at(-1).children[0].click();
+    assert.deepEqual(test.calls[1].body,{question:"8万元",followup_to:part.question,followup_queries:queries,
+      conversation:[{user:test.raw.trim(),assistant:question}]});
+    await test.context();test.complete();await reply;
+  }
+  {
+    const test=setup(),pending=test.submit();
+    await test.context();
+    const options=["甲".repeat(80),"乙".repeat(80)];
+    test.complete({parts:["第一项","第二项"].map(question=>({question,status:"clarify",answer:question+"用途？",
+      question_card:{options,multiple:true,help:"核对记录"}}))});
+    await pending;
+    const text=test.get("graphMessages").children[0].children.find(n=>n.className==="ai-text");
+    const [first,second]=text.children.at(-1).children;
+    const [,a,b,custom,,actions]=first.children.at(-2).children;
+    a.children[0].checked=b.children[0].checked=true;
+    custom.value="补".repeat(600);
+    const reply=actions.children[0].click();
+    const full=[...options,custom.value].join("；");
+    assert.equal(test.calls[1].body.question,full);
+    await test.context();test.complete();await reply;
+    const state=test.get("graphMessages").children[0].children[1];
+    assert.match(state.textContent,/1 项待补充/);
+    first.children[0].children.at(-1).click();
+    const fields=second.children.at(-2);
+    fields.children[3].value="自用";
+    const next=fields.children.at(-1).children[0].click();
+    assert.deepEqual(test.calls[2].body.conversation,[
+      {user:test.raw.trim(),assistant:"第一项用途？"},
+      {user:full.slice(0,700),assistant:"第二项用途？"}
+    ]);
+    await test.context();test.complete();await next;
+    assert.equal(state.textContent,"已补充信息");
+  }
+  {
+    const test=setup(),pending=test.submit();
+    await test.context();
+    const answer="车辆平时怎么使用？";
+    test.complete({status:"clarify",answer,question_card:{
+      options:["日常经营","私人使用"],multiple:true,help:"可查看用车记录。"
+    }});
+    await pending;
+    const turn=test.get("graphMessages").children[0];
+    const card=turn.children.find(n=>n.className==="ai-text").children[0];
+    const [,fields,summary]=card.children[0].children;
+    const [,first,second,custom,guide,actions]=fields.children;
+    const [confirm,skip]=actions.children;
+    assert.equal(confirm.disabled,true);
+    assert.equal(first.children[0].type,"checkbox");
+    assert.equal(guide.children[1].textContent,"可查看用车记录。");
+    first.children[0].checked=second.children[0].checked=true;
+    custom.value="周末偶尔使用";
+    fields.input();
+    assert.equal(confirm.disabled,false);
+    test.get("graphQuestion").value="另一条尚未发送的草稿";
+    const reply=confirm.click();
+    await confirm.click();
+    assert.equal(test.calls.length,2);
+    assert.deepEqual(test.calls[1].body,{question:"日常经营；私人使用；周末偶尔使用",followup_to:test.raw.trim(),
+      conversation:[{user:test.raw.trim(),assistant:answer}]});
+    await test.context();
+    test.complete();await reply;
+    assert.equal(test.get("graphQuestion").value,"另一条尚未发送的草稿");
+    assert.equal(fields.hidden,true);
+    summary.children[1].click();
+    assert.equal(fields.hidden,false);
+    const skipped=skip.click();
+    assert.equal(test.calls[2].body.scenarios,true);
+    assert.equal(test.calls[2].body.conversation.length,1);
+    assert.doesNotMatch(JSON.stringify(test.calls[2].body),/周末偶尔使用/);
+    test.reject(new Error("连接中断"));await skipped;
+    assert.equal(fields.disabled,false);
+    assert.equal(custom.value,"周末偶尔使用");
   }
   {
     const test=setup(),pending=test.submit();

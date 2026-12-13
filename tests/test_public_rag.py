@@ -583,6 +583,17 @@ class RetrievalTests(unittest.TestCase):
 
 
 class SourceCheckTests(unittest.TestCase):
+    def test_retrieval_expands_threshold_and_asset_vocabulary_without_assuming_values(self):
+        for question, keyword in [('小规模按季申报免税条件', '起征点'),
+                                  ('小规模纳税人能免征增值税吗', '起征点'),
+                                  ('这台设备的进项税能抵扣吗', '混合用途')]:
+            with self.subTest(question=question):
+                terms = ' '.join(rag.subject_queries(question))
+                self.assertIn(keyword, terms)
+                self.assertNotRegex(terms, r'\d')
+        self.assertNotIn('起征点', ' '.join(rag.subject_queries('小规模纳税人怎么登记？')))
+        self.assertNotIn('混合用途', ' '.join(rag.subject_queries('设备折旧年限？')))
+
     def test_foreign_currency_settlement_recalls_sales_currency_vocabulary(self):
         for question in ('用美元结算销售额', '欧元结算的增值税怎么查', '外币折算规则'):
             with self.subTest(question=question):
@@ -656,6 +667,203 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         nodes = [{'id': 'S1', 'label': '合成测试原文', 'content': '合成测试：存在例外。'}]
         return {'nodes': nodes, 'question': '解释'}, {'content_hash': 'test', 'node_ids': ['S1']}
 
+    async def test_partial_answer_requests_policy_before_releasing_text_or_card(self):
+        for layout in ('late', 'early', 'fenced'):
+            payload, manifest = self.package()
+            searches = []
+            query = '新规起征点标准'
+            card = dict(question='销售额是多少？', multiple=False, options=[], help='查看申报表。')
+
+            async def upstream(settings, messages, **kwargs):
+                data = json.loads(messages[-1]['content'])
+                if len(data['nodes']) == 1:
+                    draft = dict(status='answerable', citations=['S1'], summary='旧稿', answer='旧稿[S1]',
+                                 question_card=card)
+                    if layout == 'late':
+                        draft['policy_query'] = query
+                    else:
+                        draft = dict(policy_query=query, **draft)
+                    raw = json.dumps(draft, ensure_ascii=False)
+                    if layout == 'fenced':
+                        raw = '```json\n' + raw + '\n```'
+                    for c in raw:
+                        yield c
+                else:
+                    yield json.dumps(dict(status='answerable', policy_query='', citations=['S2'],
+                                          summary='已核对', answer='新标准[S2]'))
+
+            def supplement(queries, prior):
+                searches.append(queries)
+                return dict(payload, nodes=[*payload['nodes'], {'id':'S2', 'content':'新标准'}]), manifest
+
+            with self.subTest(layout=layout), patch.object(node_qa, 'chat_stream', upstream):
+                events = [e async for e in rag.answer_events(AISettings(max_calls=2), payload, manifest,
+                                                            max_tokens=1024, supplement=supplement)]
+                self.assertEqual(searches, [[query]])
+                self.assertEqual([e['text'] for e in events if e['type']=='delta'], ['新标准[S2]'])
+                self.assertEqual([e['type'] for e in events].count('gate'), 1)
+                self.assertNotIn('旧稿', json.dumps(events, ensure_ascii=False))
+                self.assertNotIn('question_card', events[-1])
+                self.assertNotIn('policy_query', events[-1])
+
+    async def test_skipped_card_drops_stale_question_and_its_sources_from_all_outputs(self):
+        payload, manifest = self.package()
+        payload.update(scenarios=True, question_parts=[dict(id='Q1', question='定义？'), dict(id='Q2', question='能用吗？')])
+        payload['nodes'].append(dict(id='S2', content='补充原文'))
+
+        async def upstream(*args, **kwargs):
+            yield json.dumps(dict(summary='', parts=[
+                dict(id='Q1', status='answerable', citations=['S1'], answer='解释[S1]'),
+                dict(id='Q2', status='clarify', citations=['S2'], answer='请确认用途[S2]？',
+                     question_card=dict(options=[], multiple=False, help='核对记录'))]))
+
+        with patch.object(node_qa, 'chat_stream', upstream):
+            events = [e async for e in rag.answer_events(AISettings(), payload, manifest, max_tokens=1024,
+                                                        supplement=lambda *_: self.fail())]
+        final = events[-1]
+        self.assertEqual(final['parts'][1]['status'], 'insufficient')
+        self.assertNotIn('请确认用途', str(events))
+        self.assertNotIn('question_card', str(events))
+        self.assertEqual(final['model_answer'], final['answer'])
+        self.assertEqual([n['id'] for n in final['citations']], ['S1'])
+        self.assertEqual([e['text'] for e in events if e['type'] == 'delta'], [final['answer']])
+
+    async def test_only_unpublished_drafts_can_retry_during_policy_search(self):
+        for decision, visible in [('', False), ('"policy_query":"待查例外",', False), ('"policy_query":"",', True)]:
+            calls = []
+
+            async def upstream(*args, **kwargs):
+                calls.append(1)
+                if len(calls) == 1:
+                    yield '{"status":"answerable",' + decision + '"citations":["S1"],"summary":"初稿","answer":"部分'
+                    raise TransportError('incomplete')
+                yield '{"status":"answerable","citations":["S1"],"summary":"已核对","answer":"完整[S1]"}'
+
+            with self.subTest(decision=decision), patch.object(node_qa, 'chat_stream', upstream):
+                events = [e async for e in rag.answer_events(AISettings(max_calls=2), *self.package(),
+                                                            max_tokens=1024, supplement=lambda *_: self.fail())]
+                self.assertEqual(len(calls), 1 if visible else 2)
+                self.assertEqual(events[-1]['type'], 'error' if visible else 'done')
+                self.assertEqual([e['type'] for e in events].count('gate'), 1)
+                self.assertEqual([e['text'] for e in events if e['type'] == 'delta'], ['部分' if visible else '完整[S1]'])
+                if not visible:
+                    self.assertNotIn('初稿', str(events))
+
+    async def test_explicit_no_search_still_streams_before_generation_finishes(self):
+        async def upstream(*args, **kwargs):
+            yield '{"status":"answerable","policy_query":"","citations":["S1"],"summary":"","answer":"说明'
+            self.assertTrue(received)
+            yield '[S1]"}'
+
+        received = False
+        with patch.object(node_qa, 'chat_stream', upstream):
+            async for event in rag.answer_events(AISettings(), *self.package(), max_tokens=1024,
+                                                 supplement=lambda *_: self.fail('unexpected search')):
+                if event['type'] == 'delta':
+                    received = True
+        self.assertEqual(event['answer'], '说明[S1]')
+
+    async def test_exhausted_search_preserves_supported_portion_and_no_internal_query(self):
+        async def upstream(*args, **kwargs):
+            yield json.dumps(dict(status='answerable', policy_query='待查例外', citations=['S1'],
+                                  summary='', answer='基础规定[S1]，未核实例外。'))
+        with patch.object(node_qa, 'chat_stream', upstream):
+            events = [e async for e in rag.answer_events(AISettings(max_calls=1), *self.package(),
+                                                        max_tokens=1024, supplement=lambda *_: self.fail())]
+        self.assertEqual(events[-1]['status'], 'answerable')
+        self.assertNotIn('待查例外', str(events))
+        self.assertEqual([e['text'] for e in events if e['type']=='delta'], [events[-1]['answer']])
+
+    def test_null_card_does_not_cancel_search_or_relax_validation(self):
+        fields = dict(status='answerable', citations=['S1'], summary='', answer='上期规则[S1]',
+                      question_card=None, policy_query='本期起征点')
+        for invalid in (dict(fields, citations=['S9']), dict(fields, policy_query='[S1]'),
+                        dict(fields, question_card={}), dict(fields, policy_query={'url':'外部请求'})):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                rag.validate(invalid, {'S1'}, final=True)
+        rag.validate(fields, {'S1'}, final=True)
+        self.assertEqual(fields['policy_query'], '本期起征点')
+        self.assertNotIn('question_card', fields)
+
+    async def test_policy_gap_stops_at_budget_repeat_no_progress_or_three_rounds(self):
+        for budget, mode, generations, searches in [
+                (1, 'new', 1, 0), (8, 'same', 1, 1), (8, 'repeat', 2, 1), (8, 'new', 3, 2)]:
+            payload, manifest = self.package()
+            calls, attempts = [], []
+
+            async def upstream(*args, **kwargs):
+                calls.append(1)
+                query = '例外依据' if mode == 'repeat' else '例外依据' + str(len(calls))
+                yield json.dumps(dict(status='insufficient', summary='', citations=[], answer='缺少例外依据',
+                                      policy_query=query))
+
+            def supplement(queries, prior):
+                attempts.append(queries)
+                if mode == 'same':
+                    return payload, manifest
+                new = {'id': f'S{len(prior)+1}', 'content': '补充依据'}
+                return {**payload, 'nodes': [*payload['nodes'], new]}, manifest
+
+            with self.subTest(mode=mode, budget=budget), patch.object(node_qa, 'chat_stream', upstream):
+                events = [e async for e in rag.answer_events(AISettings(max_calls=budget), payload, manifest,
+                                                            max_tokens=1024, supplement=supplement)]
+                self.assertEqual((len(calls), len(attempts)), (generations, searches))
+                self.assertEqual([e['type'] for e in events].count('done'), 1)
+                self.assertEqual(events[-1]['status'], 'insufficient')
+                self.assertNotIn('question_card', events[-1])
+
+    def test_clarification_keeps_verified_sources_out_of_card_title(self):
+        card = dict(multiple=False, options=[], help='请查阅合同。')
+        fields = dict(status='clarify', citations=['S3','S5'], summary='', answer='约定付款日期了吗[S3][S5]？',
+                      question_card=card)
+        for cited in (['S3'], ['S3','S5','S9']):
+            with self.subTest(cited=cited), self.assertRaises(ValueError):
+                rag.validate_part_response(dict(fields, citations=cited), {'S3','S5'}, final=True)
+        rag.validate_part_response(fields, {'S3','S5'}, final=True)
+        self.assertEqual(fields['answer'], '约定付款日期了吗？')
+        self.assertEqual(fields['citations'], ['S3','S5'])
+        for question in (None, '用途？时间？', '用途[S9]？'):
+            with self.subTest(question=question), self.assertRaises(ValueError):
+                rag.validate(dict(status='answerable', citations=['S3'], summary='', answer='条件[S3]',
+                                  question_card=dict(card, question=question)), {'S3'}, final=True)
+
+    async def test_policy_and_fact_gaps_search_before_showing_only_final_card(self):
+        payload, manifest = self.package()
+        payload['question_parts'] = [{'id':'Q1', 'question':'这个优惠还能用吗？'}]
+        card = dict(multiple=False, options=[], help='请查看申报表。', question='原始问题？')
+        gap = dict(id='Q1', status='insufficient', citations=[], answer='缺少适用条件',
+                   policy_query='适用条件', question_card=card)
+        answer = dict(id='Q1', status='answerable', citations=['S2'], answer='按条件判断[S2]',
+                      question_card=dict(card, question='当月销售额是多少？'))
+        for added in (True, False):
+            replies = iter([gap, answer])
+
+            async def upstream(*args, **kwargs):
+                yield json.dumps(dict(summary='', parts=[next(replies)]))
+
+            def supplement(queries, prior):
+                self.assertEqual(queries, ['适用条件'])
+                nodes = payload['nodes'] + ([{'id':'S2','content':'补充条文'}] if added else [])
+                return dict(payload, nodes=nodes, supplement_queries=queries), manifest
+
+            with self.subTest(added=added), patch.object(node_qa, 'chat_stream', upstream):
+                events = [e async for e in rag.answer_events(AISettings(), payload, manifest,
+                                                            max_tokens=1024, supplement=supplement)]
+                final = events[-1]['parts'][0]
+                self.assertEqual(final['question_card'], (answer if added else gap)['question_card'])
+                self.assertNotIn('policy_query', final)
+                self.assertNotIn('原始问题', json.dumps(events[:-1], ensure_ascii=False))
+                if added:
+                    self.assertEqual(events[-1]['followup_queries'], ['适用条件'])
+
+    def test_only_declarative_options_are_allowed(self):
+        card = {'multiple': True, 'options': ['商务出行', '个人使用'], 'help': '可核对用车记录'}
+        for invalid in (dict(card, command='send'), dict(card, multiple=1), dict(card, options=['重复', '重复']),
+                        dict(card, options=['x']*7), dict(card, help='[S9]')):
+            with self.subTest(card=invalid), self.assertRaises(ValueError):
+                rag.validate(dict(status='clarify', citations=[], answer='用途？', summary='', question_card=invalid),
+                             {}, final=True)
+
     async def test_multipart_missing_duplicate_or_unfounded_answer_never_streams(self):
         payload, manifest = self.package()
         payload['question_parts'] = [
@@ -719,6 +927,27 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
             events=[e async for e in rag.answer_events(AISettings(),payload,manifest,max_tokens=1024)]
         upstream.assert_not_called()
         self.assertEqual(events[-1]['type'],'error')
+
+    async def test_invalid_json_recovers_only_before_streaming_and_with_budget(self):
+        wrapped = '\ufeff```json\n{"status":"answerable","citations":["S1",],"summary":"","answer":"保留,}[S1]",}\n```'
+        for first, budget, count, success in [(wrapped, 1, 1, True), ('{', 1, 1, False),
+                                              ('bad', 2, 2, True), ('{"status":"answerable","citations":["S1"],'
+                                               '"summary":"","answer":"已显示', 2, 1, False)]:
+            calls = []
+
+            async def upstream(*args, **kwargs):
+                calls.append(1)
+                yield first if len(calls) == 1 else wrapped
+
+            with self.subTest(first=first, budget=budget), patch.object(node_qa, 'chat_stream', upstream):
+                events = [e async for e in rag.answer_events(AISettings(max_calls=budget), *self.package(),
+                                                            max_tokens=1024)]
+                self.assertEqual(len(calls), count)
+                self.assertEqual(events[-1]['type'], 'done' if success else 'error')
+                if success:
+                    self.assertEqual([e['text'] for e in events if e['type'] == 'delta'], ['保留,}[S1]'])
+        with self.assertRaisesRegex(ValueError, 'duplicate field'):
+            node_qa.decode_answer('{"answer":"a","answer":"b"}')
 
     async def test_incomplete_before_any_answer_can_recover_once(self):
         calls=[]
@@ -879,6 +1108,108 @@ class GenerationPlanTests(unittest.TestCase):
 
 class EndpointTests(unittest.TestCase):
     setUp = test_node_qa.EndpointTests.setUp
+
+    def test_public_answer_uses_one_generation_even_if_provider_supports_review(self):
+        from tests.test_query_planning import CAPABILITY
+        with module.store.connect() as db:
+            fixtures(db)
+        seen = []
+        async def upstream(settings, messages, **kwargs):
+            seen.append(json.loads(messages[-1]['content']))
+            yield json.dumps(dict(status='answerable', policy_query='', citations=['S1'],
+                                  summary='依据', answer='合成解释[S1]'))
+
+        plan = dict(facts=[], periods=[], queries=['进项抵扣'], context_turns=[1])
+        history = [{'user':'我公司购车能抵扣进项税吗？', 'assistant':'如果是一般纳税人呢？'}]
+        with patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
+             patch('webapp.ai_keys.capability', return_value=CAPABILITY), \
+             patch('webapp.query_planning.chat_content', return_value=json.dumps(plan)), \
+             patch.object(rag, 'semantic', return_value={'status':'not_ready', 'hits':[]}), \
+             patch.object(node_qa, 'chat_stream', upstream), patch('webapp.condition_review.review') as review:
+            response = self.client.post('/api/knowledge/rag-ask', json={
+                'question':'更正一下，我们是小规模纳税人，进项税能抵扣吗？', 'conversation':history})
+        review.assert_not_called()
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0]['previous_questions'], [history[0]['user']])
+        self.assertEqual(seen[0]['assistant_context'], [history[0]['assistant']])
+        self.assertIn('小规模纳税人', seen[0]['question'])
+        final = [json.loads(s[6:]) for s in response.text.splitlines() if s.startswith('data: ')][-1]
+        self.assertEqual(final['status'], 'answerable')
+        self.assertNotIn('condition_review', final)
+
+    def test_supplement_then_card_then_contextual_reply(self):
+        with module.store.connect() as db:
+            fixtures(db)
+        card = {'options': ['日常经营', '私人使用'], 'multiple': True, 'help': '可查看用车登记。'}
+        question = '购车的进项抵扣吗？'
+        seen = []
+
+        async def upstream(settings, messages, **kwargs):
+            payload = json.loads(messages[-1]['content'])
+            seen.append(payload)
+            if len(seen) == 1:
+                yield json.dumps(dict(status='insufficient', summary='', citations=[], answer='缺少依据',
+                                      policy_query='职工教育经费条件'))
+            elif len(seen) == 2:
+                yield json.dumps(dict(status='clarify', summary='', citations=[], answer='车辆用途是什么？',
+                                      question_card=card))
+            else:
+                yield json.dumps(dict(status='answerable', summary='', citations=['S1'], answer='说明[S1]。'))
+
+        def ask(**body):
+            response = self.client.post('/api/knowledge/rag-ask', json=body)
+            self.assertEqual(response.status_code, 200)
+            return [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+
+        with patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
+             patch('webapp.ai_keys.capability', return_value={}), patch.object(node_qa, 'chat_stream', upstream), \
+             patch.object(rag, 'semantic', return_value={'status': 'not_ready', 'hits': []}):
+            events = ask(question=question)
+            self.assertEqual(events[-1]['question_card'], card)
+            self.assertNotIn('缺少依据', json.dumps(events, ensure_ascii=False))
+            self.assertEqual(seen[1]['question'], question)
+            self.assertEqual(seen[1]['scope'], seen[0]['scope'])
+            self.assertTrue(any('职工教育经费' in n['content'] for n in seen[1]['nodes']))
+            self.assertTrue(any('应核对凭证' in n['content'] for n in seen[1]['nodes']))
+            history = [{'user': '我在广东省，2024年购车', 'assistant': '之前的假设'},
+                       {'user': question, 'assistant': events[-1]['answer']}]
+            final = ask(question='日常经营，实际为2025年', followup_to=question, conversation=history,
+                        followup_queries=events[-1]['followup_queries'])[-1]
+            self.assertEqual(final['status'], 'answerable')
+            self.assertTrue(any('职工教育经费' in n['content'] for n in seen[-1]['nodes']))
+            self.assertEqual(seen[-1]['previous_questions'], [t['user'] for t in history])
+            self.assertEqual(seen[-1]['assistant_context'], [t['assistant'] for t in history])
+            self.assertEqual(seen[-1]['scope']['period_start'], '2025-01-01')
+            self.assertEqual(seen[-1]['region'], 'CN-GD')
+            ask(question='暂时无法确认', followup_to=question, conversation=history, scenarios=True)
+            self.assertTrue(seen[-1]['scenarios'])
+
+    def test_planning_selects_relevant_turns_without_treating_assistant_as_user(self):
+        from tests.test_query_planning import CAPABILITY
+        with module.store.connect() as db:
+            fixtures(db)
+        history = [{'user': '2023年退税流程？', 'assistant': '旧话题'},
+                   {'user': '公司在广东购车，进项税能抵扣吗？', 'assistant': '你方是一般纳税人吗？'}]
+        plan = {'facts': ['公司在广东购车'], 'periods': [], 'queries': ['进项抵扣'], 'context_turns': [2]}
+        seen = []
+
+        async def upstream(settings, messages, **kwargs):
+            seen.append(json.loads(messages[-1]['content']))
+            yield json.dumps(dict(status='clarify', summary='', answer='用途是什么？', citations=[]))
+
+        with patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
+             patch('webapp.ai_keys.capability', return_value=CAPABILITY), \
+             patch('webapp.query_planning.chat_content', return_value=json.dumps(plan)) as planning, \
+             patch.object(rag, 'semantic', return_value={'status': 'not_ready', 'hits': []}), \
+             patch.object(node_qa, 'chat_stream', upstream):
+            for question in ['是的', '进项抵扣的定义？']:
+                self.client.post('/api/knowledge/rag-ask', json={'question': question, 'conversation': history})
+                planning.return_value = json.dumps({**plan, 'facts': [], 'context_turns': []})
+        self.assertEqual(seen[0]['previous_questions'], [history[1]['user']])
+        self.assertEqual(seen[0]['assistant_context'], [history[1]['assistant']])
+        self.assertNotIn('2023', str(seen[0]['scope']))
+        self.assertEqual(seen[1]['previous_questions'], [])
+        self.assertNotIn('assistant_context', seen[1])
 
     def test_mixed_question_answers_before_followup_and_runs_one_plan_and_generation(self):
         from webapp import query_planning

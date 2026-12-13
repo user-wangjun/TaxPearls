@@ -242,12 +242,37 @@ def validate(fields, allowed, *, final=False):
         raise ValueError('answer')
 
 
+def decode_answer(raw):
+    """Recover harmless formatting only. Do not synthesize missing JSON or accept duplicate keys."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('duplicate field')
+        return result
+
+    text = raw.strip().removeprefix('\ufeff').strip()
+    fence = re.fullmatch(r'```(?:json)?\s*(\{.*\})\s*```', text, re.I | re.S)
+    if fence:
+        text = fence[1]
+    try:
+        return json.loads(text, object_pairs_hook=unique)
+    except json.JSONDecodeError:
+        # Skip complete strings, including escaped quotes, when removing trailing commas.
+        fixed = re.sub(r'"(?:[^"\\]|\\.)*"|,(?=\s*[}\]])',
+                       lambda m: '' if m[0] == ',' else m[0], text)
+        if fixed == text:
+            raise
+        return json.loads(fixed, object_pairs_hook=unique)
+
+
 async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMPT,
                         validator=validate, refusal='当前问答围绕所选节点展开，请提问与该节点有关的内容。',
-                        context_message=None, model_payload=None, buffered=False):
+                        context_message=None, model_payload=None, buffered=False, decoder=json.loads,
+                        stream_when=None):
     allowed = {n['id']: n for n in payload['nodes']}
     yield {'type': 'context', 'manifest': manifest, 'message': context_message or f"已读取 {len(allowed)} 个公共节点及相关原文。"}
     raw, sent, gate = '', '', False
+    defer_parse = buffered
     try:
         async with aclosing(chat_stream(settings, [{'role': 'system', 'content': prompt},
                                                    {'role': 'user', 'content': canonical(model_payload or payload)}], max_tokens=max_tokens)) as source:
@@ -255,10 +280,23 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
                 raw += delta
                 if len(raw) > 150000:
                     raise ValueError('oversized')
-                if buffered:
+                if defer_parse:
                     continue
-                fields = partial_fields(raw)
+                try:
+                    fields = partial_fields(raw)
+                except ValueError:
+                    if gate or decoder is json.loads:
+                        raise
+                    # A wrapper such as a Markdown fence needs the complete
+                    # response. The final decoder still enforces unique keys.
+                    defer_parse = True
+                    continue
                 if not {'status', 'citations', 'summary'} <= fields.keys():
+                    continue
+                if not gate and stream_when is not None and not stream_when(fields):
+                    # The caller needs the complete result before publishing it.
+                    # Stop parsing prefixes and validate once at the end.
+                    defer_parse = True
                     continue
                 validator(fields, allowed)
                 if not gate:
@@ -273,15 +311,13 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
                     if len(answer) > len(sent):
                         yield {'type': 'delta', 'text': answer[len(sent):]}
                         sent = answer
-        final = json.loads(raw)
+        final = decoder(raw)
         if not isinstance(final, dict):
             raise ValueError('answer must be a JSON object')
         validator(final, allowed, final=True)
         if final['status'] == 'out_of_scope':
             final['answer'] = refusal
             final['summary'], final['citations'] = '', []
-        if buffered:
-            yield {'type': 'gate', 'status': final['status'], 'citation_ids': final['citations']}
         # Only safe projected node data is returned; no raw database rows/paths.
         yield {'type': 'done', **final, 'citations': [allowed[c] for c in dict.fromkeys(final['citations'])],
                'model': settings.effective_model, 'context_hash': manifest['content_hash']}
@@ -289,6 +325,9 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
         kind = error.kind if error.kind in {'http','timeout','network','schema','incomplete','oversized','keys_unavailable'} else 'unknown'
         yield {'type': 'error', 'message': '回答未完成，已停止生成；请重试。',
                'error_code': 'upstream_'+kind, 'complete': False}
+    except json.JSONDecodeError:
+        yield {'type': 'error', 'message': '回答格式不完整，请重试。',
+               'error_code': 'invalid_json' if decoder is decode_answer else 'output_validation', 'complete': False}
     except (ValueError, TypeError, KeyError):
         yield {'type': 'error', 'message': '回答未完成或引用校验失败，已停止生成；请重试。',
                'error_code': 'output_validation', 'complete': False}
