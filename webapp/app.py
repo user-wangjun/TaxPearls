@@ -932,6 +932,12 @@ def enterprise_script() -> FileResponse:
     return FileResponse(STATIC_DIR / "enterprise.js", media_type="text/javascript")
 
 
+@app.get("/vendor/noto-sans-sc-ui.woff2", include_in_schema=False)
+def workspace_font() -> FileResponse:
+    return FileResponse(STATIC_DIR / "vendor" / "noto-sans-sc-ui.woff2", media_type="font/woff2",
+                        headers={"Cache-Control": "public, max-age=2592000"})
+
+
 @app.get("/workspace.css")
 def workspace_styles() -> FileResponse:
     return FileResponse(STATIC_DIR / "workspace.css", media_type="text/css")

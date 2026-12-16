@@ -25,13 +25,16 @@ if (navSelection && typeof ResizeObserver === "function") {
     }
     const navRect = workspaceNav.getBoundingClientRect();
     // The drawer can scroll independently of the page.
-    const left = rect.left - navRect.left - workspaceNav.clientLeft + workspaceNav.scrollLeft;
     const top = rect.top - navRect.top - workspaceNav.clientTop + workspaceNav.scrollTop;
-    navSelection.style.left = `${left}px`;
-    navSelection.style.width = `${rect.width}px`;
+    // Desktop rows share the rail's CSS geometry. Only nested and mobile menus
+    // need measured horizontal bounds as the drawer changes size.
+    const rail = !mobileNavQuery.matches && button.parentElement === workspaceNav;
+    navSelection.classList.toggle("rail-selection", rail);
+    navSelection.style.left = rail ? "" : `${rect.left - navRect.left - workspaceNav.clientLeft + workspaceNav.scrollLeft}px`;
+    navSelection.style.width = rail ? "" : `${rect.width}px`;
     navSelection.style.height = `${rect.height}px`;
     navSelection.style.transform = `translateY(${top}px)`;
-    navSelection.hidden = false;
+    if (navSelection.hidden) navSelection.hidden = false;
   }
   const resize = new ResizeObserver(syncNavSelection);
   for (const node of [workspaceNav, ...workspaceNav.querySelectorAll(".nav-brand, .nav-heading")]) {
@@ -483,17 +486,21 @@ function renderDashboard(){
     box.append(empty);
   }
   const kpis=el("div","kpi-grid");
+  let amountLength = 0;
   metricSpecs.forEach(([label,key],i)=>{
     const m=r?metricOf(r,key):null,c=el("div","kpi");c.append(el("p","muted",label));
     const v=el("div","value");
     if(m){
       const num=el("span",null,"0");num.style.fontVariantNumeric="tabular-nums";
-      v.style.setProperty("--value-length",String(formatNumber(Number(m.value),2).length));
+      amountLength = Math.max(amountLength, formatNumber(Number(m.value), 2).length);
       v.append(num,el("span","unit","元"));
       countUpWhenVisible(v,num,Number(m.value),{decimals:2,delay:i*90});
     } else v.textContent=r?amount(m):"暂无数据";
     c.append(v);kpis.append(c);
-  });box.append(kpis);
+  });
+  // Size the whole row from the longest final amount, independently of the count-up animation.
+  if (amountLength) kpis.style.setProperty("--value-length", String(amountLength));
+  box.append(kpis);
   const grid=el("div","dash-grid"),trend=section("经营数据趋势"),risk=section("风险预警及分布");
   trend.append(el("p","muted","按业务所属期间展示 · 每期采用最新审计数据"));
   if(r)renderTrend(trend,rows);
