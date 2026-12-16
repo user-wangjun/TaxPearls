@@ -1103,7 +1103,10 @@ function enterWorkspace(user) {
   $('userAdminHint').textContent=campus?(staff?'高校管理员邀请教师并分配学生额度；每位教师邀请自己的学生，管理员也可给自己分配。学校总额度由平台顶级管理员设置。':'学生可在教学面板查看自己的学习任务。'):'机构管理员管理本机构员工；加入时核销席位，停用释放席位并撤销会话，恢复后须重新登录。';
   $('dashboardFilters').hidden=campus;
   document.querySelector('#dashboardPanel .page-head h2').textContent=campus?'教学工作台':'工作台';
-  document.querySelector('#dashboardPanel .page-head .muted').textContent=campus?'汇总教学与学生席位，管理成员邀请和学习任务。':'从企业业务数据出发，了解经营表现与税务风险。';
+  document.querySelector('#dashboardPanel .page-head .muted').replaceChildren(
+    campus ? '汇总教学与学生席位，' : '从企业业务数据出发，',
+    el('span', null, campus ? '管理成员邀请和学习任务。' : '了解经营表现与税务风险。')
+  );
   $('dashboardUpload').textContent=campus?'进入教学 ↗':'上传材料 ↗';
   switchPanel(initialWorkspacePanel());
 }

@@ -153,9 +153,9 @@ async function enterApp(user) {
     if (!workspaceScripts) {
       workspaceScripts = Promise.all([
         loadClientScript("/university-workspace.js?v=20261203-browser-logout"),
-        loadClientScript("/console.js?v=20261210-graph-preview"),
+        loadClientScript("/console.js?v=20261214-workspace-font"),
         loadClientScript("/vuelendar.bundle.js?v=20261115-3")
-      ]).then(() => loadClientScript("/workspace.js?v=20261203-searchable-selects"))
+      ]).then(() => loadClientScript("/workspace.js?v=20261214-workspace-font"))
         .catch(error => { workspaceScripts = null; throw error; });
     }
     await workspaceScripts;

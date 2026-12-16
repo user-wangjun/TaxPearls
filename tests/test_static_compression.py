@@ -153,6 +153,11 @@ class StaticCompressionTests(unittest.TestCase):
         response = client.get('/auth-wordmark.png', headers={'Accept-Encoding': 'gzip'})
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('Content-Encoding', response.headers)
+        response = client.get('/vendor/noto-sans-sc-ui.woff2', headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'font/woff2')
+        self.assertNotIn('Content-Encoding', response.headers)
+        self.assertEqual(response.content[:4], b'wOF2')
 
     def test_ocean_brotli_negotiation_sends_the_prebuilt_bytes(self):
         from webapp.app import app
