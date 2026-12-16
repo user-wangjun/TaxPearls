@@ -623,6 +623,70 @@ class RetrievalTests(unittest.TestCase):
 class AnswerValidationTests(unittest.TestCase):
     setUp = RetrievalTests.setUp
     package = RetrievalTests.package
+
+    def test_failed_review_is_not_cached_as_an_empty_success(self):
+        package = self.package()
+        package['fact_assessment']['status'] = 'FACT_INCOMPLETE'
+        package['batching'] = bundle.split_bundle(package, 128000)
+        gate = {'passed': True, 'model_fingerprints': [None]}
+        cid = package['policy_evidence'][0]['clause_id']
+        draft = {'assessments': [{'text': '合成法规说明。', 'clause_ids': [cid]}]}
+        for failure in (service.HTTPException(502, '复核中断'), ({'invalid': []}, 'review')):
+            with self.subTest(failure=failure), patch.object(service, 'acceptance_gate', return_value=gate), \
+                    patch('webapp.knowledge._chat_json', side_effect=[
+                        (draft, 'test'), failure, (draft, 'test'), ({'supported': []}, 'review')]) as chat:
+                first = service.analyze(package)
+                self.assertFalse(first['validated'])
+                self.assertEqual(first['batch_results'], [])
+                self.assertEqual(first['external_api_calls'], 2)
+                second = service.analyze(package, prior=first)
+                self.assertTrue(second['validated'])
+                self.assertEqual(second['reused_batches'], 0)
+                self.assertEqual(second['batch_results'][0]['assessments'], [])
+                self.assertEqual(chat.call_count, 4)
+                service.validate_saved_analysis(second, package)
+
+    def test_policy_support_review_keeps_whole_supported_sentence(self):
+        quote = '本期期末余额可以选择结转下期或者申请退还。'
+        added = '期初余额必须按指定顺序抵扣。'
+        drafts = [{'text': quote + added, 'clause_ids': ['law']}, {'text': added, 'clause_ids': ['other-law']}]
+        refs = {'S1': 'law', 'S2': 'other-law', 'S3': 'law'}
+        supported = {'id': 1, 'keep': 1, 'source_ids': ['S1', 'S3']}
+        unsupported = {'id': 2, 'keep': 1, 'source_ids': ['S1']}
+        checked = service._supported_policy_claims({'supported': [supported, unsupported]}, drafts, refs)
+        self.assertEqual(checked, [{'text': quote, 'clause_ids': ['law']}])
+        strings = {**supported, 'id': '1', 'keep': '1'}
+        self.assertEqual(service._supported_policy_claims({'supported': [strings]}, drafts, refs), checked)
+        self.assertEqual(service._supported_policy_claims({'supported': [strings, supported]}, drafts, refs), [])
+        for count in ('0', '01', '1.0', '1句', '3', 1.5, False):
+            reply = {'supported': [{**strings, 'keep': count}]}
+            self.assertEqual(service._supported_policy_claims(reply, drafts, refs), [])
+        full = {**supported, 'keep': 'all'}
+        self.assertEqual(service._supported_policy_claims({'supported': [full]}, drafts, refs), drafts[:1])
+        for malformed in ({**supported, 'keep': 3}, {**supported, 'source_ids': ['S2']},
+                          {**supported, 'source_ids': ['S9']}, {**supported, 'keep': True}):
+            self.assertEqual(service._supported_policy_claims({'supported': [malformed]}, drafts, refs), [])
+
+    def test_review_separates_suggestion_but_keeps_exception_with_rule(self):
+        rule = '此项可以扣除；法律另有规定的除外'
+        claim = {'text': rule + '；核查时应另附证明。', 'clause_ids': ['law']}
+        answer = {'supported': [{'id': 1, 'keep': '2', 'source_ids': ['S1']}]}
+        self.assertEqual(service._supported_policy_claims(answer, [claim], {'S1': 'law'}), [claim])
+        answer['supported'][0]['keep'] = 1
+        checked, = service._supported_policy_claims(answer, [claim], {'S1': 'law'})
+        self.assertEqual(checked['text'], rule + '。')
+
+    def test_policy_only_drafts_bind_fixed_fields_but_reject_foreign_sources(self):
+        package = self.package()
+        cid = package['policy_evidence'][0]['clause_id']
+        claim = {'text': '本项只说明法规依据。', 'clause_ids': ['L1']}
+        answer = {'assessments': [claim, {**claim, 'clause_ids': ['L2']}, {**claim, 'amounts': []}]}
+        checked, rejected = service._validate_receipt_claims(answer, package, references={'L1': cid}, allow_empty=True)
+        self.assertEqual(rejected, 2)
+        self.assertEqual(checked, [{**claim, 'clause_ids': [cid], 'rule_id': package['check']['rule_id'],
+                                    'type': 'insufficient_evidence', 'amounts': [], 'source_ids': [],
+                                    'dates': [], 'required_materials': []}])
+
     def test_saved_multibatch_analysis_keeps_part_local_citations_and_all_claims(self):
         from src.kg_retrieval.common import digest
         package = self.package()

@@ -2297,6 +2297,76 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 #knowledgePanel .ai-rag-source{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:calc(10px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(10px);font-size:12px;overflow-wrap:anywhere}
 #knowledgePanel .ai-rag-source summary{cursor:pointer;line-height:1.7;color:var(--ink-2)}
 #knowledgePanel .ai-rag-source a{color:var(--ink-2)}
+#knowledgePanel .rag-card {
+  margin:12px 0;
+  padding:15px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  color:var(--ink);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+}
+#knowledgePanel .rag-card [hidden]{display:none}
+#knowledgePanel .rag-card-header,
+#knowledgePanel .rag-card-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#knowledgePanel .rag-card-header{font-size:12px;color:var(--ink-2)}
+#knowledgePanel .rag-card-header span,
+#knowledgePanel .rag-card-summary span{flex:1}
+#knowledgePanel .rag-card-summary{margin-top:6px;font-weight:600}
+#knowledgePanel .rag-card .btn{margin:0;width:auto;min-height:32px;padding:6px 10px;font-size:13px}
+#knowledgePanel .rag-card-fields{min-width:0;margin:0;border:0;padding:0;width:100%}
+#knowledgePanel .rag-card-fields legend{width:100%;padding:8px 0 10px;font-weight:600;font-size:15px}
+#knowledgePanel .rag-card-choice {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 10px;
+  border:1px solid transparent;
+  border-radius:10px;
+  cursor:pointer;
+  color:var(--ink);
+  font-size:14px;
+}
+#knowledgePanel .rag-card-choice:hover{background:var(--bg)}
+#knowledgePanel .rag-card-choice:has(:checked){background:var(--bg);border-color:var(--navy-2)}
+#knowledgePanel .rag-card-choice input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--navy)}
+#knowledgePanel .rag-card-custom {
+  display:block;
+  width:100%;
+  min-height:52px;
+  margin:10px 0;
+  padding:9px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--card);
+  color:var(--ink);
+  font:inherit;
+  box-sizing:border-box;
+  resize:vertical;
+}
+#knowledgePanel .rag-card-guide{margin:10px 0 14px;color:var(--ink-2);font-size:13px}
+#knowledgePanel .rag-card-guide summary{cursor:pointer}
+#knowledgePanel .rag-card-guide p{margin:8px 0 0}
+#knowledgePanel .rag-card-actions{display:grid;gap:6px}
+#knowledgePanel .rag-card-actions .btn{min-height:38px;width:100%;border-radius:20px;display:flex;justify-content:center;align-items:center;text-align:center}
+#knowledgePanel .rag-card-confirm:disabled{opacity:.55;cursor:default}
+#knowledgePanel #graphAssistant:has(.rag-card) .ai-prompts{display:none}
+#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestionForm {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+}
+#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestionForm>div:not(.graph-compose-actions){grid-column:1/-1}
+#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestion{min-height:46px;height:46px}
+#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestion:focus{height:78px}
+#knowledgePanel #graphAssistant:has(.rag-card) .graph-compose-actions{margin:0;flex-wrap:wrap;max-width:94px}
+#knowledgePanel #graphAssistant:has(.rag-card) #graphSend:disabled{display:none}
+@media(max-width:950px){
+  #knowledgePanel .graph-inspector:has(.rag-card){height:clamp(620px,94dvh,830px)}
+}
 #knowledgePanel #graphMessages{min-height:120px}
 @media(max-width:520px){#knowledgePanel .graph-question-modes{padding:10px 12px}}
 

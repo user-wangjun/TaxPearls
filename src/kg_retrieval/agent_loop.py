@@ -13,7 +13,7 @@ from src.public_policy_package import citation_view
 from . import applicability, bundle, keyword_search, passages, relation_search, semantic_search
 from .common import candidate, clause_record, rows, tax_type
 
-VERSION = 6
+VERSION = 7
 DEFAULT_MAX_ROUNDS = 3
 MIN_ROUNDS = 1
 MAX_ROUNDS = 5
@@ -92,6 +92,8 @@ REFLECT_AND_PLAN_PROMPT = (
     '若当前已召回及增补条款已覆盖本规则核查所需的核心例外、定义或口径（或图谱前沿已无更直接相关条款），'
     '对应 checklist 项应判为 true。结合尚未覆盖的程序法规缺口与最新增补条款、已校验补充分析判断，'
     '优先检索核查主题和佐证实际涉及的法定口径；每条查询只处理一个明确缺口，使用原文用语，'
+    '先补核查主题本身尚缺的具体配套办法、凭证范围或计算标准，再补佐证线索。'
+    '只看到章名、前言或原则规定时，优先用具体原文短语检索，避免仅按章名扩展。'
     '不猜测企业所属行业或延伸到无关口径。禁止近似重复检索。'
     '只输出 JSON，不输出解释或代码块。'
 )
@@ -546,7 +548,10 @@ def _allowed_anchors(package, all_clauses, frontier):
 def build_reflect_payload(package, state, prior_assessments, all_clauses, frontier, open_legal_gaps=()):
     """Prefer the latest observations and unresolved gaps within the existing summary limits."""
     recent_ids = state.get('recent_clause_ids', ())
-    ordered_clauses = sorted(all_clauses, key=lambda item: item['clause_id'] not in recent_ids)
+    # Do not spend the short planning window on headings or pending references
+    # while there are applicable clauses the planner has not seen.
+    ordered_clauses = sorted(all_clauses, key=lambda item: (
+        item['clause_id'] not in recent_ids, not _usable_legal_clause(item), is_heading_shell(item)))
     clause_index = []
     for item in ordered_clauses[:15]:
         text = str(item.get('text', '')).strip().replace('\n', ' ')
@@ -793,7 +798,7 @@ def score_round(package, all_clauses, checklist, rejection_summary=None):
 
 def _usable_legal_clause(clause):
     return (clause.get('applicability') == 'applicable' and not clause.get('retrieval_only')
-            and not clause.get('partial_clause'))
+            and not clause.get('partial_clause') and not is_heading_shell(clause))
 
 
 def _open_legal_gaps(package, all_clauses, delta_assessments):
@@ -878,6 +883,7 @@ def run(
     calls_used=0,
     max_calls=20,
     authorize_fn=None,
+    delta_call_budget=1,
 ):
     """Run bounded ReAct rounds starting after Round 1 initial analysis."""
     if not MIN_ROUNDS <= max_rounds <= MAX_ROUNDS:
@@ -1077,19 +1083,19 @@ def run(
                 if rid not in rejected_ids:
                     rejected_ids.add(rid)
                     round_rejected.append(rid)
-            added = False
+            usable = False
             for clause in obs['added_clauses']:
                 cid = clause['clause_id']
                 if cid not in known_ids and cid not in round_candidates:
                     round_candidates[cid] = clause
                     candidate_needs[cid] = key
-                    added = True
-            return added
+                    usable = usable or _usable_legal_clause(clause)
+            return usable
 
         for need in needs:
-            added = attempt_retrieval(need)
+            usable = attempt_retrieval(need)
             gap_key = _need_key(need)
-            if (added or need['action'] != 'expand_graph'
+            if (usable or need['action'] != 'expand_graph'
                     or gap_key in state['fallback_gaps'] or deadline - monotonic() <= 2
                     or any(other['action'] == 'retrieve_policy' and other['gap_type'] == need['gap_type']
                            and other['anchor_id'] == need['anchor_id'] for other in needs)):
@@ -1104,7 +1110,12 @@ def run(
         # Enforce per-round clause count and byte budget before committing & delta analysis.
         round_added = []
         used_bytes = 0
-        for clause in list(round_candidates.values())[:MAX_CLAUSES_PER_ROUND]:
+        # A graph path can fill the entire budget with pending references.
+        # Give usable evidence from both actions first access to the budget.
+        candidates = sorted(round_candidates.values(), key=_usable_legal_clause, reverse=True)
+        for clause in candidates:
+            if len(round_added) >= MAX_CLAUSES_PER_ROUND:
+                break
             size = len(str(clause.get('text', '')).encode('utf-8'))
             if round_added and used_bytes + size > MAX_ROUND_TEXT_BYTES:
                 continue
@@ -1129,7 +1140,7 @@ def run(
 
         # Budget check before delta LLM analysis
         remaining = deadline - monotonic()
-        if remaining <= 2 or (calls_used + calls_added) >= max_calls:
+        if remaining <= 2 or calls_used + calls_added + delta_call_budget > max_calls:
             stop_reason = 'budget_exhausted'
             break
 
@@ -1150,6 +1161,11 @@ def run(
         if delta_res.get('batch_result'):
             delta_batch_results.append(delta_res['batch_result'])
             new_claims = delta_res['batch_result'].get('assessments', [])
+            if not new_claims and delta_res['batch_result'].get('discarded_assessments'):
+                # A fully rejected supplement cannot resolve an outstanding gap.
+                # Keep its receipt for the audit trail without planning another round.
+                stop_reason = 'no_grounded_delta'
+                break
             delta_assessments.extend(new_claims)
             current_assessments.extend(new_claims)
             state['recent_assessments'] = new_claims
