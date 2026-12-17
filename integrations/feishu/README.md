@@ -114,7 +114,7 @@ TAXPEARLS_FEISHU_BRIDGE_URL=http://127.0.0.1:8000
 TAXPEARLS_FEISHU_BRIDGE_KEY=与网站相同的独立桥接密钥
 ```
 
-`BRIDGE_URL` 是 Node 可访问的 Python 服务源站，与手机访问的 `PUBLIC_BASE_URL` 是不同用途。桥接只允许 HTTPS 或本机回环 HTTP，不接受任意明文远程地址。两个程序在同机时可使用回环地址；可在反向代理层禁止公网直接访问 `/api/internal/feishu-binding`。目前不提供公网隧道，也不自动部署域名。手机测试需域名确实指向本版本网站，否则旧线上页面没有绑定接口。
+`BRIDGE_URL` 是 Node 可访问的 Python 服务源站，与手机访问的 `PUBLIC_BASE_URL` 是不同用途。桥接只允许 HTTPS 或本机回环 HTTP，不接受任意明文远程地址。两个程序在同机时可使用回环地址；反向代理应同时限制公网直接访问 `/api/internal/bot` 和 `/api/internal/feishu-binding`。目前不提供公网隧道，也不自动部署域名。手机测试需域名确实指向本版本网站，否则旧线上页面没有绑定接口。
 
 开发者可在本机生成独立密钥（不要贴进聊天或提交）：
 
@@ -145,3 +145,9 @@ npm.cmd test
 SQLite 启动迁移增量增加 `feishu_binding_requests`、`feishu_bridge_nonces`、任务创建幂等回执 `feishu_task_creations` 和对应索引；沿用敏感字段密钥，并复用已有绑定记录及权限解析。启用前按现有备份流程备份数据库和恢复密钥。关闭两端的 `TAXPEARLS_FEISHU_BINDING_ENABLED` 即停止新绑定；已建立的关系需由本人在启用的管理页解绑。不要删除用户数据或在已有新记录后直接回滚数据库。
 
 本地自动化使用合成账户验证 Node→Python 的真实 HTTP 签名、浏览器登录确认、模拟原飞书回传、绑定结果和解绑，不等于生产部署或真实手机扫码验收。上线仍需用外部企业账号和纯个人飞书账号分别实测，确认域名访问、会话及消息送达。
+
+## 桥接兼容性
+
+先更新网站后端，再更新机器人。部署机器人时一并保留同级的 `integrations/common/bridge.cjs`。环境变量、绑定记录和历史任务无需迁移。
+
+新版使用 `POST /api/internal/bot`，在原 JSON 请求中增加 `"channel":"feishu"`，沿用 `operation`、原参数和返回结构。签名覆盖实际请求路径和完整请求体。旧版机器人仍可使用原路径及原格式。两条路径共用防重放记录和任务创建凭据。仅启用飞书渠道。
