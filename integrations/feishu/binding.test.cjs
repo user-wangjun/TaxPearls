@@ -25,7 +25,9 @@ test('binding is disabled by default and rejects unsafe configured destinations'
 test('every bridge request signs method, fixed path, time, fresh nonce and exact body',async()=>{
   const f=fixture(); await f.bridge.menu('ou_test','oc_test','evt_test'); await f.bridge.menu('ou_test','oc_test','evt_test');
   const request=f.requests[0], headers=request.headers;
-  const message=['POST','/api/internal/feishu-binding',headers['x-tp-time'],headers['x-tp-nonce'],createHash('sha256').update(request.body).digest('hex')].join('\n');
+  assert.equal(request.url, f.config.binding.base + '/api/internal/bot');
+  assert.equal(JSON.parse(request.body).channel, 'feishu');
+  const message=['POST','/api/internal/bot',headers['x-tp-time'],headers['x-tp-nonce'],createHash('sha256').update(request.body).digest('hex')].join('\n');
   assert.equal(headers['x-tp-signature'],createHmac('sha256',f.config.binding.key).update(message).digest('hex'));
   assert.notEqual(headers['x-tp-nonce'],f.requests[1].headers['x-tp-nonce']);
   assert.equal(request.redirect,'error');
@@ -133,7 +135,7 @@ test('account unlink requires confirmation, supports keeping the binding, and re
   assert.match(read().header.title.content,/已解除绑定/);
   assert.match(read().elements[0].text.content,/任务、材料和报告保留/);
   const request=JSON.parse(f.requests.at(-1).body);
-  assert.deepEqual(request,{app_id:'cli_test',operation:'binding_unlink',subject:'ou_test',binding_tag:tag});
+  assert.deepEqual(request,{channel:'feishu',app_id:'cli_test',operation:'binding_unlink',subject:'ou_test',binding_tag:tag});
   const after=await f.bridge.menu('ou_test','oc_test','status_after','status');
   assert.match(after.elements[0].text.content,/尚未建立/);
   assert.ok(!after.elements.some(item=>item.tag==='action'));

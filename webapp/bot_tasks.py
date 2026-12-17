@@ -1,4 +1,4 @@
-"""Small Feishu task projection over the existing enterprise task services."""
+"""Shared bot task projection over the existing enterprise task services."""
 import hashlib
 import hmac
 import json
@@ -10,13 +10,13 @@ from webapp.access import AccessDenied, current_actor
 
 
 def actor(db, config, subject, expected=''):
-    if not re.fullmatch(r'ou_[A-Za-z0-9]+', subject):
-        raise AccessDenied('飞书身份无效。', 422)
+    if not config.valid_subject(subject):
+        raise AccessDenied('机器人身份无效。', 422)
     row = db.execute('''SELECT u.id,u.org_id,u.role,b.id AS binding_id,b.revision
         FROM channel_bindings b JOIN users u ON u.id=b.user_id
-        WHERE b.channel='feishu' AND b.scope_key=? AND b.subject_key=? AND u.active=1
+        WHERE b.channel=? AND b.scope_key=? AND b.subject_key=? AND u.active=1
         AND b.org_id=u.org_id AND b.role=u.role''',
-        (config.scope.key, hashlib.sha256(subject.encode()).hexdigest())).fetchone()
+        (config.scope.channel, config.scope.key, hashlib.sha256(subject.encode()).hexdigest())).fetchone()
     if not row:
         raise AccessDenied('账户绑定已变化，请重新唤出菜单。', 403)
     user = {key: row[key] for key in ('id', 'org_id', 'role')}

@@ -69,6 +69,10 @@ class Settings:
     bridge_key: bytes
     public_base: str
 
+    @staticmethod
+    def valid_subject(subject):
+        return bool(re.fullmatch(r'ou_[A-Za-z0-9]+', subject))
+
     @property
     def scope(self):
         return bindings.Scope('feishu', self.app_id, self.tenant_key)
@@ -346,8 +350,8 @@ def issue(store, config, subject, chat, event_id):
         existing = db.execute('SELECT 1 FROM channel_bindings WHERE channel=? AND scope_key=? AND subject_key=?',
                               ('feishu', config.scope.key, bindings._digest(subject))).fetchone()
         if existing:
-            from webapp import feishu_tasks
-            _, tag = feishu_tasks.actor(db, config, subject)
+            from webapp import bot_tasks
+            _, tag = bot_tasks.actor(db, config, subject)
             return {'state': 'bound', 'binding_tag': tag}
         old = db.execute('SELECT * FROM feishu_binding_requests WHERE event_hash=?', (event_hash,)).fetchone()
         if old:
@@ -489,21 +493,6 @@ class OAuthCompleteBody(BaseModel):
     error: str = Field(default='', max_length=256)
 
 
-class BridgeBody(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    app_id: str = Field(max_length=256)
-    operation: str = Field(max_length=20)
-    binding_tag: str = Field(default='', max_length=64)
-    operation_id: str = Field(default='', max_length=32)
-    view: str = Field(default='', max_length=20)
-    page: int = Field(default=0, ge=0, le=9, strict=True)
-    subject: str = Field(default='', max_length=256)
-    chat: str = Field(default='', max_length=256)
-    event_id: str = Field(default='', max_length=256)
-    id: str = Field(default='', max_length=64)
-    confirmation: str = Field(default='', max_length=128, repr=False)
-
-
 def _same_origin(request):
     origin = request.headers.get('origin')
     if request.headers.get('sec-fetch-site') == 'cross-site' or origin and origin.rstrip('/') != str(request.base_url).rstrip('/'):
@@ -605,72 +594,21 @@ def register(app, store_provider, cookie_name):
             members.log(db, actor, 'feishu_binding_cancel', 'feishu_binding', row['id'], 'channel=feishu')
         return {'state': 'cancelled'}
 
-    @app.post(INTERNAL_PATH)
-    async def bridge(request: Request):
-        config = settings()
-        raw = bytearray()
-        async for chunk in request.stream():
-            raw.extend(chunk)
-            if len(raw) > 8192:
-                raise HTTPException(413, '请求过大。')
-        stamp = request.headers.get('x-tp-time', '')
-        nonce = request.headers.get('x-tp-nonce', '')
-        signature = request.headers.get('x-tp-signature', '')
-        if (not re.fullmatch(r'[0-9]{1,12}', stamp) or abs(time.time() - int(stamp)) > 60
-                or not re.fullmatch(r'[0-9a-f]{32}', nonce) or not re.fullmatch(r'[0-9a-f]{64}', signature)):
-            raise HTTPException(401, '桥接鉴权失败。')
-        message = '\n'.join(['POST', INTERNAL_PATH, stamp, nonce, hashlib.sha256(raw).hexdigest()])
-        expected = hmac.new(config.bridge_key, message.encode(), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected, signature):
-            raise HTTPException(401, '桥接鉴权失败。')
-        store = store_provider()
+
+def handle_operation(store, config, body):
+    if body.operation == 'issue':
+        result = issue(store, config, body.subject, body.chat, body.event_id)
+    elif body.operation == 'pending':
+        result = pending_cards(store, config)
+    elif body.operation == 'welcome_sent':
+        if not re.fullmatch(r'[0-9a-f]{32}', body.id):
+            raise HTTPException(422, '飞书绑定卡片参数无效。')
         with store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            db.execute('DELETE FROM feishu_bridge_nonces WHERE expires_at<=?', (time.time(),))
-            if db.execute('SELECT 1 FROM feishu_bridge_nonces WHERE nonce=?', (nonce,)).fetchone():
-                raise HTTPException(409, '桥接请求已使用。')
-            if db.execute('SELECT COUNT(*) FROM feishu_bridge_nonces').fetchone()[0] >= LIMIT:
-                raise HTTPException(429, '桥接请求过于频繁。')
-            db.execute('INSERT INTO feishu_bridge_nonces VALUES (?,?)', (nonce, time.time() + 120))
-        try:
-            body = BridgeBody.model_validate_json(raw)
-        except ValueError:
-            raise HTTPException(422, '桥接参数无效。') from None
-        if body.app_id != config.app_id:
-            raise HTTPException(403, '应用不匹配。')
-        if body.operation == 'issue':
-            result = issue(store, config, body.subject, body.chat, body.event_id)
-        elif body.operation == 'lookup':
-            if not re.fullmatch(r'ou_[A-Za-z0-9]+', body.subject):
-                raise HTTPException(422, '飞书会话身份无效。')
-            actor = bindings.actor_for_subject(store, config.scope, body.subject)
-            result = {'state': 'bound' if actor else 'unbound'}
-        elif body.operation == 'pending':
-            result = pending_cards(store, config)
-        elif body.operation == 'welcome_sent':
-            if not re.fullmatch(r'[0-9a-f]{32}', body.id):
-                raise HTTPException(422, '飞书绑定卡片参数无效。')
-            with store.connect() as db:
-                db.execute('''DELETE FROM feishu_oauth_welcomes WHERE binding_id=? AND binding_id IN
-                    (SELECT id FROM channel_bindings WHERE channel='feishu' AND scope_key=?)''', (body.id, config.scope.key))
-            result = {'state': 'sent'}
-        elif body.operation == 'binding_unlink':
-            if not re.fullmatch(r'ou_[A-Za-z0-9]+', body.subject) or not re.fullmatch(r'[0-9a-f]{64}', body.binding_tag):
-                raise HTTPException(422, '解除绑定请求无效，请重新读取账户状态。')
-            from webapp import feishu_tasks
-            with store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                row = db.execute("SELECT id FROM channel_bindings WHERE channel='feishu' AND scope_key=? AND subject_key=?",
-                                 (config.scope.key, bindings._digest(body.subject))).fetchone()
-                if row:
-                    user, _ = feishu_tasks.actor(db, config, body.subject, body.binding_tag)
-                    bindings.unlink_for_actor(db, user, row['id'])
-            result = {'state': 'unbound'}
-        elif body.operation in {'task_menu', 'task_list', 'task_create'}:
-            from webapp import feishu_tasks
-            result = feishu_tasks.execute(store, config, body)
-        elif body.operation in {'confirm', 'cancel'}:
-            result = finish(store, config, body.id, body.subject, body.chat, body.confirmation, cancel=body.operation == 'cancel')
-        else:
-            raise HTTPException(422, '不支持的桥接操作。')
-        return JSONResponse(result)
+            db.execute('''DELETE FROM feishu_oauth_welcomes WHERE binding_id=? AND binding_id IN
+                (SELECT id FROM channel_bindings WHERE channel='feishu' AND scope_key=?)''', (body.id, config.scope.key))
+        result = {'state': 'sent'}
+    elif body.operation in {'confirm', 'cancel'}:
+        result = finish(store, config, body.id, body.subject, body.chat, body.confirmation, cancel=body.operation == 'cancel')
+    else:
+        raise HTTPException(422, '不支持的桥接操作。')
+    return result

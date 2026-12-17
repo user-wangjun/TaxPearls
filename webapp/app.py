@@ -40,7 +40,7 @@ from src.ai_providers import ProviderChoice, BalanceProtocol
 from src.ai_protocols import APIProtocol
 from webapp.access import AccessDenied, current_actor
 from webapp.enterprise_scope import identity
-from webapp.feishu_binding import INTERNAL_PATH as FEISHU_BRIDGE_PATH, register as register_feishu_binding
+from webapp import bot_bridge, feishu_binding
 from webapp.sensitive_storage import SensitiveStorageError
 from webapp.notifications import NotificationWorker, email_delivery_enabled
 from webapp.storage import SetupAlreadyInitialized, Store, session_max_age
@@ -66,7 +66,7 @@ SESSION_ENTRY_PATHS = {
     "/api/status", "/api/me", "/api/setup", "/api/login", "/api/logout", "/api/register/complete", "/api/join",
     "/api/training/auth/login", "/api/training/auth/logout",
     "/api/training/staff/auth/login", "/api/training/staff/auth/logout",
-    "/api/channels/feishu/entry", "/api/channels/feishu/qr.svg", FEISHU_BRIDGE_PATH,
+    "/api/channels/feishu/entry", "/api/channels/feishu/qr.svg", feishu_binding.INTERNAL_PATH, bot_bridge.INTERNAL_PATH,
 }
 
 
@@ -140,7 +140,8 @@ async def invalid_request(_request: Request, exc: RequestValidationError):
     ]},headers={"Cache-Control":"no-store"})
 store: Store | None = None
 ai_keys.STORE_PROVIDER = lambda: store
-register_feishu_binding(app, lambda: store, COOKIE_NAME)
+feishu_binding.register(app, lambda: store, COOKIE_NAME)
+bot_bridge.register(app, lambda: store, {'feishu': feishu_binding})
 login_guard = LoginGuard()
 reset_limiter = RateLimiter({"email": (1, 15 * 60), "ip": (10, 60 * 60)})
 register_code_limiter = RateLimiter({"email": (1, 15 * 60), "ip": (10, 60 * 60)})

@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
 
-from webapp import app as module, channel_bindings, feishu_binding as linking
+from webapp import app as module, bot_bridge, channel_bindings, feishu_binding as linking
 from webapp.storage import Store
 
 
@@ -52,12 +52,15 @@ class FeishuBindingTests(unittest.TestCase):
         self.client.cookies.set(module.COOKIE_NAME, self.session)
         self.proofs = {}
 
-    def bridge(self, operation, *, nonce=None, stamp=None, key=None, **values):
+    def bridge(self, operation, *, nonce=None, stamp=None, key=None, legacy=False, sign_path=None, **values):
+        path = linking.INTERNAL_PATH if legacy else bot_bridge.INTERNAL_PATH
+        if not legacy:
+            values.setdefault('channel', 'feishu')
         raw = json.dumps({'app_id': 'cli_test', 'operation': operation, **values}, separators=(',', ':')).encode()
         stamp, nonce = str(int(time.time()) if stamp is None else stamp), nonce or secrets.token_hex(16)
-        message = '\n'.join(['POST', linking.INTERNAL_PATH, stamp, nonce, hashlib.sha256(raw).hexdigest()])
+        message = '\n'.join(['POST', sign_path or path, stamp, nonce, hashlib.sha256(raw).hexdigest()])
         signature = hmac.new(key or self.config.bridge_key, message.encode(), hashlib.sha256).hexdigest()
-        return self.client.post(linking.INTERNAL_PATH, content=raw, headers={
+        return self.client.post(path, content=raw, headers={
             'Content-Type': 'application/json', 'x-tp-time': stamp, 'x-tp-nonce': nonce, 'x-tp-signature': signature})
 
     def issue(self, subject='ou_alice', chat='oc_alice', event_id='evt_1'):
@@ -408,6 +411,7 @@ class FeishuBindingTests(unittest.TestCase):
             self.assertRegex(created.json()['display_name'], r'^新建任务 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$')
             self.assertNotIn(task_id[:8], created.json()['display_name'])
             self.assertEqual(self.bridge('task_create', **values).json()['id'], task_id)
+            self.assertEqual(self.bridge('task_create', legacy=True, **values).json()['id'], task_id)
             self.assertIn('input_task=' + task_id, created.json()['url'])
             self.assertEqual(self.client.get('/api/enterprise/input-tasks/' + task_id).status_code, 200)
             self.client.cookies.set(module.COOKIE_NAME, self.other_session)
@@ -484,6 +488,16 @@ class FeishuBindingTests(unittest.TestCase):
         self.assertEqual(self.claim(ticket).status_code, 401)
         self.assertEqual(self.client.post('/api/channels/feishu/claim', json={'ticket': ticket, 'open_id': 'ou_attacker'}).status_code, 422)
         self.assertEqual(self.client.post(linking.INTERNAL_PATH, json={'operation': 'issue'}).status_code, 401)
+
+    def test_bridge_channel_and_legacy_path_isolation(self):
+        self.assertEqual(self.bridge('pending', channel='unknown').status_code, 422)
+        self.assertEqual(self.bridge('pending', channel='').status_code, 422)
+        self.assertEqual(self.bridge('pending', legacy=True, channel='feishu').status_code, 422)
+        self.assertEqual(self.bridge('pending', sign_path=linking.INTERNAL_PATH).status_code, 401)
+        self.assertEqual(self.bridge('pending', legacy=True, sign_path=bot_bridge.INTERNAL_PATH).status_code, 401)
+        nonce = secrets.token_hex(16)
+        self.assertEqual(self.bridge('pending', legacy=True, nonce=nonce).status_code, 200)
+        self.assertEqual(self.bridge('pending', nonce=nonce).status_code, 409)
 
     def test_bridge_rejects_wrong_key_timestamp_replay_and_cross_app(self):
         self.assertEqual(self.bridge('pending', key=b'x' * 32).status_code, 401)

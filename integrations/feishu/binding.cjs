@@ -1,6 +1,6 @@
 'use strict';
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
-const PATH = '/api/internal/feishu-binding';
+const { createBridge } = require('../common/bridge.cjs');
 
 function bridgeSettings(env = process.env) {
   if (env.TAXPEARLS_FEISHU_BINDING_ENABLED !== '1') return null;
@@ -17,18 +17,7 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
   if (!config.binding) return null;
   const pending = new Set();
   let timer, polling = false, stopped = false;
-  async function request(operation, values = {}) {
-    const raw = JSON.stringify({ app_id: config.appId, operation, ...values });
-    const stamp = String(Math.floor(now() / 1000)), nonce = randomBytes(16).toString('hex');
-    const input = ['POST', PATH, stamp, nonce, createHash('sha256').update(raw).digest('hex')].join('\n');
-    const signature = createHmac('sha256', config.binding.key).update(input).digest('hex');
-    const response = await fetcher(config.binding.base + PATH, {
-      method:'POST', headers:{'Content-Type':'application/json','x-tp-time':stamp,'x-tp-nonce':nonce,'x-tp-signature':signature},
-      body:raw, signal:AbortSignal.timeout(operation.startsWith('task_') ? 10000 : 2500), redirect:'error',
-    });
-    if (!response.ok) throw new Error('binding_request_failed');
-    return response.json();
-  }
+  const request = createBridge({ ...config.binding, channel: 'feishu', appId: config.appId, fetcher, now });
   const button = (label, value, type = 'default') => ({tag:'button', text:{tag:'plain_text',content:label},type,value});
   const card = (title, text, actions = []) => ({
     config:{wide_screen_mode:true}, header:{template:'blue',title:{tag:'plain_text',content:title}},
