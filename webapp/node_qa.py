@@ -1,5 +1,6 @@
 """Public selected-node context and a read-only, citation-bound answer harness."""
 import hashlib
+import logging
 from contextlib import aclosing
 import json
 import re
@@ -221,7 +222,7 @@ def validate(fields, allowed, *, final=False):
     if not isinstance(cited, list) or len(cited) > 100 or any(not isinstance(c, str) or c not in allowed for c in cited):
         raise ValueError('citations')
     if fields['status'] == 'answerable' and not cited:
-        raise ValueError('citations')
+        raise ValueError('missing citations')
     if not isinstance(fields.get('summary'), str) or len(fields['summary']) > 300:
         raise ValueError('summary')
     for key in ('summary', 'answer'):
@@ -265,13 +266,40 @@ def decode_answer(raw):
         return json.loads(fixed, object_pairs_hook=unique)
 
 
-async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMPT,
+# Allowlisted reasons only. Never log upstream text, user facts or exception details.
+_VALIDATION_FIELDS = {
+    'status': 'status', 'citations': 'citations', 'missing citations': 'citations',
+    'missing inline citation': 'answer', 'inline citation': 'answer', 'invalid bare source citation': 'answer',
+    'invalid source citation': 'answer', 'citations must match visible answer': 'citations',
+    'invalid clarification citation': 'citations', 'unexpected citations': 'citations',
+    'summary': 'summary', 'invalid answer summary': 'summary', 'answer': 'answer',
+    'invalid policy query': 'policy_query', 'invalid question card': 'question_card',
+    'missing card question': 'question_card', 'undeclared card citation': 'question_card',
+    'expected one card question': 'question_card', 'inconsistent clarification': 'question_card',
+    'expected one clarification question': 'answer', 'invalid answer parts': 'parts',
+    'invalid answer part': 'parts', 'changed output': 'answer', 'oversized': 'response',
+    'duplicate field': 'response', 'schema': 'response', 'answer must be a JSON object': 'response',
+}
+
+
+def _log_validation(error, stage, manifest, attempt, started):
+    reason = str(error) if type(error) is ValueError else ''
+    if reason not in _VALIDATION_FIELDS:
+        reason = type(error).__name__ if type(error) in (TypeError, KeyError, json.JSONDecodeError) else 'invalid_output'
+    detail = dict(stage=stage, field=_VALIDATION_FIELDS.get(reason, 'response'), reason=reason,
+                  retrieval_round=manifest.get('retrieval_round', 1), generation_attempt=attempt,
+                  answer_started=started)
+    logging.getLogger(__name__).warning('QA validation failed %s', detail, extra={'qa_validation': detail})
+
+
+async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMPT, generation_attempt=1,
                         validator=validate, refusal='当前问答围绕所选节点展开，请提问与该节点有关的内容。',
                         context_message=None, model_payload=None, buffered=False, decoder=json.loads,
                         stream_when=None):
     allowed = {n['id']: n for n in payload['nodes']}
     yield {'type': 'context', 'manifest': manifest, 'message': context_message or f"已读取 {len(allowed)} 个公共节点及相关原文。"}
     raw, sent, gate = '', '', False
+    stage = "stream"
     defer_parse = buffered
     try:
         async with aclosing(chat_stream(settings, [{'role': 'system', 'content': prompt},
@@ -311,9 +339,11 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
                     if len(answer) > len(sent):
                         yield {'type': 'delta', 'text': answer[len(sent):]}
                         sent = answer
+        stage = "decode"
         final = decoder(raw)
         if not isinstance(final, dict):
             raise ValueError('answer must be a JSON object')
+        stage = "final"
         validator(final, allowed, final=True)
         if final['status'] == 'out_of_scope':
             final['answer'] = refusal
@@ -325,9 +355,11 @@ async def answer_events(settings, payload, manifest, *, max_tokens, prompt=PROMP
         kind = error.kind if error.kind in {'http','timeout','network','schema','incomplete','oversized','keys_unavailable'} else 'unknown'
         yield {'type': 'error', 'message': '回答未完成，已停止生成；请重试。',
                'error_code': 'upstream_'+kind, 'complete': False}
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as error:
+        _log_validation(error, stage, manifest, generation_attempt, bool(sent))
         yield {'type': 'error', 'message': '回答格式不完整，请重试。',
                'error_code': 'invalid_json' if decoder is decode_answer else 'output_validation', 'complete': False}
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError) as error:
+        _log_validation(error, stage, manifest, generation_attempt, bool(sent))
         yield {'type': 'error', 'message': '回答未完成或引用校验失败，已停止生成；请重试。',
                'error_code': 'output_validation', 'complete': False}

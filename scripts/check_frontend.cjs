@@ -19,7 +19,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
     const calls=[];
     const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
-    const ctx={$:get,el:element,AbortController,TextDecoder,Uint8Array,currentUser:{id:"owner"},
+    const ctx={$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
       graphSelected:mode==="rag"?null:"rule",graphData:{ai:{configured:true},...(mode==="enterprise"?{audit_id:"audit",taxpayer_id:"company"}:{})},
       graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,ragFollowup:null,
       nodeGateLabels:{},graphRagMode:()=>mode==="rag",graphCurrent:(version,owner)=>version===ctx.graphRequest&&owner===ctx.currentUser.id,
@@ -54,6 +54,36 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     test.complete();await pending;
     assert.equal(test.get("graphQuestion").value,"增值税进项税额抵扣有哪些规定？","Completion preserves the next draft");
     assert.equal(test.ctx.graphBusy,false);assert.equal(test.get("graphStop").hidden,true);
+  }
+  {
+    const test=setup(),question="问".repeat(8000);
+    test.ctx.nodeQuestionHistory=[{user:"前".repeat(700),assistant:"答"}];
+    test.get("graphQuestion").value=question;
+    const pending=test.submit();
+    assert.equal(test.calls[0].body.question,question);
+    assert.deepEqual(test.calls[0].body.conversation,[]);
+    await test.context();test.complete();await pending;
+  }
+  {
+    const test=setup(),pending=test.submit(),memory_id="m".repeat(32);
+    await test.context();
+    await test.emit({type:"delta",text:"未通过的草稿"});
+    await test.emit({type:"error",message:"校验失败",memory_id});
+    await pending;
+    test.get("graphQuestion").value="用于员工福利";
+    const next=test.submit();
+    assert.deepEqual(test.calls[1].body,{question:"用于员工福利",memory_id,
+      conversation:[{user:test.raw.trim(),assistant:""}]});
+    await test.context();test.complete();await next;
+  }
+  {
+    const test=setup(),pending=test.submit();
+    await test.context({node_ids:[],sources:[],retrieval_mode:"conversation"});
+    test.complete({answer:"3月12日",answer_source:"conversation"});
+    await pending;
+    const turn=test.get("graphMessages").children[0];
+    assert.equal(turn.children[1].textContent,"已完成 · 来自你的对话记录");
+    assert.equal(turn.children[2].textContent,"3月12日");
   }
   for(const failure of ["request","stream","stop","new-draft","stale"]){
     const test=setup(),pending=test.submit();
@@ -134,7 +164,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
   {
     const test=setup(),pending=test.submit(),question="车辆平时怎么使用？";
     await test.context({node_ids:["S1"],sources:[{id:"S1",label:"合成条文"}]});
-    test.complete({answer:"按用途区分[S1]。",question_card:{
+    test.complete({memory_id:"a".repeat(32),answer:"按用途区分[S1]。",question_card:{
       question,options:["日常经营","私人使用"],multiple:false,help:"可查看用车记录。"
     }});
     await pending;
@@ -149,7 +179,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     first.children[0].checked=true;
     fields.input();
     const reply=fields.children.at(-1).children[0].click();
-    assert.deepEqual(test.calls[1].body,{question:"日常经营",followup_to:test.raw.trim(),
+    assert.deepEqual(test.calls[1].body,{question:"日常经营",memory_id:"a".repeat(32),followup_to:test.raw.trim(),
       conversation:[{user:test.raw.trim(),assistant:question}]});
     await test.context();test.complete();await reply;
     assert.equal(turn.children[1].textContent,"已补充信息");
@@ -188,7 +218,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     const [first,second]=text.children.at(-1).children;
     const [,a,b,custom,,actions]=first.children.at(-2).children;
     a.children[0].checked=b.children[0].checked=true;
-    custom.value="补".repeat(600);
+    custom.value="补".repeat(2100);
     const reply=actions.children[0].click();
     const full=[...options,custom.value].join("；");
     assert.equal(test.calls[1].body.question,full);

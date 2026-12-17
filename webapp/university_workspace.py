@@ -14,7 +14,7 @@ from webapp.access import AccessDenied, current_actor, teaching_actor
 class LearningQuestion(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     node_id: str = Field(min_length=1, max_length=200)
-    question: str = Field(min_length=1, max_length=2000)
+    question: str = Field(min_length=1)
 
 
 class CourseClassrooms(BaseModel):

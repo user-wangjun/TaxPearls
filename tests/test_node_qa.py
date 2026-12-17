@@ -282,7 +282,7 @@ class EndpointTests(unittest.TestCase):
             for extra in [{'taxpayer_id': 'TEST'}, {'audit_id': 'private'}, {'nodes': []}]:
                 self.assertEqual(self.client.post('/api/knowledge/node-ask', json={
                     'node_id': 'rule', 'question': '解释', **extra}).status_code, 422)
-            for question in ['  ', 'x'*2001, '\x00', '\ud800']:
+            for question in ['  ', '\x00', '\ud800']:
                 self.assertEqual(self.client.post('/api/knowledge/node-ask',
                     headers={'Content-Type': 'application/json'},
                     content=json.dumps({'node_id': 'rule', 'question': question})).status_code, 422)
@@ -295,18 +295,21 @@ class EndpointTests(unittest.TestCase):
             upstream.assert_not_called()
 
     def test_stream_and_legacy_json_share_harness_and_release_slot(self):
-        async def fake(*args, **kwargs):
+        question = '长问题' * 800
+
+        async def fake(settings, messages, **kwargs):
+            self.assertEqual(json.loads(messages[-1]['content'])['question'], question)
             yield json.dumps({'status': 'answerable', 'citations': ['rule'], 'summary': '规则定义', 'answer': '解释结果'})
         with patch('webapp.knowledge.public_graph', return_value=graph_fixture()), \
              patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
              patch.object(node_qa, 'chat_stream', fake):
-            response = self.client.post('/api/knowledge/node-ask', json={'node_id': 'rule', 'question': '解释'})
+            response = self.client.post('/api/knowledge/node-ask', json={'node_id': 'rule', 'question': question})
             self.assertEqual(response.status_code, 200)
             events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
             self.assertEqual(events[-1]['type'], 'done')
             self.assertEqual(response.headers['x-accel-buffering'], 'no')
             self.assertFalse(module._node_question_active)
-            legacy = self.client.post('/api/knowledge/ask', json={'node_id': 'rule', 'question': '解释'})
+            legacy = self.client.post('/api/knowledge/ask', json={'node_id': 'rule', 'question': question})
             self.assertEqual(legacy.json()['answer'], '解释结果')
             self.assertFalse(module._node_question_active)
 
