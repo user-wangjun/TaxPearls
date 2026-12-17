@@ -26,6 +26,44 @@ class PlanningTests(unittest.TestCase):
         self.settings = AISettings(enabled=True, api_key='synthetic', reasoning_effort='max',
                                    reasoning_protocol='deepseek', disable_thinking=False)
 
+    def test_planner_can_extract_multiple_user_facts_but_not_policy_conclusions(self):
+        history = ['2026年3月10日发货，3月15日先开了增值税发票。', '更正，开票日其实是3月12日。']
+        ship = dict(turn=1, field='发货日', value='2026年3月10日')
+        invoice = dict(turn=2, field='开票日', value='3月12日')
+        with patch.object(planner, 'chat_content') as request:
+            def run(question, facts, enabled=True):
+                request.return_value = json.dumps(dict(context_facts=facts))
+                return planner.plan_query(self.settings, CAPABILITY, question, history, allow_recall=enabled,
+                                          assistant_context=['开票日是3月13日', ''])
+            result = run('请区分发货和开票日期', [ship, invoice])
+            self.assertEqual(result['context_answer'], '发货日：2026年3月10日\n开票日：3月12日')
+            self.assertEqual(result['context_turns'], [1, 2])
+            for question, facts in [('开票日和发货日？', [invoice]), ('开票日及纳税义务是哪天？', [invoice]),
+                                    ('开票日？', [dict(invoice, turn=1, value='3月15日')]),
+                                    ('开票日？', [dict(invoice, value='3月13日')]),
+                                    ('开票日？', [dict(invoice, value='3月12日，可以抵扣')]),
+                                    ('开票日？', [dict(invoice, turn=True)])]:
+                with self.subTest(question=question, facts=facts):
+                    self.assertEqual(run(question, facts)['status'], 'fallback')
+            self.assertEqual(run('开票日？', [invoice], False)['status'], 'fallback')
+
+    def test_recall_rejects_partial_numbers_and_hypothetical_inputs(self):
+        item = dict(turn=1, field='人数', value='299人')
+        for source in ('人数1299人', '假设人数是299人', '人数是299人吗？', '人数不是299人', '人数299人，实际人数301人'):
+            with self.assertRaises(ValueError):
+                planner._context_answer([item], ['人数'], [source])
+        result = planner._context_answer([item], ['人数'], ['人数也按季度平均，现在核实是299人'])
+        self.assertEqual(result['context_answer'], '299人')
+
+    def test_history_requires_valid_turns_with_server_evidence(self):
+        history = [str(i) for i in range(8)]
+        with patch.object(planner, 'chat_content') as request:
+            for turns, expected in [([1, 8], True), ([8], False), ([True], False), ([1, 9], False)]:
+                request.return_value = json.dumps({'reuse_turns': turns})
+                result = planner.plan_query(self.settings, CAPABILITY, '总结', history, cited_turns=[1])
+                self.assertEqual(bool(result.get('reuse')), expected)
+                self.assertEqual(json.loads(request.call_args.args[1][1]['content'])['previous_questions'], history)
+
     def test_none_and_low_apply_to_this_call_only_and_preserve_original_settings(self):
         for effort in ('none','low'):
             with self.subTest(effort=effort), patch.object(planner,'chat_content',return_value=fields()) as request:
@@ -117,6 +155,28 @@ class PlanningTests(unittest.TestCase):
         actual=planner._time_periods('去年最后一个月与今年头一个月',date(2026,11,15))
         self.assertEqual(actual,[{'start':'2025-12-01','end':'2025-12-31'},
                                  {'start':'2026-01-01','end':'2026-01-31'}])
+
+    def test_abbreviated_days_inherit_only_the_selected_year_and_keep_corrections(self):
+        today = date(2026, 12, 17)
+        first = '2026年3月10日发货，3月30日付款，3月15日开票'
+        correction = '更正，开票日是3月12日'
+        def day(d, year=2026):
+            value = f'{year}-03-{d:02}'
+            return period(f'3月{d}日', value, value, 'day')
+        dates = [period('2026年3月10日', '2026-03-10', '2026-03-10', 'day'), day(30), day(12)]
+        raw = json.loads(fields(periods=dates))
+        raw['context_turns'] = [1, 3]
+        result = planner.validate_plan(json.dumps(raw), '原销售是哪天？', [first, '2025年另一项业务', correction], today)
+        self.assertEqual([p['start'] for p in result['periods']], ['2026-03-10','2026-03-30','2026-03-12'])
+        combined = planner.validate_plan(fields(periods=dates), correction, [first], today)
+        self.assertEqual(combined['periods'], result['periods'])
+        result = planner.validate_plan(fields(periods=[day(12)]), correction, [first], today)
+        self.assertEqual(result['periods'], [{'start': '2026-03-12','end': '2026-03-12'}])
+        for history, item in [([first], day(12, 2025)), ([first, '另有2025年交易'], day(12)),
+                              ([first], dict(day(30), expression='3月12日')),
+                              ([first], day(2))]:
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                planner.validate_plan(fields(periods=[item]), correction, history, today)
 
     def test_planner_cannot_replace_dates_or_drop_discrete_requested_year(self):
         for question,content in [

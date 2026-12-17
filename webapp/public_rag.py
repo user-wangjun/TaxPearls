@@ -55,7 +55,8 @@ scope说明检索范围来自明确问题或指定条件；未指定日期的一
 缺失地区时不假设企业所在地，地方规定不能直接泛化为全国规定。
 coverage表明候选未全部发送或仅关键词检索时，不得声称穷尽了全部规定。
 面向用户只说明依据和必要限制，不复述候选数量、内部哈希或容量参数。
-回答控制在1200字以内，先给有条件的结论，再用至多六点说明直接依据、适用条件、例外及版本衔接，避免重复无关条款。
+先直接回答用户本轮所问，按问题需要决定篇幅。简单事实简答，复杂问题充分展开，只说明影响结论的依据、条件、例外与版本差异。
+遵循用户明确的篇幅与格式要求。“只列”“一句话”“两行”等要求下，将必要前提与引用放在指定格式内，不另加引言、总结或背景。连续追问不重复已说明的内容。
 开头的结论必须包含影响结论的必要前提，不得先下无条件结论、再靠末尾限制纠正。涉及“或者”“先……的”等择一或先后触发规则，逐项核对各触发事件；仅知道其中两件事的先后，不能排除其他触发事件。必要日期或合同条件未给时解释规则和待核实条件，不直接认定具体时点。
 并列的资格范围是A或B时，不要求同时A和B；因主体范围排除时须既非A又非B，不能写“不是A或者不是B就排除”。服务范围条件须另行核对。
 比较时点前先核实触发前提：只有无合同或合同未约定付款日时才适用的交易完成日，不能与已约定的合同付款日无条件并列取最早。不能把“发生销售的日期”擅自当作“实际收款日期”。
@@ -494,79 +495,8 @@ def semantic(db, query, eligible, *, periods=(), queries=()):
         return {'status': 'not_ready', 'hits': [], 'message': '本次语义检索不可用，仅使用关键词检索；可缩短问题后重试。'}
 
 
-def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budget=24000,
-             query_plan=None, question_time=None, focused_followup=False, assistant_context=(),
-             scenarios=False, supplement_queries=(), prior_clauses=()):
-    """Complete source units with parents and explicit public interpretation evidence."""
-    region = normalize_region(region)
-    if region is None:
-        raise HTTPException(422, '检索地区无效。')
-    if isinstance(as_of, date):
-        as_of = as_of.isoformat()
-    planned = query_plan if query_plan and query_plan.get('status')=='used' else {}
-    answering = assistant_context and assistant_context[-1].endswith(('？', '?')) and not question.endswith(('？', '?'))
-    followup = bool(not focused_followup and previous_questions and (
-        planned.get('context_turns') or follows_topic(question) or answering))
-    query = ' '.join([*previous_questions, question]) if followup else question
-    explicit_region, explicit_date = region, as_of
-    question_time = question_time or datetime.now(timezone(timedelta(hours=8)))
-    question_time = question_time.astimezone(timezone(timedelta(hours=8)))
-    today = question_time.date()
-    region, as_of, scope = reference_scope(query, explicit_region, explicit_date, reference_date=today)
-    if followup or focused_followup:
-        # Recover the latest explicit period and region independently. A card
-        # can correct the original question without changing its subject.
-        turns = [*previous_questions, *question.split('\n补充信息：')] if focused_followup else [*previous_questions, question]
-        for turn in turns:
-            current_region, current_date, current_scope = reference_scope(turn, explicit_region, explicit_date, reference_date=today)
-            if current_scope['region_source'] != 'unspecified':
-                region, scope['region_source'] = current_region, current_scope['region_source']
-            if current_scope['date_source'] != 'unspecified':
-                as_of, scope['date_source'] = current_date, current_scope['date_source']
-                for key in ('period_start', 'period_end', 'periods'):
-                    scope.pop(key, None)
-                    if key in current_scope:
-                        scope[key] = current_scope[key]
-    extra_queries = [*supplement_queries, *planned.get('queries', [])]
-    parts = ([] if focused_followup else
-             question_parts(question, planned.get('subquestions', ()), followup=followup))
-    part_queries = [search for part in parts for search in part['queries']] if len(parts) > 1 else []
-    if planned.get('periods') and not explicit_date and not (
-            focused_followup and question_periods(question.split('\n补充信息：')[-1], reference_date=today)):
-        periods = planned['periods']
-        scope.pop('periods', None)
-        scope.pop('period_start', None)
-        scope.pop('period_end', None)
-        if len(periods)==1 and periods[0]['start']==periods[0]['end']:
-            as_of, scope['date_source'] = periods[0]['start'], 'question'
-        else:
-            as_of = None
-            yearly = (len(periods)==1 and periods[0]['start'].endswith('-01-01') and
-                      periods[0]['end']==periods[0]['start'][:4]+'-12-31')
-            scope.update(date_source='question_year' if yearly else 'question_period', periods=periods,
-                         period_start=min(p['start'] for p in periods), period_end=max(p['end'] for p in periods))
-    policies = {r['policy_id']: dict(r) for r in db.execute('SELECT * FROM Policy')}
-    clauses = {r['clause_id']: dict(r) for r in db.execute('SELECT * FROM Clause')}
-    history = bool(re.search('以前|旧规|旧依据|新旧|修订|废止|衔接', query))
-    topics = set()
-    if re.search('增值税|一般纳税人|小规模|进项|专票|缴款书', query):
-        topics.add('VAT')
-    if re.search('个人所得税|个税|工资|薪金|专项附加', query):
-        topics.add('PIT')
-    if re.search('企业所得税|税前扣除|列支', query):
-        topics.add('EIT')
-    if '土地使用税' in query:
-        topics.add('TAX_ADMIN')
-    known_types = {'VAT','PIT','EIT','ACCOUNTING','SOCIAL_INSURANCE'}
-    def in_requested_scope(clause, policy, *, historical=False):
-        periods = scope.get('periods', [])
-        if periods:
-            return any(_scope(clause, policy, region, None, p['start'], p['end'], history=historical) for p in periods)
-        return _scope(clause, policy, region, as_of, history=historical)
-    eligible = {cid: (c, policies[c['policy_id']]) for cid, c in clauses.items()
-                if c['policy_id'] in policies and in_requested_scope(c, policies[c['policy_id']], historical=history)
-                and (not topics or tax_type(policies[c['policy_id']].get('tax_type')) not in known_types or
-                     tax_type(policies[c['policy_id']].get('tax_type')) in topics)}
+def _rank_candidates(db, query, extra_queries, eligible, policies, clauses, scope, region, history,
+                     parts, part_queries, supplement_queries, prior_clauses, budget):
     # Expand everyday business words for retrieval only. This does not assert
     # that a transaction is false or determine its legal consequences.
     # Search the normalized legal question first. Keep the complete original
@@ -694,6 +624,94 @@ def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budg
         targeted = [cid for term in supplement_queries for cid in subject_hits.get(term, ())]
         prior = [cid for cid in prior_clauses if cid in eligible]
         ordered = list(dict.fromkeys([*targeted, *ordered[:3], *prior, *ordered]))
+    return ordered, matched_questions, sem
+
+
+def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budget=24000,
+             query_plan=None, question_time=None, focused_followup=False, assistant_context=(),
+             scenarios=False, supplement_queries=(), prior_clauses=(), reuse_clauses=()):
+    """Complete source units with parents and explicit public interpretation evidence."""
+    region = normalize_region(region)
+    if region is None:
+        raise HTTPException(422, '检索地区无效。')
+    if isinstance(as_of, date):
+        as_of = as_of.isoformat()
+    planned = query_plan if query_plan and query_plan.get('status')=='used' else {}
+    answering = assistant_context and assistant_context[-1].endswith(('？', '?')) and not question.endswith(('？', '?'))
+    followup = bool(not focused_followup and previous_questions and (
+        planned.get('context_turns') or follows_topic(question) or answering))
+    query = ' '.join([*previous_questions, question]) if followup else question
+    explicit_region, explicit_date = region, as_of
+    question_time = question_time or datetime.now(timezone(timedelta(hours=8)))
+    question_time = question_time.astimezone(timezone(timedelta(hours=8)))
+    today = question_time.date()
+    region, as_of, scope = reference_scope(query, explicit_region, explicit_date, reference_date=today)
+    if followup or focused_followup:
+        # Recover the latest explicit period and region independently. A card
+        # can correct the original question without changing its subject.
+        turns = [*previous_questions, *question.split('\n补充信息：')] if focused_followup else [*previous_questions, question]
+        for turn in turns:
+            current_region, current_date, current_scope = reference_scope(turn, explicit_region, explicit_date, reference_date=today)
+            if current_scope['region_source'] != 'unspecified':
+                region, scope['region_source'] = current_region, current_scope['region_source']
+            if current_scope['date_source'] != 'unspecified':
+                as_of, scope['date_source'] = current_date, current_scope['date_source']
+                for key in ('period_start', 'period_end', 'periods'):
+                    scope.pop(key, None)
+                    if key in current_scope:
+                        scope[key] = current_scope[key]
+    extra_queries = [*supplement_queries, *planned.get('queries', [])]
+    parts = ([] if focused_followup else
+             question_parts(question, planned.get('subquestions', ()), followup=followup))
+    part_queries = [search for part in parts for search in part['queries']] if len(parts) > 1 else []
+    if planned.get('periods') and not explicit_date and not (
+            focused_followup and question_periods(question.split('\n补充信息：')[-1], reference_date=today)):
+        periods = planned['periods']
+        scope.pop('periods', None)
+        scope.pop('period_start', None)
+        scope.pop('period_end', None)
+        if len(periods)==1 and periods[0]['start']==periods[0]['end']:
+            as_of, scope['date_source'] = periods[0]['start'], 'question'
+        else:
+            as_of = None
+            yearly = (len(periods)==1 and periods[0]['start'].endswith('-01-01') and
+                      periods[0]['end']==periods[0]['start'][:4]+'-12-31')
+            scope.update(date_source='question_year' if yearly else 'question_period', periods=periods,
+                         period_start=min(p['start'] for p in periods), period_end=max(p['end'] for p in periods))
+    policies = {r['policy_id']: dict(r) for r in db.execute('SELECT * FROM Policy')}
+    clauses = {r['clause_id']: dict(r) for r in db.execute('SELECT * FROM Clause')}
+    history = bool(re.search('以前|旧规|旧依据|新旧|修订|废止|衔接', query))
+    topics = set()
+    if re.search('增值税|一般纳税人|小规模|进项|专票|缴款书', query):
+        topics.add('VAT')
+    if re.search('个人所得税|个税|工资|薪金|专项附加', query):
+        topics.add('PIT')
+    if re.search('企业所得税|税前扣除|列支', query):
+        topics.add('EIT')
+    if '土地使用税' in query:
+        topics.add('TAX_ADMIN')
+    known_types = {'VAT','PIT','EIT','ACCOUNTING','SOCIAL_INSURANCE'}
+    def in_requested_scope(clause, policy, *, historical=False):
+        periods = scope.get('periods', [])
+        if periods:
+            return any(_scope(clause, policy, region, None, p['start'], p['end'], history=historical) for p in periods)
+        return _scope(clause, policy, region, as_of, history=historical)
+    eligible = {cid: (c, policies[c['policy_id']]) for cid, c in clauses.items()
+                if c['policy_id'] in policies and in_requested_scope(c, policies[c['policy_id']], historical=history)
+                and (not topics or tax_type(policies[c['policy_id']].get('tax_type')) not in known_types or
+                     tax_type(policies[c['policy_id']].get('tax_type')) in topics)}
+    # A restatement can start from previously cited clause IDs. Rebuild the
+    # complete groups from today's rows, including changes, parents and checks.
+    reuse = (reuse_clauses and not supplement_queries and not part_queries and
+             all(cid in eligible for cid in reuse_clauses))
+    if reuse:
+        ordered = list(dict.fromkeys(reuse_clauses))
+        matched_questions = {}
+        sem = {'status': 'not_run', 'message': '已从当前原文库重新核对历史引用。'}
+    else:
+        ordered, matched_questions, sem = _rank_candidates(
+            db, query, extra_queries, eligible, policies, clauses, scope, region, history,
+            parts, part_queries, supplement_queries, prior_clauses, budget)
     dependencies, related_sources, pending_links, later_changes = {}, {}, set(), []
     comparison_date = as_of or scope.get('period_end')
     for edge in db.execute("SELECT * FROM Relationship WHERE from_type='Policy' AND to_type='Policy' "
@@ -740,7 +758,7 @@ def retrieve(db, question, previous_questions=(), *, region='', as_of=None, budg
                'region': region, 'as_of': as_of,
                'scope': scope,
                'nodes': [], 'coverage': {'complete_policy_set': False, 'candidate_count': len(ordered),
-                                         'omitted_candidates': 0, 'retrieval': 'hybrid' if sem['status'] == 'ready' else 'keyword_only'}}
+                                         'omitted_candidates': 0, 'retrieval': 'history' if reuse else 'hybrid' if sem['status'] == 'ready' else 'keyword_only'}}
     if assistant_context:
         payload['assistant_context'] = list(assistant_context)
     if scenarios:
@@ -992,7 +1010,9 @@ def validate(fields, allowed, *, final=False):
     node_qa.validate(fields, allowed, final=final)
     fields.update(gap)
     if final and fields['status'] == 'answerable':
-        if not inline or not inline <= set(fields['citations']) or not all(re.fullmatch(r'S\d+', key) for key in inline):
+        if not inline:
+            raise ValueError('missing inline citation')
+        if not inline <= set(fields['citations']) or not all(re.fullmatch(r'S\d+', key) for key in inline):
             raise ValueError('citations must match visible answer')
         # Remove unused known references; never invent a missing reference or
         # repair an unknown source. All IDs were checked above before pruning.
@@ -1018,7 +1038,7 @@ PARTS_PROMPT = ANSWER_GUIDANCE + '''
 本轮包含question_parts。逐项独立判断且必须覆盖每个ID，不能因为其中一项缺信息就放弃其他项。
 条文的matched_question_ids是检索时的关联提示。仍需逐项核对原文及适用条件，仅在有依据时下结论。
 只输出一个 JSON 对象，格式为 {"summary":"简短依据说明","parts":[{"id":"Q1","status":"answerable","policy_query":"","citations":["S1"],"answer":"该项回答[S1]"}]}。
-id来自question_parts，引用和可选的question_card放在各自项内。unresolved_reference只是检索提示。各项正文合计控制在1200字以内，避免重复。''' + DECISION_GUIDANCE
+id来自question_parts，引用和可选的question_card放在各自项内。unresolved_reference只是检索提示。按每一项的实际需要展开，共同背景不重复说明。''' + DECISION_GUIDANCE
 
 NO_EVIDENCE = '当前公共知识库未找到足够相关的原文，暂时无法依据库内资料回答。'
 
@@ -1035,8 +1055,6 @@ def parts_result(parts, summary=''):
 
 def validate_part_response(response, allowed, *, final=False):
     validate(response, allowed, final=final)
-    if len(response['answer']) > 1200:
-        raise ValueError('answer part too long')
     if response['status'] in {'clarify', 'out_of_scope'}:
         if (response['citations'] and 'question_card' not in response) or re.search(r'\[S\d+\]', response['answer']):
             raise ValueError('unexpected citations')
@@ -1149,6 +1167,15 @@ def _can_stream_answer(fields):
 async def answer_events(settings, payload, manifest, *, max_tokens, review_settings=None, review_guard=None,
                         supplement=None):
     """Continue only on a concrete policy gap. Each search uses a fresh public snapshot."""
+    if manifest.get('retrieval_mode') == 'conversation':
+        # Validated user facts have no policy authority and no reusable citations.
+        answer = payload['context_answer']
+        yield {'type': 'context', 'manifest': manifest, 'message': '已核对本次对话中的用户陈述。'}
+        yield {'type': 'gate', 'status': 'answerable', 'citation_ids': []}
+        yield {'type': 'delta', 'text': answer}
+        yield {'type': 'done', 'status': 'answerable', 'answer': answer, 'summary': '',
+               'answer_source': 'conversation', 'citations': [], 'generation_attempts': 0}
+        return
     deadline = monotonic() + min(settings.batch_timeout, settings.timeout * 2, 300) if settings else 0
     seen = {_search_key(q) for q in manifest.get('query_planning', {}).get('queries', [])}
     seen.add(_search_key(payload.get('question', '')))
@@ -1253,19 +1280,25 @@ async def _answer_round(settings, payload, manifest, *, max_tokens, review_setti
     # Keep the per-question review budget available even if generation retries.
     review_calls = min(len(expected) or 1, settings.max_calls - 1) if review_settings is not None else 0
     answer_calls = settings.max_calls - review_calls
+    reused = manifest.get('retrieval_mode') == 'history'
+    retryable = {'upstream_incomplete', 'invalid_json'}
+    if reused:
+        retryable.add('output_validation')
     for attempt in (1,2):
         started, recover = False, False
         remaining = max(1, int(deadline-monotonic()))
         current = replace(settings,timeout=min(settings.timeout,remaining))
         prompt = PARTS_PROMPT if expected else PROMPT
+        if reused:
+            prompt += '\n本轮按用户要求整理前文，引用只用当前nodes的编号。即使只输出一行也必须附对应引用，逐项检查正文标记与citations完全一致。'
         if attempt > 1:
             if review_guard is not None:
                 await review_guard()
             prompt += '\n上次响应不完整。重新输出单个完整的 JSON 对象，用双引号包裹键和字符串，正文内使用中文引号，勿输出代码围栏或尾逗号。'
         async with aclosing(node_qa.answer_events(current, payload, manifest, max_tokens=max_tokens,
-                prompt=prompt, decoder=node_qa.decode_answer,
+                prompt=prompt, decoder=node_qa.decode_answer, generation_attempt=attempt,
                 validator=partial(validate_parts, expected=expected) if expected else validate, refusal=REFUSAL,
-                buffered=bool(expected or review_settings), stream_when=stream_when,
+                buffered=bool(expected or review_settings or reused), stream_when=stream_when,
                 model_payload=model_view(payload),
                 context_message=f"已检索并读取 {len(payload['nodes'])} 条公共原文。")) as source:
             async for event in source:
@@ -1273,7 +1306,7 @@ async def _answer_round(settings, payload, manifest, *, max_tokens, review_setti
                 if kind == 'gate':
                     started = True
                 if kind == 'error':
-                    if (event.get('error_code') in {'upstream_incomplete', 'invalid_json'} and attempt==1 and not started
+                    if (event.get('error_code') in retryable and attempt==1 and not started
                             and answer_calls>=2 and deadline-monotonic()>=5):
                         recover = True
                         yield {'type':'progress','message':'回答尚未完成，正在重新生成。','generation_attempts':2}

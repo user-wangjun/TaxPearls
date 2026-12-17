@@ -133,6 +133,28 @@ def _subquestions(items, question, queries):
     return result
 
 
+def _inherited_days(source, ranges, today):
+    """Only accept literal month/day spans anchored to a unique user-supplied year."""
+    from webapp.public_rag import question_periods
+    years = {p[key][:4] for p in question_periods(source, reference_date=today) for key in ('start', 'end')}
+    if not years:
+        return []
+    days = []
+    for item in ranges:
+        match = re.fullmatch(r'(\d{1,2})月(\d{1,2})日', item['expression'])
+        if not match:
+            continue
+        if len(years) != 1 or not re.search(r'(?<![\d年])' + re.escape(item['expression']), source):
+            # A shortened quote from a fully dated day must match that exact day.
+            if not re.search(re.escape(item['start'][:4] + '年' + item['expression']), source):
+                raise ValueError('planning changed time facts')
+        actual = date(int(item['start'][:4]), int(match[1]), int(match[2])).isoformat()
+        if item['start'][:4] not in years or actual != item['start'] or actual != item['end']:
+            raise ValueError('planning changed time facts')
+        days.append({'start': actual, 'end': actual})
+    return days
+
+
 def validate_plan(raw, question, previous_questions, today):
     fields = json.loads(raw)
     if not isinstance(fields, dict) or set(fields) - {'subquestions', 'context_turns'} != {'facts','queries','periods'}:
@@ -202,15 +224,26 @@ def validate_plan(raw, question, previous_questions, today):
         if known and sorted(known,key=lambda p:(p['start'],p['end']))!=sorted(supplied,key=lambda p:(p['start'],p['end'])):
             raise ValueError('planning changed time facts')
     if periods:
+        # A corrected, abbreviated day may replace an older date. Never force
+        # omitted/superseded month-day mentions back into the model's plan.
+        days = _inherited_days(source, ranges, today)
+        # Keep older explicit dates admissible when the correction only
+        # replaces one event, without requiring a superseded date to reappear.
+        required = baseline
+        if days and not question_periods(question, reference_date=today) and any(
+                re.fullmatch(r'\d{1,2}月\d{1,2}日', item['expression']) and item['expression'] in question
+                for item in ranges):
+            required = days
         envelopes = []
         for period in sorted(baseline, key=lambda p:p['start']):
             if envelopes and date.fromisoformat(period['start'])-date.fromisoformat(envelopes[-1]['end'])<=timedelta(days=1):
                 envelopes[-1]['end'] = max(envelopes[-1]['end'], period['end'])
             else:
                 envelopes.append(dict(period))
-        if baseline and any(not any(p['start']>=b['start'] and p['end']<=b['end'] for b in envelopes) for p in periods):
+        if baseline and any(p not in days and not any(
+                p['start'] >= b['start'] and p['end'] <= b['end'] for b in envelopes) for p in periods):
             raise ValueError('planning changed time facts')
-        if any(not any(p['start']<=b['end'] and p['end']>=b['start'] for p in periods) for b in baseline):
+        if any(not any(p['start']<=b['end'] and p['end']>=b['start'] for p in periods) for b in required):
             raise ValueError('planning dropped a requested period')
         # A continuous range cannot become two independent endpoints.
         expressions = sorted(dict.fromkeys(item['expression'] for item in ranges), key=source.index)
@@ -226,8 +259,78 @@ def validate_plan(raw, question, previous_questions, today):
             'subquestions':_subquestions(fields.get('subquestions'), question, fields['queries'])}
 
 
+# The planner selects literal user facts, never free-form advice. Keep the
+# admissible output vocabulary separate from the policy answer validator.
+_FACT_FIELDS = {
+    '开票日': r'开票|开具.{0,6}发票',
+    '发货日': r'发货|货物发出',
+    '付款日': r'付款',
+    '收款日': r'收款',
+    '人数': r'人数|员工有|职工有|多少人|几人',
+    '资产总额': r'资产总额',
+    '应纳税所得额': r'应纳税所得额',
+    '销售额': r'销售额',
+    '金额': r'金额',
+    '纳税人身份': r'纳税人身份|一般纳税人|小规模纳税人',
+}
+_FACT_GUIDANCE = """
+优先例外：仅回忆用户本人明确陈述的事实时，直接输出 {"context_facts":[{"turn":1,"field":"人数","value":"80人"}]}，不输出其他字段。
+turn 是 previous_questions 的真实序号，从1开始。field 只能用 recall_fields，列全所问项目。value 逐字摘录用户的日期、人数、金额（含单位）或纳税人身份，不补年份。更正后取最新值。禁止引用助手回答、假设或问题中的猜测。
+仅在确定是同一事项时使用。涉及政策、标准、计算、资格、纳税义务或同时要求判断时，禁止用此格式。"""
+
+
+def _recall_fields(question):
+    if re.search(r'政策|法规|依据|规定|上限|下限|门槛|标准|纳税义务|应否|是否|能否|可以|抵扣|税率|计算|判断|建议|合规'
+                 r'|风险|申报|符合|为什么|怎么办|如何|如果|假设|应当|纳税时间|税款|交税|应缴|计税|[0-9]', question):
+        return []
+    return [name for name, pattern in _FACT_FIELDS.items() if re.search(pattern, question)]
+
+
+def _context_answer(items, fields, history):
+    if not fields or not isinstance(items, list) or len(items) != len(fields):
+        raise ValueError('invalid context facts')
+    remaining = set(fields)
+    lines, turns = [], set()
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {'turn', 'field', 'value'}:
+            raise ValueError('invalid context fact')
+        turn, field, value = item['turn'], item['field'], item['value']
+        if (type(turn) is not int or not 1 <= turn <= len(history) or field not in remaining
+                or not isinstance(value, str)):
+            raise ValueError('invalid context source')
+        remaining.remove(field)
+        if field.endswith('日'):
+            pattern = r'(?:\d{4}年)?\d{1,2}月\d{1,2}日|\d{4}-\d{2}-\d{2}'
+        elif field == '人数':
+            pattern = r'\d+人'
+        elif field == '纳税人身份':
+            pattern = '一般纳税人|小规模纳税人'
+        else:
+            pattern = r'\d+(?:\.\d+)?(?:亿|万)?元'
+        if not re.fullmatch(pattern, value):
+            raise ValueError('invalid context value')
+        # Require the field and complete value in the same affirmative clause.
+        statement = re.sub(r'[，,]\s*(?=(?:现在)?(?:核实|更正|修正|改为))', '', history[turn-1])
+        clauses = re.split(r'[，,。；;！!\n]', statement)
+        candidates = [c for c in clauses if re.search(_FACT_FIELDS[field], c) and re.search(pattern, c)]
+        if len(candidates) != 1 or len(re.findall(pattern, candidates[0])) != 1:
+            raise ValueError('ambiguous context fact')
+        clause = candidates[0]
+        if (not re.search(r'(?<![\d.万亿负-])' + re.escape(value), clause)
+                or re.search(r'[?？]|是否|假设|如果|可能|不是|不确定|比如|例如|不超过|上限|门槛|未确认|不再', clause)):
+            raise ValueError('unverified context fact')
+        for later in history[turn:]:
+            mentions = [k for k, expr in _FACT_FIELDS.items() if re.search(expr, later)]
+            if field in mentions or (not mentions and re.search('更正|改为|核实|修正', later)):
+                if any(v != value for v in re.findall(pattern, later)):
+                    raise ValueError('conflicting context fact')
+        turns.add(turn)
+        lines.append(value if len(items) == 1 else f'{field}：{value}')
+    return dict(context_answer='\n'.join(lines), context_turns=sorted(turns))
+
+
 def plan_query(settings, capability, question, previous_questions=(), *, effort='none', reference_time=None,
-               assistant_context=()):
+               assistant_context=(), cited_turns=(), allow_recall=False):
     started = monotonic()
     reference_time = reference_time or datetime.now(timezone(timedelta(hours=8)))
     if reference_time.tzinfo is None:
@@ -241,23 +344,46 @@ def plan_query(settings, capability, question, previous_questions=(), *, effort=
     if current is None or settings.max_calls<2:
         return {**result,'reason':'unsupported_or_call_budget','elapsed_seconds':0.0}
     today = reference_time.date()
-    message = {'question':question, 'previous_questions':list(previous_questions[-5:]),
+    message = {'question':question, 'previous_questions':list(previous_questions),
                'reference_time':result['reference_time'], 'timezone':'Asia/Shanghai'}
     if assistant_context:
-        message['assistant_context'] = list(assistant_context[-5:])
+        message['assistant_context'] = list(assistant_context)
+    prompt = PROMPT
+    if cited_turns:
+        message['cited_turns'] = list(cited_turns)
+        prompt += """
+例外：如果用户仅要求对前面的答复作摘要、改写、汇总或排版，且已有引用可用，只输出 {"reuse_turns":[1,2]}。
+数组填写实际相关轮次，包含共同背景及后续更正，至少有一轮在cited_turns中。若本次有新事实、更正、换题、新政策问题或不确定，按原格式正常检索。"""
+    recall = _recall_fields(question) if allow_recall and previous_questions else []
+    if recall:
+        message['recall_fields'] = recall
+        prompt += _FACT_GUIDANCE
     result['request_attempted'] = True
     try:
-        content = chat_content(current, [{'role':'system','content':PROMPT},
+        content = chat_content(current, [{'role':'system','content':prompt},
                                {'role':'user','content':json.dumps(message,ensure_ascii=False)}],
                                current.timeout, temperature=0, max_tokens=current.max_tokens)
-        result.update(validate_plan(content, question, message['previous_questions'], today), status='used')
+        fields = json.loads(content) if cited_turns or recall else None
+        if isinstance(fields, dict) and set(fields) == {'context_facts'}:
+            result.update(_context_answer(fields['context_facts'], recall, previous_questions), status='used')
+        elif isinstance(fields, dict) and set(fields) == {'reuse_turns'}:
+            turns = fields['reuse_turns']
+            if (not isinstance(turns, list) or
+                    any(type(i) is not int or not 1 <= i <= len(previous_questions) for i in turns) or
+                    not set(turns).intersection(cited_turns)):
+                raise ValueError('invalid planning field')
+            result.update(status='used', context_turns=sorted(set(turns)), reuse=True)
+        else:
+            result.update(validate_plan(content, question, message['previous_questions'], today), status='used')
     except TransportError as error:
         result.update(status='fallback',reason='upstream_'+error.kind)
     except (OSError, HTTPClientException):
         result.update(status='fallback',reason='upstream_network')
     except (ValueError, TypeError, KeyError, HTTPException) as error:
         result.update(status='fallback',reason='invalid_plan')
-        known = {'invalid planning schema','invalid planning field','missing search queries',
+        known = {'invalid context facts', 'invalid context fact', 'invalid context source', 'invalid context value',
+                 'ambiguous context fact', 'unverified context fact', 'conflicting context fact',
+                 'invalid planning schema','invalid planning field','missing search queries',
                  'planning invented original facts','planning added numeric claims',
                  'planning changed time facts','planning dropped a requested period','invalid period schema',
                  'nonstandard planning date','invalid calendar date','reversed planning period',

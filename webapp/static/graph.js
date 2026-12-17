@@ -435,7 +435,6 @@ function ragQuestionCard(parts, history, queries, onCardState){
     });
     const custom=el("textarea","rag-card-custom");
     custom.rows=2;
-    custom.maxLength=600;
     custom.placeholder=choices.length?"或直接补充实际情况…":"请输入具体情况…";
     custom.setAttribute("aria-label","补充实际情况");
     const guide=el("details","rag-card-guide");
@@ -478,7 +477,7 @@ function ragQuestionCard(parts, history, queries, onCardState){
           user=answer;
         }
         context.push(ragHistoryTurn(user,part.answer));
-        const completed=await sendGraphQuestion({question,followup:part.question,history:context.slice(-5),scenarios,queries});
+        const completed=await sendGraphQuestion({question,followup:part.question,memoryId:history.memoryId,history:context.slice(-5),scenarios,queries});
         if(completed){
           if(scenarios)confirmed.delete(part);
           else confirmed.set(part,question);
@@ -552,7 +551,7 @@ async function sendGraphQuestion(reply){
   const history=reply?.history||nodeQuestionHistory;
   let completed=false;
   nodeQuestionController=controller;
-  const box=$("graphMessages"),turn=el("div","ai-answer"),state=el("p","muted",rag?"正在整理问题并检索公共原文…":"正在读取节点及关联依据…"),text=el("div","ai-text","");
+  const box=$("graphMessages"),turn=el("div","ai-answer"),state=el("p","muted",rag?"正在核对问题和上下文…":"正在读取节点及关联依据…"),text=el("div","ai-text","");
   turn.append(el("p","ai-question",question),state,text);box.append(turn);box.scrollTop=box.scrollHeight;
   graphBusy=true;$("graphSend").disabled=true;$("graphStop").hidden=false;
   if(!reply)$("graphQuestion").value="";
@@ -569,17 +568,28 @@ async function sendGraphQuestion(reply){
   }
   try{
     if(publicMode){
-      const body=rag?{question,conversation:history.slice()}:{question,previous_questions:history};
+      const body=rag?{question,conversation:history.slice()}:{question,previous_questions:history.slice()};
+      if(rag&&!reply&&body.conversation.at(-1)?.assistant===""&&body.conversation.at(-1).user===question)
+        body.conversation.pop();
+      const memoryId=reply ? reply.memoryId : history.memoryId;
+      if(rag&&memoryId)body.memory_id=memoryId;
       if(reply?.scenarios)body.scenarios=true;
       if(reply?.queries?.length)body.followup_queries=reply.queries;
       if(followup)body.followup_to=followup;
-      // Leave space for a long original question and a free-form reply.
-      if(rag)while(body.conversation.length>1&&JSON.stringify(body).length>7800)body.conversation.shift();
       if(!rag)body.node_id=node;
+      // Match the API's UTF-8 body budget. Drop only fallback history, never the current question.
+      const previous=rag?body.conversation:body.previous_questions;
+      const encoder=new TextEncoder();
+      while(previous.length&&encoder.encode(JSON.stringify(body)).length>24576)previous.shift();
       const response=await fetch(rag?"/api/knowledge/rag-ask":"/api/knowledge/node-ask",{method:"POST",credentials:"same-origin",signal:controller.signal,
         headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       await readNodeStream(response,event=>{
         if(!current())return;
+        // An interrupted stream has no trusted answer. Keep the accepted user turn only.
+        if(rag&&event.memory_id&&(event.type==="context"||event.type==="error")){
+          nodeQuestionHistory=[...body.conversation,ragHistoryTurn(question,"")].slice(-5);
+          nodeQuestionHistory.memoryId=event.memory_id;
+        }
         if(event.type==="context"){
           state.textContent=event.message;
           if(event.manifest.retrieval_round>1&&reviewedParts.size){
@@ -589,7 +599,7 @@ async function sendGraphQuestion(reply){
             turn.querySelectorAll(".ai-rag-source,.ai-rag-heading").forEach(item=>item.remove());
           }
           citationMap=citationLabels(rag?(event.manifest.sources||[]):graphData.nodes);
-          if(rag&&event.manifest.retrieval_mode==="not_run")return;
+          if(rag&&["not_run","conversation"].includes(event.manifest.retrieval_mode))return;
           turn.querySelectorAll(".ai-reference-scope").forEach(item=>item.remove());
           const details=rag?ragRetrievalProcess(event.manifest):el("details","ai-reference-scope");
           if(!rag)details.append(el("summary",null,"本次参考范围"));
@@ -611,11 +621,14 @@ async function sendGraphQuestion(reply){
         }
         else if(event.type==="delta"&&!reviewedParts.size){const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;text.textContent+=event.text;if(nearBottom)box.scrollTop=box.scrollHeight;}
         else if(event.type==="done"){
-          state.textContent=event.status==="answerable"?(rag?"已完成 · 请结合引用原文核实":"已完成 · 引用节点已核对，原文状态请见来源"):event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status];
+          if(rag&&event.status==="out_of_scope")nodeQuestionHistory=history;
+          state.textContent=event.answer_source==="conversation"?"已完成 · 来自你的对话记录":
+            event.status==="answerable"?(rag?"已完成 · 请结合引用原文核实":"已完成 · 引用节点已核对，原文状态请见来源"):event.status==="out_of_scope"&&rag?"超出税务知识范围":nodeGateLabels[event.status];
           const parts=rag?(event.parts||(event.status==="clarify"||event.question_card?[{...event,question:followup||question}]:null)):null;
           if(rag&&["answerable","clarify","insufficient"].includes(event.status)){
             const prompt=event.question_card?.question||parts?.find(part=>part.question_card)?.question_card.question;
             nodeQuestionHistory=[...body.conversation,ragHistoryTurn(question,prompt||event.answer)].slice(-5);
+            if(event.memory_id)nodeQuestionHistory.memoryId=event.memory_id;
           }
           if(parts){
             ragAnswerParts(text,parts,citationMap,event.condition_review,nodeQuestionHistory,event.followup_queries,

@@ -48,6 +48,21 @@ class RetrievalTests(unittest.TestCase):
         self.local.start()
         self.addCleanup(self.local.stop)
 
+    def test_history_reloads_current_rows_parents_and_falls_back_for_expired_sources(self):
+        self.db.execute("UPDATE Clause SET content='更新后的原文' WHERE clause_id='child'")
+        with patch.object(rag, '_rank_candidates', wraps=rag._rank_candidates) as rank:
+            payload, meta = rag.retrieve(self.db, '请简述', reuse_clauses=['child'])
+            rank.assert_not_called()
+            self.assertEqual(meta['retrieval_mode'], 'history')
+            nodes = {n['clause_id']: n['content'] for n in payload['nodes']}
+            self.assertEqual(nodes['child'], '更新后的原文')
+            self.assertIn('parent', nodes)
+            payload, meta = rag.retrieve(self.db, '研发费用', as_of='2026-02-01', reuse_clauses=['old'])
+            rank.assert_called_once()
+            self.assertNotIn('old', [n['clause_id'] for n in payload['nodes']])
+            rag.retrieve(self.db, '简述', reuse_clauses=['child'], supplement_queries=['退税申请'])
+            self.assertEqual(rank.call_count, 2)
+
     def test_direct_question_retrieves_complete_original_and_provenance(self):
         payload, manifest = rag.retrieve(self.db, '进项税额抵扣有哪些规定？')
         self.assertIn('credit', [row['clause_id'] for row in payload['nodes']])
@@ -667,6 +682,20 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         nodes = [{'id': 'S1', 'label': '合成测试原文', 'content': '合成测试：存在例外。'}]
         return {'nodes': nodes, 'question': '解释'}, {'content_hash': 'test', 'node_ids': ['S1']}
 
+    def test_long_question_and_parts_retain_full_text_and_validate_citations(self):
+        question = '补充事实' * 600
+        body = module.RAGQuestion(question=question, followup_to=question)
+        self.assertEqual(body.question, question)
+        self.assertEqual(body.followup_to, question)
+        answer = '详细说明' * 400 + '[S1]'
+        part = dict(id='Q1', status='answerable', citations=['S1'], answer=answer)
+        fields = dict(summary='', parts=[part])
+        rag.validate_parts(fields, {'S1'}, expected={'Q1': {'id': 'Q1'}})
+        self.assertEqual(fields['answer'], answer)
+        with self.assertRaises(ValueError):
+            rag.validate_parts(dict(summary='', parts=[dict(part, answer=answer+'[S9]')]),
+                               {'S1'}, expected={'Q1': {'id': 'Q1'}})
+
     async def test_partial_answer_requests_policy_before_releasing_text_or_card(self):
         for layout in ('late', 'early', 'fenced'):
             payload, manifest = self.package()
@@ -705,6 +734,20 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn('旧稿', json.dumps(events, ensure_ascii=False))
                 self.assertNotIn('question_card', events[-1])
                 self.assertNotIn('policy_query', events[-1])
+
+    async def test_reused_evidence_retries_invalid_citations_before_publishing(self):
+        payload, manifest = self.package()
+        manifest['retrieval_mode'] = 'history'
+        answers = iter(['错误引用[S9]', '已核对[S1]'])
+
+        async def upstream(*args, **kwargs):
+            yield json.dumps(dict(status='answerable', policy_query='', citations=['S1'],
+                                  summary='依据', answer=next(answers)))
+
+        with patch.object(node_qa, 'chat_stream', upstream):
+            events = [e async for e in rag.answer_events(AISettings(max_calls=2), payload, manifest, max_tokens=1024)]
+        self.assertEqual([e['text'] for e in events if e['type'] == 'delta'], ['已核对[S1]'])
+        self.assertEqual(events[-1]['generation_attempts'], 2)
 
     async def test_skipped_card_drops_stale_question_and_its_sources_from_all_outputs(self):
         payload, manifest = self.package()
@@ -1106,8 +1149,89 @@ class GenerationPlanTests(unittest.TestCase):
         self.assertEqual(rag.generation_plan(ordinary,{'max_output_tokens':393216}),(ordinary,8192))
 
 
+class MemoryTests(unittest.TestCase):
+    def test_memory_retains_question_answer_and_card_but_not_old_citation_numbers(self):
+        from webapp.qa_memory import Memory, Turn, fit
+        store = Memory(limit=1)
+        prior = tuple(Turn(str(i), '旧答') for i in range(8))
+        event = dict(status='answerable', answer='已有答复[S7]', question_card={'question': '请确认？'},
+                     citations=[{'clause_id': 'credit'}])
+        key = store.save('one', prior, '问题', event)
+        self.assertFalse(store.recall('two', key))
+        turns = store.recall('one', key)
+        self.assertEqual(turns[-1], Turn('问题', '已有答复\n请确认？', ('credit',)))
+        self.assertEqual(len(fit(turns, 140)), 9)
+        store.save('one', turns, '确认', event)
+        self.assertFalse(store.recall('one', key))
+        expired = Memory(ttl=0)
+        self.assertFalse(expired.recall('one', expired.save('one', prior, '问题', event)))
+
+
 class EndpointTests(unittest.TestCase):
     setUp = test_node_qa.EndpointTests.setUp
+
+    def test_verified_user_recall_skips_retrieval_and_generation(self):
+        from tests.test_query_planning import CAPABILITY
+        from webapp.qa_memory import memory
+        with module.store.connect() as db:
+            fixtures(db)
+        key = memory.save_question('node-admin', (), '开票日是3月12日。')
+        result = {'context_facts': [dict(field='开票日', value='3月12日', turn=1)]}
+        with patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
+             patch('webapp.ai_keys.capability', return_value=CAPABILITY), \
+             patch('webapp.query_planning.chat_content', return_value=json.dumps(result)) as planning, \
+             patch.object(rag, 'retrieve') as retrieve, patch.object(node_qa, 'chat_stream') as generation:
+            answer = asyncio.run(module.public_node_answer(
+                module.RAGQuestion(question='只列开票日', memory_id=key), None, stream=False,
+                identity_reader=lambda: {'id':'node-admin'}, rag=True))
+        planning.assert_called_once()
+        retrieve.assert_not_called()
+        generation.assert_not_called()
+        self.assertEqual(answer['answer_source'], 'conversation')
+        self.assertEqual(answer['answer'], '3月12日')
+        self.assertEqual(answer['citations'], [])
+        self.assertEqual(memory.recall('node-admin', answer['memory_id'])[-1].clauses, ())
+
+    def test_failed_generation_retains_only_user_input_and_private_diagnostics(self):
+        from tests.test_query_planning import CAPABILITY
+        with module.store.connect() as db:
+            fixtures(db)
+        question = '2026年购进食品进项抵扣，取得专票'
+        seen = []
+        async def upstream(settings, messages, **kwargs):
+            seen.append(json.loads(messages[-1]['content']))
+            answer = '未通过的草稿' if len(seen) == 1 else '依据[S1]'
+            yield json.dumps(dict(status='answerable', policy_query='', citations=['S1'],
+                                  summary='依据', answer=answer))
+
+        def ask(**body):
+            response = self.client.post('/api/knowledge/rag-ask', json=body)
+            return [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+
+        plan = dict(facts=[], periods=[], queries=['进项抵扣'])
+        with patch('webapp.ai_keys.apply', return_value=AISettings(enabled=True, api_key='synthetic')), \
+             patch('webapp.ai_keys.capability', return_value=CAPABILITY), \
+             patch('webapp.query_planning.chat_content', return_value=json.dumps(plan)) as planning, \
+             patch.object(rag, 'semantic', return_value={'status':'not_ready', 'hits':[]}), \
+             patch.object(node_qa, 'chat_stream', upstream):
+            with self.assertLogs('webapp.node_qa', level='WARNING') as logs:
+                events = ask(question=question)
+            self.assertEqual(events[-1]['error_code'], 'output_validation')
+            self.assertNotIn('missing inline citation', str(events[-1]))
+            key = events[-1]['memory_id']
+            self.assertEqual(events[0]['memory_id'], key)
+            self.assertNotIn(question, str(logs.output))
+            self.assertNotIn('未通过的草稿', str(logs.output))
+            self.assertEqual(logs.records[0].qa_validation, dict(stage='final', field='answer',
+                             reason='missing inline citation', retrieval_round=1, generation_attempt=1,
+                             answer_started=True))
+            result = ask(question='全用于福利，进项抵扣呢？', memory_id=key)
+            self.assertEqual(result[-1]['type'], 'done')
+            self.assertEqual(seen[-1]['previous_questions'], [question])
+            self.assertEqual(seen[-1]['assistant_context'], [''])
+            self.assertNotIn('cited_turns', planning.call_args.args[1][-1]['content'])
+            ask(question=question, memory_id=key)
+            self.assertEqual(seen[-1]['previous_questions'], [])
 
     def test_public_answer_uses_one_generation_even_if_provider_supports_review(self):
         from tests.test_query_planning import CAPABILITY

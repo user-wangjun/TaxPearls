@@ -1007,14 +1007,14 @@ def status(request: Request) -> dict[str, Any]:
 class GraphQuestion(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     node_id: str = Field(min_length=1, max_length=200)
-    question: str = Field(min_length=1, max_length=2000)
+    question: str = Field(min_length=1)
     audit_id: str | None = Field(default=None, min_length=1, max_length=200)
     taxpayer_id: str | None = Field(default=None, min_length=1, max_length=200)
 
 
 class PublicQuestion(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    question: str = Field(min_length=1, max_length=2000)
+    question: str = Field(min_length=1)
     previous_questions: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(default_factory=list, max_length=3)
 
     @model_validator(mode='after')
@@ -1043,9 +1043,10 @@ class DialogueTurn(BaseModel):
 
 
 class RAGQuestion(PublicQuestion):
+    memory_id: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_-]{32}$')
     as_of: date | None = None
     region: str = Field(default='', max_length=30, pattern=r'^(?:CN(?:-[A-Za-z0-9]+)*)?$')
-    followup_to: str | None = Field(default=None, min_length=1, max_length=2000)
+    followup_to: str | None = Field(default=None, min_length=1)
     conversation: list[DialogueTurn] = Field(default_factory=list, max_length=5)
     scenarios: bool = False
     followup_queries: list[Annotated[str, Field(min_length=1, max_length=120,
@@ -1077,10 +1078,23 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
         raise HTTPException(429, '已有问答正在生成，请停止或等待完成后再试。')
     if not node_question_limiter.allow(actor=user['id']):
         raise HTTPException(429, '提问过于频繁，请稍后再试。')
+    if rag:
+        from webapp.qa_memory import Turn, fit, memory
+        owner = user['id']
+        saved = memory.recall(owner, body.memory_id)
+        # Multi-card responses may include additional confirmed sibling answers.
+        # In that case keep the explicit branch assembled by the browser.
+        if saved and body.followup_to and body.conversation and saved[-1].user[:700] != body.conversation[-1].user:
+            saved = ()
+        dialogue = (saved or tuple(Turn(t.user, t.assistant) for t in body.conversation)
+                    or tuple(Turn(q) for q in body.previous_questions))
+        # Retrying a failed submission replaces its user-only turn.
+        if dialogue and dialogue[-1] == Turn(body.question):
+            dialogue = dialogue[:-1]
     _node_question_active.add(user['id'])
     try:
         def prepare():
-            if rag and not (body.previous_questions or body.conversation or body.followup_to or body.region or body.as_of):
+            if rag and not (dialogue or body.followup_to or body.region or body.as_of):
                 clarification = public_rag.direct_policy_clarification(body.question, question_time)
                 if clarification is not None:
                     payload, manifest = clarification
@@ -1112,15 +1126,26 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                 with store.connect() as db:
                     has_public = db.execute('SELECT 1 FROM Clause LIMIT 1').fetchone() is not None
                 plan = {'status':'skipped','effort':'none','elapsed_seconds':0.0,'request_attempted':False}
-                history = [turn.user for turn in body.conversation] or body.previous_questions
-                references = [turn.assistant for turn in body.conversation]
+                context = fit(dialogue, budget // 3) if saved else dialogue
+                history = [turn.user for turn in context]
+                references = [turn.assistant for turn in context] if saved or body.conversation else []
+                cited = [i for i, turn in enumerate(context, 1) if turn.clauses]
+                plain_turn = not (body.followup_to or body.scenarios or body.as_of or body.region)
                 if has_public and not settings.problem():
                     if reader()['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
                     plan = query_planning.plan_query(settings, info, question, history, reference_time=question_time,
-                                                     assistant_context=references)
+                                                     assistant_context=references,
+                                                     cited_turns=cited if plain_turn else (),
+                                                     allow_recall=bool(saved and plain_turn))
                     if reader()['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
+                if plan.get('context_answer'):
+                    payload = {'nodes': [], 'context_answer': plan['context_answer']}
+                    manifest = {'retrieval_mode': 'conversation', 'node_ids': [], 'sources': [],
+                                'query_planning': {'status': plan['status'], 'effort': plan['effort'],
+                                                   'elapsed_seconds': plan['elapsed_seconds']}}
+                    return settings, payload, manifest, 0, None
                 turns = plan.get('context_turns')
                 if turns is not None:
                     if body.followup_to and history and len(history) not in turns:
@@ -1129,13 +1154,15 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                     if references:
                         references = [references[i-1] for i in turns]
 
+                reuse = [cid for i in turns for cid in context[i-1].clauses] if plan.get('reuse') else []
+
                 def retrieve_public(queries=(), prior=()):
                     with store.connect() as db:
                         return public_rag.retrieve(
                             db, question, history, region=body.region, as_of=body.as_of, budget=budget,
                             query_plan=plan, question_time=question_time, focused_followup=bool(body.followup_to),
                             assistant_context=references, scenarios=body.scenarios, supplement_queries=queries,
-                            prior_clauses=prior)
+                            prior_clauses=prior, **({'reuse_clauses': reuse} if reuse and not queries else {}))
 
                 # A card can resume a previous search. Re-resolve the terms
                 # against today's store and the corrected scope, never client text as law.
@@ -1171,6 +1198,7 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                 if current['id'] != user['id']:
                     raise HTTPException(401, '登录身份已变化。')
             await guard()
+            pending_key = memory.save_question(owner, dialogue, body.question) if rag else None
             handler = public_rag.answer_events if rag else node_qa.answer_events
             # The generator checks its own answer. Keep the identity guard for
             # retries and policy searches even without an independent review.
@@ -1181,6 +1209,11 @@ async def public_node_answer(body, session, *, stream=True, identity_reader=None
                     current = await run_in_threadpool(reader)
                     if current['id'] != user['id']:
                         raise HTTPException(401, '登录身份已变化。')
+                    if rag and event['type'] in ('context', 'error'):
+                        event = {**event, 'memory_id': pending_key}
+                    if rag and event['type'] == 'done' and event['status'] in ('answerable', 'clarify', 'insufficient'):
+                        key = memory.save(owner, dialogue, body.question, event)
+                        event = {**event, 'memory_id': key}
                     yield event
         except HTTPException:
             yield {'type': 'error', 'message': '访问权限已变化，请重新登录后提问。', 'complete': False}
