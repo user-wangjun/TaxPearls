@@ -80,6 +80,9 @@ def delete_file(store, user, task_id, file_id, expected_revision):
         raise AccessDenied("该材料已删除，请重新读取任务。", 410)
     payload["documents"] = [doc for doc in payload["documents"] if doc["id"] != file_id]
     payload["source_options"].pop(file_id, None)
+    if payload.get('reinspection', {}).get('file_id') == file_id:
+        payload.pop('reinspection')
+    payload['pending_reviews'] = {k:r for k,r in payload.get('pending_reviews', {}).items() if r['file_id'] != file_id}
     core_materials.autofill_scope(payload["task"], payload["documents"])
     payload["processing"] = core_materials.prepare(payload["task"], payload["documents"])
     if payload.get("policy_input"):
@@ -322,9 +325,10 @@ def register(app, get_store, get_user, allow, static_dir):
         return FileResponse(static_dir / "core-inputs.js", media_type="application/javascript")
 
     @app.get("/api/enterprise/input-tasks")
-    def listing(session: str | None = Cookie(default=None, alias="taxpearls_session")):
+    def listing(include_checks: bool = False, session: str | None = Cookie(default=None, alias="taxpearls_session")):
         user = actor(session)
         result = []
+        from webapp.core_reports import summary
         for row in batches.listing(get_store(), user, workflow="core", include_latest=True):
             value = row["payload"]
             if value and value.get("core_task"):
@@ -333,6 +337,7 @@ def register(app, get_store, get_user, allow, static_dir):
                         "id": row["id"],
                         "revision": row["revision"],
                         "task": value["task"],
+                        **({"checks": summary(value.get("tax_checks", {}))} if include_checks else {}),
                         "status": "archived" if value.get("completion") else value["processing"]["status"],
                         "created_at": row["created_at"],
                         **({"completion": value["completion"]} if value.get("completion") else {}),
@@ -420,11 +425,11 @@ def register(app, get_store, get_user, allow, static_dir):
         await run_in_threadpool(delete_file, get_store(), user, task_id, file_id, value["expected_revision"])
         return read(user, task_id)
 
-    async def processing_response(request, user, task_id, revision, *, ai=False, payload=None, uploads=None, vat_review=None):
+    async def processing_response(request, user, task_id, revision, *, ai=False, payload=None, uploads=None, vat_review=None, review=None, change_log=None):
         from webapp import core_material_jobs as jobs
         store = get_store()
         job_id = await run_in_threadpool(jobs.submit, store, user, task_id, revision,
-                                         ai=ai, payload=payload, uploads=uploads, vat_review=vat_review)
+                                         ai=ai, payload=payload, uploads=uploads, vat_review=vat_review, review=review, change_log=change_log)
         from webapp.material_jobs import QueueSettings
         if "respond-async" in request.headers.get("prefer", "") and QueueSettings.from_env().enabled:
             return JSONResponse(read(user, task_id), status_code=202)
@@ -507,13 +512,22 @@ def register(app, get_store, get_user, allow, static_dir):
         user = actor(session)
         value = await body(request)
         try:
-            if set(value) - {"expected_revision", "applicable_forms", "source_options", "mapping_mode", "policy_input", "vat_review"}:
+            if set(value) - {"expected_revision", "applicable_forms", "source_options", "mapping_mode", "policy_input", "vat_review", "reinspection", "confirm_review", "change_reason"}:
                 raise InputError("请求包含未知字段。")
             view = batches.read(get_store(), user, task_id, current_only=True)
             payload = deepcopy(latest(view, writable=True))
             revision = value.get("expected_revision")
             if type(revision) is not int or revision != view["revision"]:
                 raise AccessDenied("任务版本已变化，请重新读取。", 409)
+            from webapp import reinspection
+            if 'reinspection' in value or 'confirm_review' in value:
+                if len(value) != 2:
+                    raise InputError('复检、确认和其他修改须分开提交。')
+                if 'reinspection' in value:
+                    review = reinspection.request(payload, value['reinspection'])
+                    return await processing_response(request, user, task_id, revision, review=review)
+                await run_in_threadpool(reinspection.confirm, get_store(), user, task_id, revision, payload, value['confirm_review'])
+                return read(user, task_id)
             if 'policy_input' in value:
                 from src import policies
                 payload['policy_input'] = policies.normalize(value['policy_input'])
@@ -615,8 +629,20 @@ def register(app, get_store, get_user, allow, static_dir):
                 checked = VATReviewBody.model_validate({**value['vat_review'], 'expected_revision': revision})
                 review_values = checked.model_dump(exclude={'expected_revision'})
                 vat.make_review(payload, review_values, user['id'], members.now())
+            for opts in payload['source_options'].values():
+                if not opts.get('excluded') and opts.get('excluded_reviews'):
+                    payload.setdefault('pending_reviews', {}).update(opts.pop('excluded_reviews'))
+            for token, pending in list(payload.get('pending_reviews', {}).items()):
+                opts = payload['source_options'][pending['file_id']]
+                if opts.get('excluded'):
+                    opts.setdefault('excluded_reviews', {})[token] = payload['pending_reviews'].pop(token)
+                    if payload.get('reinspection', {}).get('id') == token:
+                        payload.pop('reinspection')
+                elif opts.get('record_corrections') != latest(view)['source_options'][pending['file_id']].get('record_corrections'):
+                    raise InputError('存在待复核字段，请先复检并确认，或替换为清晰原件。')
+            log = reinspection.audit_changes(latest(view), payload, value.get('change_reason', '人工核对原件'))
             return await processing_response(request, user, task_id, revision, ai=mode == "ai", payload=payload,
-                                             vat_review=review_values)
+                                             vat_review=review_values, change_log=log)
         except (InputError, ValueError, batches.MaterialStorageError) as exc:
             raise HTTPException(422, str(exc)) from None
 
@@ -748,7 +774,7 @@ def register(app, get_store, get_user, allow, static_dir):
             raise HTTPException(422, str(exc)) from None
 
     @app.get("/api/enterprise/input-tasks/{task_id}/originals/{file_id}")
-    def original(task_id: str, file_id: str, preview: bool = False, sheet: int = 0, page: int = 1,
+    def original(task_id: str, file_id: str, preview: bool = False, sheet: int = 0, page: int = 1, position: str = "",
                  session: str | None = Cookie(default=None, alias="taxpearls_session")):
         user = actor(session)
         value = read(user, task_id)
@@ -757,7 +783,7 @@ def register(app, get_store, get_user, allow, static_dir):
         extension = name.rsplit(".", 1)[-1].lower()
         if preview and extension in {"xls", "xlsx"}:
             from webapp.workbook_preview import workbook_preview
-            return workbook_preview(name, raw, sheet, page)
+            return workbook_preview(name, raw, sheet, page, position)
         media = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
         inline_type = media.get(extension) if preview else None
         return Response(

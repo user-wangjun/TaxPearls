@@ -377,6 +377,7 @@ function enhanceSearchableSelect(select) {
   });
   list.addEventListener("click", event => commit(event.target.closest(".select-picker-option")));
   select.addEventListener("change", syncLabel);
+  select.addEventListener("task-selection", syncLabel);
   new MutationObserver(sync).observe(select, {subtree: true, childList: true, characterData: true,
     attributeFilter: ["disabled", "hidden", "label", "selected", "value"]});
   sync();

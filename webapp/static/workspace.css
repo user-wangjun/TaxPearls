@@ -2417,3 +2417,36 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 .probe-billing-clear input{width:auto}
 .probe-console-link{font-size:12px;align-self:start;overflow-wrap:anywhere;grid-column:1/-1}
 @media(max-width:640px){.probe-billing-credentials .probe-provider-row{grid-template-columns:1fr}}
+
+/* In-place task references for the knowledge assistant. */
+#knowledgePanel #graphQuestionForm{position:relative}
+#knowledgePanel #graphAssistant [hidden]{display:none!important}
+#knowledgePanel #taskPicker{position:absolute;z-index:8;bottom:62px;left:12px;right:12px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);box-shadow:0 12px 36px #0002}
+#knowledgePanel #taskSearch{box-sizing:border-box;width:100%;margin:0 0 6px}
+#knowledgePanel #taskChoices{max-height:min(246px,32vh);overflow:auto}
+#knowledgePanel .task-choice{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none;color:var(--ink);font-size:13px;line-height:1.5;padding:10px;white-space:normal;overflow-wrap:anywhere}
+#knowledgePanel .task-choice:hover{background:var(--control-field-face)}
+#knowledgePanel .task-choice small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
+#knowledgePanel .task-chip{display:flex;align-items:center;gap:4px;margin-bottom:5px;padding:2px 6px;background:var(--control-field-face);border-radius:9px;border:1px solid var(--line)}
+#knowledgePanel .task-chip button{padding:4px;min-width:0;min-height:26px;background:none;box-shadow:none;border:0;color:var(--ink);font-size:12px}
+#knowledgePanel .task-chip button:first-child{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+#knowledgePanel .task-chip button:last-child{font-size:18px;width:26px}
+#knowledgePanel #taskChips{max-height:87px;overflow:auto}
+#knowledgePanel #attachTask,#knowledgePanel #addTaskFile,#knowledgePanel #graphAIContext button{min-width:0;width:auto;padding:6px 9px;min-height:30px;font-size:12px}
+#knowledgePanel #attachTask{margin-right:auto}
+#knowledgePanel .task-mode #graphMessages{min-height:110px}
+#knowledgePanel .task-mode #graphAIContext{white-space:normal;padding:8px 16px}
+#knowledgePanel .task-mode #graphAIContext button{float:right}
+#knowledgePanel .task-mode #graphQuestion{height:58px;min-height:48px}
+#knowledgePanel .task-mode:has(#taskChips[hidden]) .ai-prompts{display:none}
+#knowledgePanel #graphAssistant:has(.rag-card) #attachTask{font-size:11px}
+#appMain #knowledgePanel #taskPicker input{border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--ink);background:var(--control-field-face);font-size:13px}
+#appMain #knowledgePanel .task-chip button,#appMain #knowledgePanel .task-choice{background:transparent;box-shadow:none;border:0;cursor:pointer}
+#appMain #knowledgePanel .task-choice:disabled{opacity:.55;cursor:default}
+#appMain #knowledgePanel .task-choice:enabled:hover,#appMain #knowledgePanel .task-chip button:hover{background:var(--control-field-face)}
+#appMain #knowledgePanel .task-chip button{padding-block:2px;min-height:25px}
+#appMain #knowledgePanel .task-chip{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#appMain #knowledgePanel .graph-question-modes button[aria-pressed=true]{background:color-mix(in srgb,#3977ee 14%,var(--card));border-color:#5588dd66}
+#appMain #knowledgePanel .task-mode #graphAIContext{font-size:12px}
+#knowledgePanel .graph-question-modes button{white-space:nowrap;padding-inline:7px}
+#knowledgePanel #graphAssistant .graph-compose-actions{flex-wrap:wrap;gap:5px}

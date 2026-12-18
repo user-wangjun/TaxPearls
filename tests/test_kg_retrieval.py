@@ -1122,6 +1122,100 @@ class CoreReportTests(unittest.TestCase):
         previous = self.client.get(base + "/reports/1?format=json").json()
         self.assertFalse(previous["checks"]["R01"]["bundle"].get("supporting_materials"))
 
+    def test_review_rechecks_previously_unverified_amount_and_links_dialog(self):
+        tid, checked = self.checked()
+        base = "/api/enterprise/input-tasks/" + tid
+        doc = self.client.get(base).json()["documents"][0]
+        row = doc["records"][0]
+
+        def prepare(revision, **values):
+            return self.client.post(base + "/prepare", json=dict(expected_revision=revision, **values))
+
+        edited = prepare(
+            checked["revision"],
+            source_options={
+                doc["id"]: {
+                    "record_corrections": {row["id"]: {"declared_value": "95"}},
+                    "corrections_fingerprint": doc["parse_fingerprint"],
+                }
+            },
+            change_reason="核对申报金额",
+        ).json()
+        revision = self.client.post(base + "/recheck", json={"expected_revision": edited["revision"]}).json()[
+            "revision"
+        ]
+        fingerprint = checked["bundle"]["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
+        with (
+            patch(
+                "webapp.knowledge_evidence.acceptance_gate",
+                return_value={"passed": True, "model_fingerprints": [fingerprint]},
+            ),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json", return_value=({"answer": "需核实。", "citations": ["本项"]}, "test")),
+        ):
+            dialog = self.client.post(
+                base + "/investigation", json=dict(question="金额有误？", rule_id="@task", expected_revision=revision)
+            ).json()
+        spec = dict(
+            file_id=doc["id"],
+            record_id=row["id"],
+            field="declared_value",
+            reason="核对申报金额",
+            dialog_id=dialog["dialog_id"],
+        )
+        self.assertEqual(prepare(revision, reinspection=dict(spec, dialog_id="fake")).status_code, 422)
+        reviewed = prepare(revision, reinspection=spec).json()
+        review = reviewed["reinspection"]
+        self.assertIn("R01", review["affected"])
+        self.assertEqual(review["position"], "增值税纳税申报表主表!C6")
+        preview = self.client.get(
+            base + "/originals/" + doc["id"], params={"preview": "true", "position": review["position"]}
+        )
+        self.assertIn('id="target">100.0123', preview.text)
+        self.assertEqual(
+            self.client.post(base + "/recheck", json={"expected_revision": reviewed["revision"]}).status_code, 409
+        )
+        confirmed = prepare(reviewed["revision"], confirm_review=review["id"]).json()
+        result = self.client.post(base + "/recheck", json={"expected_revision": confirmed["revision"]}).json()
+        self.assertEqual(result["changed_rule_ids"], ["R01"])
+        self.assertEqual(result["tax_checks"]["R01"]["bundle"]["facts"][0]["value"], "100.0123")
+        history = self.client.get(base + "/investigation", params={"rule_id": "@task"}).json()
+        self.assertEqual(history[-2]["dialog_id"], dialog["dialog_id"])
+        self.assertEqual(history[-2]["after"], "100.0123")
+        self.assertIn("收入口径勾稽", history[-1]["note"])
+
+    def test_archived_investigation_keeps_report_frozen(self):
+        tid, checked = self.checked()
+        base = "/api/enterprise/input-tasks/" + tid
+        self.assertEqual(
+            self.client.post(base + "/reports", json={"expected_revision": checked["revision"]}).status_code, 200
+        )
+        before = self.client.get(base + "/reports/1?format=json").content
+        revision = self.client.post(
+            base + "/complete", json={"expected_revision": checked["revision"], "report_version": 1}
+        ).json()["revision"]
+        path = base + "/investigation"
+        fingerprint = checked["bundle"]["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
+        with (
+            patch(
+                "webapp.knowledge_evidence.acceptance_gate",
+                return_value={"passed": True, "model_fingerprints": [fingerprint]},
+            ),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json", return_value=({"answer": "需核实。", "citations": ["本项"]}, "test")),
+        ):
+            for question in ("为什么有差异？", "当时有什么依据？"):
+                response = self.client.post(
+                    path, json=dict(question=question, rule_id="R01", expected_revision=revision)
+                )
+                self.assertEqual(response.status_code, 200, response.text[:200])
+        rows = self.client.get(path, params={"rule_id": "R01"}).json()
+        self.assertEqual(len([r for r in rows if r.get("dialog_id")]), 2)
+        self.assertEqual(self.client.get(base).json()["revision"], revision)
+        for suffix in ("/prepare", "/recheck"):
+            self.assertEqual(self.client.post(base + suffix, json={"expected_revision": revision}).status_code, 409)
+        self.assertEqual(self.client.get(base + "/reports/1?format=json").content, before)
+
     def test_file_delete_is_blocked_after_archive_and_preserves_frozen_report(self):
         tid, checked = self.checked()
         base = "/api/enterprise/input-tasks/" + tid

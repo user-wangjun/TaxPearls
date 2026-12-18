@@ -135,6 +135,8 @@ def apply_corrections(options, doc):
 
 
 def fingerprint(meta, options, snapshot):
+    if snapshot.get('review'):
+        return snapshot['review']['id']
     if meta['id'] in snapshot.get('legacy_review_bases', {}):
         return snapshot['legacy_review_bases'][meta['id']]
     return hashlib.sha256(batches._json({
@@ -145,7 +147,7 @@ def fingerprint(meta, options, snapshot):
     })).hexdigest()
 
 
-def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=None, retry_job=None, vat_review=None):
+def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=None, retry_job=None, vat_review=None, review=None, change_log=None):
     """Retained originals, core snapshot and queue admission commit atomically."""
     from webapp.core_inputs import latest
     view = batches.read(store, user, task_id, current_only=True)
@@ -169,6 +171,9 @@ def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=No
     legacy = {doc['id']: correction_fingerprint(doc) for doc in payload['documents']
               if doc.get('records') and not failed(doc) and correction_fingerprint(doc).startswith('legacy:')
               and payload['source_options'].get(doc['id'], {}).get('corrections_fingerprint') == correction_fingerprint(doc)}
+    if review:
+        snapshot['review'] = dict(review, operator_name=user.get('display_name') or user['id'])
+        legacy.pop(review['file_id'], None)
     if legacy:
         snapshot['legacy_review_bases'] = legacy
     if vat_review is not None:
@@ -192,6 +197,9 @@ def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=No
     incoming = payload.pop('_incoming_source_options', {})
     for file_id, meta, _, _ in prepared:
         payload['source_options'][file_id] = incoming[meta['name']]
+    if review:
+        snapshot['prior_status'] = payload['processing']['status']
+        signature_cipher = batches._seal(batches._json(snapshot), batches._context(user['org_id'], task_id, 'job_input', job_id))
     payload['processing'] = {**payload['processing'], 'status': 'parsing'}
     batches.prepare_revision(payload)
     cipher = batches._seal(batches._json(payload), batches._context(user['org_id'], task_id, 'revision:analysis', revision + 1))
@@ -212,12 +220,20 @@ def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=No
         input_revision = batches._save_revision(db, batch, user, 'analysis', payload, cipher=cipher)
         from webapp import core_record_index
         core_record_index.index_payload(db, batch, payload, input_revision)
+        if review and review.get('dialog_id') and not db.execute(
+                "SELECT 1 FROM material_events WHERE id=? AND batch_id=? AND action='check_dialog'",
+                (review['dialog_id'], task_id)).fetchone():
+            raise InputError('关联提问不属于该任务，请重新选择。')
+        if change_log:
+            batches._event(db, batch, user, 'field_edit', change_log, job_id=job_id, revision=input_revision)
         db.execute("UPDATE material_jobs SET state='superseded',finished_at=? WHERE batch_id=? AND state='queued'", (batches.members.now(), task_id))
         db.execute('''INSERT INTO material_jobs
             (id,org_id,batch_id,input_revision,actor_id,actor_role,state,available_at,created_at,input_cipher,budget_id,kind)
             VALUES (?,?,?,?,?,?,'queued',?,?,?,?,'core')''',
             (job_id,user['org_id'],task_id,input_revision,user['id'],user['role'],time.time(),batches.members.now(),signature_cipher,budget_id))
         for meta in metas:
+            if review and meta['id'] != review['file_id']:
+                continue
             options = payload['source_options'].get(meta['id'], {})
             if options.get('material_type') and not options.get('excluded'):
                 db.execute("INSERT INTO material_job_files (job_id,file_id,fingerprint,state) VALUES (?,?,?,'queued')",
@@ -322,7 +338,7 @@ def parse_file_work(store, job, snapshot, payload, meta, settings):
         cached = db.execute('''SELECT f.* FROM material_job_files f JOIN material_jobs j ON j.id=f.job_id
             WHERE j.batch_id=? AND f.file_id=? AND f.fingerprint=? AND f.state='done'
             AND f.result_cipher IS NOT NULL ORDER BY j.rowid DESC LIMIT 1''', (job['batch_id'], file_id, key)).fetchone()
-    if cached:
+    if cached and not snapshot.get('review'):
         doc = json.loads(batches._open(cached['result_cipher'], batches._context(job['org_id'],job['batch_id'],'file_result',cached['job_id'] + ':' + file_id)))
         save_file(store, job, file_id, doc, reused=True)
         return doc
@@ -401,6 +417,11 @@ def run(store, job, snapshot, config):
         raise InputError('模型服务配置已变化，请重新整理。')
     metas = [f for f in view['files'] if not f['deleted_at'] and payload['source_options'].get(f['id'], {}).get('material_type')
              and not payload['source_options'][f['id']].get('excluded')]
+    review = snapshot.get('review')
+    if review:
+        metas = [m for m in metas if m['id'] == review['file_id']]
+        if not metas:
+            raise InputError('未找到待复检原件。')
     # Independent contexts propagate the AI HTTP guard into executor threads.
     file_limit = min(len(metas), integer('TAXPEARLS_MATERIAL_FILES_PER_TASK', 2, 1, 4))
     if file_limit <= 1:
@@ -409,8 +430,14 @@ def run(store, job, snapshot, config):
         documents = [parse_file(store, job, snapshot, payload, meta, frozen) for meta in metas]
     else:
         documents = dispatch_files(store, job, snapshot, payload, metas, frozen, file_limit)
-    documents = [apply_review(payload, meta, deepcopy(doc)) for meta, doc in zip(metas, documents)]
-    result = aggregate(payload, documents)
+    if review:
+        from webapp import reinspection
+        payload['processing']['status'] = snapshot['prior_status']
+        outcome = reinspection.finish(payload, review, documents[0], job['input_revision'] + 1, job['actor_id'])
+        result = payload
+    else:
+        documents = [apply_review(payload, meta, deepcopy(doc)) for meta, doc in zip(metas, documents)]
+        result = aggregate(payload, documents)
     if 'vat_review' in snapshot:
         from src import vat_reconciliation as vat
         checked = vat.make_review(result, snapshot['vat_review'], job['actor_id'], batches.members.now())
@@ -433,7 +460,9 @@ def run(store, job, snapshot, config):
         core_record_index.require_current(db, batch, queue.actor(job), result, persist=False)
         result_revision = batches._save_revision(db,batch,queue.actor(job),'analysis',result,job_id=job['id'],cipher=cipher)
         core_record_index.index_payload(db, batch, result, result_revision)
-        partial = any(failed(d) for d in documents)
+        if review:
+            batches._event(db, batch, queue.actor(job), 'field_review', outcome, revision=result_revision, job_id=job['id'])
+        partial = not review and any(failed(d) for d in documents)
         db.execute("UPDATE material_jobs SET state=?,failure_code=?,result_revision=?,lease_token=NULL,lease_until=NULL,finished_at=? WHERE id=?",
                    ('failed' if partial else 'done','partial_files' if partial else None,result_revision,batches.members.now(),job['id']))
         queue.event(db, job, 'job_failed' if partial else 'job_done', {'result_revision':result_revision})

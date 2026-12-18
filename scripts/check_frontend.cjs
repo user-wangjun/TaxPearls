@@ -7,7 +7,8 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
 // Sending consumes the question immediately; delayed answers cannot erase a new draft.
 (async()=>{
   const source=fs.readFileSync("webapp/static/graph.js","utf8");
-  const code=source.slice(source.indexOf("const ragFollowupDraft="),source.indexOf('$("graphAskPublic").addEventListener'))
+  const code=source.slice(source.indexOf("function investigationPath("),source.indexOf("async function loadInvestigation("))
+    +source.slice(source.indexOf("const ragFollowupDraft="),source.indexOf('$("graphAskPublic").addEventListener'))
     +source.slice(source.indexOf("async function readNodeStream("),source.indexOf("let graphResizeTimer;"));
   function setup(mode="rag"){
     const nodes=new Map();let submit,resolve,reject,stream;
@@ -19,7 +20,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
     const calls=[];
     const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
-    const ctx={$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
+    const ctx={investigation:null,updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
       graphSelected:mode==="rag"?null:"rule",graphData:{ai:{configured:true},...(mode==="enterprise"?{audit_id:"audit",taxpayer_id:"company"}:{})},
       graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,ragFollowup:null,
       nodeGateLabels:{},graphRagMode:()=>mode==="rag",graphCurrent:(version,owner)=>version===ctx.graphRequest&&owner===ctx.currentUser.id,
@@ -39,6 +40,28 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
       complete(extra={}){if(mode==="enterprise")resolve({answer:"核对原文",citations:[]});else{
         stream.enqueue(new TextEncoder().encode('data: '+JSON.stringify({type:"done",answer:"核对原文",status:"answerable",citations:[],...extra})+'\n\n'));stream.close();
       }},fail(){stream.error(new Error("连接中断"));}};
+  }
+  {
+    const test=setup("enterprise");
+    test.ctx.investigation={task:"task-A",rule:"R-001",revision:7,ready:true};
+    const pending=test.submit();
+    assert.equal(test.calls[0].path,"/api/enterprise/input-tasks/task-A/investigation");
+    assert.deepEqual(test.calls[0].body,{rule_id:"R-001",expected_revision:7,question:test.raw.trim()});
+    test.ctx.nodeQuestionKey="another-task";
+    test.complete();await pending;
+    assert.equal(test.get("graphMessages").children[0].children[2].textContent,"","late reply cannot enter another task");
+    test.ctx.investigation.stale=true;
+    test.get("graphQuestion").value="新问题";await test.submit();
+    assert.equal(test.calls.length,1,"stale evidence requires a recheck");
+  }
+  {
+    const test=setup("enterprise");
+    const attachments=[{task_id:"task-B",revision:2}];
+    test.ctx.investigation={task:"task-A",rule:"@task",attachments,revision:9,ready:true};
+    const pending=test.submit();
+    assert.deepEqual(test.calls[0].body,{rule_id:"@task",expected_revision:9,attachments,question:test.raw.trim()});
+    test.complete();await pending;
+    assert.equal(test.get("graphMessages").children[0].children[2].textContent,"核对原文");
   }
   for(const mode of ["rag","node","enterprise"]){
     const test=setup(mode),pending=test.submit();

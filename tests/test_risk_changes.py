@@ -29,6 +29,48 @@ def entry(audit_id, period, findings=None):
 
 
 class RiskChangeTests(unittest.TestCase):
+    def test_investigation_compares_chronological_snapshots_conservatively(self):
+        from webapp import investigation
+
+        def period(month, statuses):
+            checks = {}
+            for i, status in enumerate(statuses):
+                rid = str(i)
+                checks[rid] = {
+                    "bundle": {
+                        "task": {},
+                        "bundle_status": "ready",
+                        "facts": [],
+                        "check": {"rule_id": rid, "topic": rid, "disposition": status},
+                    }
+                }
+            return {
+                "task": {
+                    "tax_no": "same",
+                    "start_date": f"2026-{month}-01",
+                    "end_date": f"2026-{month}-31",
+                    "range_kind": "month",
+                },
+                "tax_checks": checks,
+            }
+
+        hit, clear = "condition_met", "condition_not_met"
+        a = period("01", [clear, hit, hit, hit, clear])
+        b = period("03", [hit, hit, clear, clear, clear])
+        b["tax_checks"]["3"]["stale"] = True
+        b["tax_checks"]["4"]["bundle"]["check"]["version"] = "changed"
+        with (
+            patch.object(investigation.batches, "read_current", return_value={"revision": 2}),
+            patch.object(investigation.core_inputs, "latest", return_value=b),
+        ):
+            pair = investigation._compare(None, None, a, {"newer": 2}, "0")["变化"][0]
+            self.assertEqual(
+                [i["变化"] for i in pair["项目"]], ["新增风险", "持续命中", "风险消失", "无法比较", "规则口径变化"]
+            )
+            a["task"]["end_date"] = "2026-03-31"
+            pair = investigation._compare(None, None, a, {"newer": 2}, "0")["变化"][0]
+            self.assertEqual({i["变化"] for i in pair["项目"]}, {"无法比较"})
+
     def setUp(self):
         self.base = next(rule for rule in engine.load_rules(ROOT / "rules") if rule.id == "R-001")
 

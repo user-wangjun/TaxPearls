@@ -802,6 +802,8 @@ def register(app, get_store, get_user, allow):
         if view["revision"] != body.expected_revision:
             raise AccessDenied("任务版本已变化，请重新读取。", 409)
         payload = deepcopy(core_inputs.latest(view, writable=True))
+        from webapp.reinspection import require_clear
+        require_clear(payload)
         if not payload.get("tax_checks"):
             raise HTTPException(409, "尚无已保存项目，请先选择一项进行核查。")
         changed, reused = [], []
@@ -835,7 +837,16 @@ def register(app, get_store, get_user, allow):
                                                       "input_scope": {key: payload["task"][key] for key in core_inputs.core_materials.SCOPE_FIELDS}}
             from webapp.core_reports import summary
             payload["tax_check_summary"] = summary(payload["tax_checks"])
-            revision = batches.append_revision(store, user, task_id, view["revision"], "analysis", payload) if changed or policy_changed else view["revision"]
+            with store.connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                batch = batches._authorize(db, user, task_id)
+                if batch["revision"] != view["revision"]:
+                    raise AccessDenied("任务已变化，请刷新。", 409)
+                revision = batches._append(db, batch, user, "analysis", payload) if changed or policy_changed else view["revision"]
+                batches._event(db, batch, user, "check_revisit", {
+                    "changed": changed, "reused": reused,
+                    "topics": [payload["tax_checks"][rid]["bundle"]["check"]["topic"] for rid in changed if rid in payload["tax_checks"]]
+                }, revision=revision)
             return {"revision": revision, "changed_rule_ids": changed, "reused_rule_ids": reused,
                     "tax_checks": payload["tax_checks"], "summary": payload["tax_check_summary"], "external_api_calls": 0,
                     'policy_assessment': payload.get('policy_assessment'), 'policy_changed': policy_changed}
@@ -892,6 +903,8 @@ def register(app, get_store, get_user, allow):
             if body.expected_revision != view["revision"]:
                 raise AccessDenied("任务版本已变化，请重新读取。", 409)
             payload = deepcopy(core_inputs.latest(view, writable=True))
+            from webapp.reinspection import require_clear
+            require_clear(payload)
             try:
                 core_inputs.require_scope(payload)
             except ValueError as exc:
