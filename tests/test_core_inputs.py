@@ -960,6 +960,60 @@ class CoreAPITests(unittest.TestCase):
                 self.assertEqual(self.client.get(url).json()['documents'][0]['records'][0], record)
             parser.assert_not_called()
 
+    def test_independent_review_never_writes_a_claim_and_is_revision_bound(self):
+        task = self.upload(self.create(), "vat_declaration")
+        base = "/api/enterprise/input-tasks/" + task["id"]
+        doc = task["documents"][0]
+        row = doc["records"][0]
+        spec = dict(file_id=doc["id"], record_id=row["id"], field="declared_value", reason="金额有疑问")
+
+        def prepare(rev, **kwargs):
+            return self.client.post(base + "/prepare", json=dict(expected_revision=rev, **kwargs))
+
+        self.assertEqual(prepare(task["revision"], reinspection=dict(spec, value="95")).status_code, 422)
+        with patch("src.core_materials.parse", wraps=core_materials.parse) as parse:
+            result = prepare(task["revision"], reinspection=spec)
+            self.assertEqual(result.status_code, 200, result.text[:160])
+            self.assertEqual(parse.call_count, 1)
+        same = result.json()
+        self.assertEqual(same["reinspection"]["status"], "same", same["reinspection"])
+        self.assertEqual(prepare(same["revision"], confirm_review=same["reinspection"]["id"]).status_code, 409)
+        changed = prepare(
+            same["revision"],
+            source_options={
+                doc["id"]: {
+                    "record_corrections": {row["id"]: {"declared_value": "95"}},
+                    "corrections_fingerprint": doc["parse_fingerprint"],
+                }
+            },
+            change_reason="人工核对",
+        ).json()
+        check = prepare(changed["revision"], reinspection=spec).json()
+        self.assertEqual(check["reinspection"]["status"], "different")
+        self.assertEqual(check["documents"][0]["records"][0]["declared_value"], "95")
+        self.assertEqual(prepare(check["revision"], confirm_review="fake").status_code, 409)
+        accepted = prepare(check["revision"], confirm_review=check["reinspection"]["id"])
+        self.assertEqual(accepted.status_code, 200, accepted.text[:160])
+        final = accepted.json()
+        self.assertEqual(final["documents"][0]["records"][0]["declared_value"], row["declared_value"])
+        self.assertEqual(prepare(check["revision"], confirm_review=check["reinspection"]["id"]).status_code, 409)
+        history = self.client.get(base + "/investigation?rule_id=@task").json()
+        self.assertTrue(any(t.get("after") == row["declared_value"] and t.get("operator") for t in history))
+        with patch("src.core_materials.parse", side_effect=ValueError("blur")):
+            blur = prepare(final["revision"], reinspection=spec).json()
+        self.assertEqual(blur["reinspection"]["status"], "unclear")
+        self.assertEqual(prepare(blur["revision"], confirm_review=blur["reinspection"]["id"]).status_code, 409)
+        removed = prepare(
+            blur["revision"], source_options={doc["id"]: {"excluded": True}}, change_reason="原件模糊"
+        ).json()
+        self.assertFalse(removed["pending_reviews"])
+        restored = prepare(
+            removed["revision"], source_options={doc["id"]: {"excluded": False}}, change_reason="重新核验"
+        ).json()
+        self.assertIn(blur["reinspection"]["id"], restored["pending_reviews"])
+        history = self.client.get(base + "/investigation?rule_id=@task").json()
+        self.assertEqual(history[-1]["reason"], "重新核验")
+
     def test_record_corrections_persist_restore_and_keep_extracted_sources(self):
         task = self.upload(self.create(), "vat_declaration")
         url = "/api/enterprise/input-tasks/" + task["id"]

@@ -347,6 +347,135 @@ class BindingHTTPTests(unittest.TestCase):
         self.assertEqual(r.status_code,200,r.text)
         return r.json()
 
+    def test_task_investigation(self):
+        task = self.task()
+        root = "/api/enterprise/input-tasks/" + task["id"]
+        path = root + "/investigation"
+        rid = next(r["rule_id"] for r in self.client.get("/api/knowledge/checks").json() if r["rule_code"] == "R-001")
+        response = self.client.post(
+            "/api/knowledge/retrieve",
+            json={"rule_id": rid, "task_id": task["id"], "expected_revision": task["revision"]},
+        )
+        self.assertEqual(response.status_code, 200, response.text[:200])
+        result = response.json()
+        rows = self.client.get("/api/enterprise/input-tasks?include_checks=true").json()
+        self.assertEqual(rows[0]["checks"]["total"], 1)
+        query = {"rule_id": rid}
+        body = dict(query, question="有15万跨期，能直接消除吗？", expected_revision=result["revision"])
+        self.assertEqual(self.client.post(path, json=dict(body, expected_revision=0)).status_code, 409)
+        fingerprint = result["bundle"]["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
+        with (
+            patch(
+                "webapp.knowledge_evidence.acceptance_gate",
+                return_value={"passed": True, "model_fingerprints": [fingerprint]},
+            ),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json") as chat,
+        ):
+            chat.return_value = ({"answer": "需核实。", "citations": ["伪造"]}, "test")
+            self.assertEqual(self.client.post(path, json=body).status_code, 502)
+            chat.return_value = ({"answer": "需核实。", "citations": ["本项"]}, "test")
+            for q in [body["question"], "还差哪些资料？"]:
+                r = self.client.post(path, json=dict(body, question=q))
+                self.assertEqual(r.status_code, 200, r.text[:200])
+            sent = chat.call_args.args[1]
+            self.assertEqual(sent["对话线索"][0]["question"], body["question"])
+            self.assertNotIn("15万", str(sent["资料"]))
+            next_task = self.client.post(
+                "/api/enterprise/input-tasks",
+                json={
+                    "company_name": "纯合成测试规则企业",
+                    "tax_no": TAX,
+                    "start_date": "2026-02-01",
+                    "end_date": "2026-02-28",
+                    "applicable_forms": [],
+                    "taxpayer_type": "general",
+                },
+            ).json()
+            checked = self.client.post(
+                "/api/knowledge/retrieve",
+                json={"rule_id": rid, "task_id": next_task["id"], "expected_revision": next_task["revision"]},
+            )
+            checked.raise_for_status()
+            chat.return_value = ({"answer": "只供对照", "citations": ["往期1"]}, "test")
+            compare = self.client.post(
+                path.replace(task["id"], next_task["id"]),
+                json=dict(body, question="上个月是什么结果？", expected_revision=checked.json()["revision"]),
+            )
+            self.assertEqual(compare.status_code, 200, compare.text[:160])
+            self.assertEqual(compare.json()["citations"]["往期1"]["task_id"], task["id"])
+            self.assertEqual(chat.call_args.args[1]["对话线索"], [])
+            archive = root.replace(task["id"], next_task["id"])
+            self.client.post(
+                archive + "/reports", json={"expected_revision": checked.json()["revision"]}
+            ).raise_for_status()
+            frozen = self.client.post(
+                archive + "/complete", json={"expected_revision": checked.json()["revision"], "report_version": 1}
+            )
+            frozen.raise_for_status()
+            attachment = {"task_id": next_task["id"], "revision": frozen.json()["revision"]}
+            group = dict(body, rule_id="@task", question="对比本次和下次检查", attachments=[attachment])
+            chat.return_value = ({"answer": "待核实", "citations": ["跨期对比"]}, "test")
+            r = self.client.post(path, json=group)
+            self.assertEqual(r.status_code, 200, r.text[:200])
+            self.assertEqual(chat.call_args.args[1]["对话线索"], [])
+            self.assertIn("任务概览", r.json()["citations"])
+            self.assertEqual(r.json()["citations"]["跨期对比"]["变化"][0]["项目"][0]["变化"], "无法比较")
+            self.assertEqual(
+                self.client.post(path, json=dict(group, attachments=[dict(attachment, revision=0)])).status_code, 409
+            )
+            self.assertEqual(
+                self.client.post(path, json=dict(group, attachments=[attachment, attachment])).status_code, 422
+            )
+            self.assertNotIn("对比本次", self.client.get(path, params={"rule_id": "@task"}).text)
+            self.assertIn(
+                "对比本次", self.client.get(path, params={"rule_id": "@task", "compare": next_task["id"]}).text
+            )
+            chat.return_value = ({"answer": "本次汇总", "citations": ["任务概览"]}, "test")
+            r = self.client.post(path, json=dict(group, attachments=[]))
+            self.assertEqual(r.status_code, 200, r.text[:200])
+            self.assertEqual(chat.call_args.args[1]["对话线索"], [])
+            another = self.client.post(
+                "/api/enterprise/input-tasks",
+                json={
+                    "company_name": "其他测试企业",
+                    "tax_no": "91310000123456789B",
+                    "start_date": "2026-02-01",
+                    "end_date": "2026-02-28",
+                    "applicable_forms": [],
+                    "taxpayer_type": "general",
+                },
+            ).json()
+            denied = dict(group, attachments=[{"task_id": another["id"], "revision": another["revision"]}])
+            self.assertEqual(self.client.post(path, json=denied).status_code, 422)
+            self.assertEqual(self.client.post(path, json=dict(body, question="sk-0123456789abcdef")).status_code, 422)
+        self.assertEqual(self.client.get(root).json()["revision"], result["revision"])
+        self.client.post(root + "/recheck", json={"expected_revision": result["revision"]}).raise_for_status()
+        history = self.client.get(path, params=query).json()
+        self.assertIn("重检", history[-1]["note"])
+        self.assertEqual(len([t for t in history if "answer" in t]), 2)
+        self.assertIn("本项", history[-2]["citations"])
+        self.assertFalse(any("answer" in t for t in self.client.get(path, params={"rule_id": "other"}).json()))
+        self.assertTrue(any("account_balance.xlsx" in t.get("note", "") for t in history))
+
+        def change_while_answering(*args):
+            self.upload(self.client.get(root).json(), "vat_declaration", book("vat_declaration"))
+            return {"answer": "不可保存的旧结果", "citations": ["本项"]}, "test"
+
+        with (
+            patch(
+                "webapp.knowledge_evidence.acceptance_gate",
+                return_value={"passed": True, "model_fingerprints": [fingerprint]},
+            ),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json", side_effect=change_while_answering),
+        ):
+            self.assertEqual(self.client.post(path, json=body).status_code, 409)
+        self.assertNotIn("不可保存的旧结果", self.client.get(path, params=query).text)
+        self.login("other")
+        self.assertIn(self.client.get(path, params=query).status_code, (403, 404))
+        self.assertIn(self.client.post(path, json=body).status_code, (403, 404))
+
     def test_taxpayer_scope_filters_checks_and_preserves_only_current_results(self):
         checks = self.client.get("/api/knowledge/checks?enterprise=true&taxpayer_type=general").json()
         by_code = {row["rule_code"]: row["rule_id"] for row in checks}

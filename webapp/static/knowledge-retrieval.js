@@ -2,7 +2,8 @@
 (() => {
   const $kg=id=>document.getElementById(id);
   let generation=0,owner=null,tasks=[],config=null,busy=false,last=null,requested=null,detail=null,reports=[];
-  let reviewDirty=false;
+  let taskMode=false,wholeTask=true,companions=[];
+  let reviewDirty=false,historyRefresh=0;
   const factNames={FACT_CONFIRMED:"事实已核实",FACT_UNVERIFIED:"事实待核实",FACT_INCOMPLETE:"事实资料不足",NOT_COMPARABLE:"当前不可直接比较"};
   const riskNames={RISK_CANDIDATE:"待核查风险线索",NEEDS_REVIEW:"风险仍待核查",NEEDS_MORE_DATA:"风险评估需补充资料",NO_RISK_SIGNAL:"本项未触发风险线索",NOT_APPLICABLE:"本项不适用"};
   function reviewSection(){
@@ -29,27 +30,59 @@
   function applyTaskRegion(){if(!detail)return 0;const saved=savedRegions(),unique=saved.length===1;if(regionEdited)$kg("kgRegion").disabled=false;else{$kg("kgRegion").value=unique?saved[0]:"";$kg("kgRegion").disabled=unique;}return saved.length;}
   function current(ticket,identity){return generation===ticket&&currentUser?.id===identity&&$kg("knowledgePanel").classList.contains("active");}
   function message(text){$kg("kgRetrievalStatus").textContent=text;}
-  function reset(){$kg("kgKnowledgeStatus").replaceChildren();reviewDirty=false;regionEdited=false;$kg("kgVATReview").replaceChildren();$kg("kgVATReview").hidden=true;window.RuleBindings?.reset();generation++;owner=null;tasks=[];config=null;last=null;requested=null;detail=null;reports=[];busy=false;$kg("kgEvidenceFields").disabled=false;for(const id of ["kgEvidenceResult","kgTaskChecks","kgReportVersions"])$kg(id).replaceChildren();$kg("kgReportStatus").textContent="";$kg("kgTask").replaceChildren();option($kg("kgTask"),"","仅检索政策，不读取企业资料");$kg("kgRule").replaceChildren();$kg("kgStart").value="";$kg("kgEnd").value="";$kg("kgRegion").value="";$kg("kgRegion").disabled=false;message("");buttons();}
-  function buttons(){const task=$kg("kgTask").value;$kg("kgAnalyze").disabled=busy||!task||!detail||!config?.acceptance?.passed||!config?.ai_configured;for(const id of ["kgArchiveReport","kgRecheck"])$kg(id).disabled=busy||!detail||!Object.keys(detail.tax_checks||{}).length;$kg("kgBackToInputs").hidden=!task;$kg("kgBackToInputs").disabled=busy;}
-  function reportList(){const root=$kg("kgReportVersions");root.replaceChildren();for(const row of reports){const line=el("p","kv",`报告 V${row.version} · 输入任务版本 ${row.input_revision} · ${row.created_at} `);for(const [format,label]of [["html","查看报告"],["pdf","下载 PDF"],["json","下载报告数据"]]){const a=el("a","kv",label);a.href=`/api/enterprise/input-tasks/${encodeURIComponent(detail.id)}/reports/${row.version}?format=${format}`;a.target="_blank";a.rel="noopener";line.append(a,document.createTextNode("　"));}root.append(line);}}
-  function savedChecks(){const root=$kg("kgTaskChecks");root.replaceChildren();for(const [rid,slot]of Object.entries(detail?.tax_checks||{})){const b=el("button",null,slot.bundle.check.topic+(slot.stale?" · 资料更新待重检":" · 已保存"));b.type="button";b.classList.toggle("stale",!!slot.stale);b.onclick=()=>{if(busy)return;$kg("kgRule").value=rid;restore();};root.append(b);}buttons();}
-  function restore(){reviewSection();last=null;$kg("kgEvidenceResult").replaceChildren();const slot=detail?.tax_checks?.[$kg("kgRule").value];if(slot){regionEdited=false;$kg("kgRegion").value=slot.bundle.task.region_code||"";$kg("kgRegion").disabled=knownRegion(slot.bundle.task.region_code);show({...slot,revision:detail.revision,saved:true,cached:true});if(slot.stale)message("资料已更新：以下为历史核查结果，请重新核查后生成新报告。");}else{const count=applyTaskRegion();message(detail?(count>1?"已带入企业任务；历史核查使用了多个地区，请确认适用地区。":"已带入企业任务，请选择项目与地区后核查。"):"请选择政策检查项目。");}}
-  async function selectTask(ticket=++generation,identity=currentUser?.id){
-    window.RuleBindings?.reset();const id=$kg("kgTask").value;detail=null;reviewSection();reports=[];last=null;$kg("kgEvidenceResult").replaceChildren();$kg("kgTaskChecks").replaceChildren();$kg("kgReportVersions").replaceChildren();$kg("kgReportStatus").textContent="";dates();buttons();if(!id)return;
-    try{const [task,versions]=await Promise.all([api("/api/enterprise/input-tasks/"+encodeURIComponent(id)),api("/api/enterprise/input-tasks/"+encodeURIComponent(id)+"/reports")]);if(!current(ticket,identity)||$kg("kgTask").value!==id)return;detail=task;reports=versions;await window.RuleBindings?.render(task,()=>activate());if(!current(ticket,identity))return;const listed=tasks.find(t=>t.id===id);if(listed)listed.revision=task.revision;savedChecks();reportList();if(!task.tax_checks?.[$kg("kgRule").value]){const first=Object.keys(task.tax_checks||{})[0];if(first)$kg("kgRule").value=first;}restore();}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity))buttons();}
+  function reset(){taskMode=false;wholeTask=true;companions=[];$kg("kgKnowledgeStatus").replaceChildren();reviewDirty=false;regionEdited=false;$kg("kgVATReview").replaceChildren();$kg("kgVATReview").hidden=true;window.RuleBindings?.reset();generation++;owner=null;tasks=[];config=null;last=null;requested=null;detail=null;reports=[];busy=false;$kg("kgEvidenceFields").disabled=false;for(const id of ["kgEvidenceResult","kgTaskChecks","kgReportVersions"])$kg(id).replaceChildren();$kg("kgReportStatus").textContent="";$kg("kgTask").replaceChildren();option($kg("kgTask"),"","仅检索政策，不读取企业资料");$kg("kgRule").replaceChildren();$kg("kgStart").value="";$kg("kgEnd").value="";$kg("kgRegion").value="";$kg("kgRegion").disabled=false;message("");buttons();}
+  function syncInvestigation(){
+    const task=$kg("kgTask").value,rule=wholeTask?"@task":$kg("kgRule").value;
+    const checks=detail?.tax_checks||{},slots=wholeTask?Object.values(checks):[checks[rule]].filter(Boolean);
+    const attached=companions.map(id=>tasks.find(row=>row.id===id)).filter(Boolean);
+    window.setInvestigation?.(taskMode?{
+      task,rule,historyRefresh,revision:detail?.revision,topic:wholeTask?"整次检查":checks[rule]?.bundle.check.topic,
+      stale:slots.length>0&&slots.every(s=>s.stale),archived:!!detail?.completion,ready:slots.length>0,
+      company:detail?.task.company_name,attachments:attached.map(t=>({task_id:t.id,revision:t.revision})),
+      stats:detail?.tax_check_summary||tasks.find(t=>t.id===task)?.checks
+    }:null);
   }
-  function openTask(id){requested={id,owner:currentUser?.id};$kg("kgEvidencePanel").open=true;if($kg("knowledgePanel").classList.contains("active"))activate();else switchPanel("knowledgePanel");}
+  function buttons(){syncInvestigation();const task=$kg("kgTask").value;$kg("kgAnalyze").disabled=busy||!task||!detail||!!detail.completion||!config?.acceptance?.passed||!config?.ai_configured;for(const id of ["kgArchiveReport","kgRecheck"])$kg(id).disabled=busy||!detail||!!detail.completion||!Object.keys(detail.tax_checks||{}).length;$kg("kgBackToInputs").hidden=!task;$kg("kgBackToInputs").disabled=busy;}
+  function reportList(){const root=$kg("kgReportVersions");root.replaceChildren();for(const row of reports){const line=el("p","kv",`报告 V${row.version} · 输入任务版本 ${row.input_revision} · ${row.created_at} `);for(const [format,label]of [["html","查看报告"],["pdf","下载 PDF"],["json","下载报告数据"]]){const a=el("a","kv",label);a.href=`/api/enterprise/input-tasks/${encodeURIComponent(detail.id)}/reports/${row.version}?format=${format}`;a.target="_blank";a.rel="noopener";line.append(a,document.createTextNode("　"));}root.append(line);}}
+  function savedChecks(){const root=$kg("kgTaskChecks");root.replaceChildren();for(const [rid,slot]of Object.entries(detail?.tax_checks||{})){const b=el("button",null,slot.bundle.check.topic+(slot.stale?" · 资料更新待重检":" · 已保存"));b.type="button";b.classList.toggle("stale",!!slot.stale);b.onclick=()=>{if(busy)return;focusRule();$kg("kgRule").value=rid;restore();};root.append(b);}buttons();}
+  function restore(){
+    for(const id of ["kgTask","kgRule"])$kg(id).dispatchEvent(new Event("task-selection"));
+    syncInvestigation();reviewSection();last=null;$kg("kgEvidenceResult").replaceChildren();const slot=detail?.tax_checks?.[$kg("kgRule").value];if(slot){regionEdited=false;$kg("kgRegion").value=slot.bundle.task.region_code||"";$kg("kgRegion").disabled=knownRegion(slot.bundle.task.region_code);show({...slot,revision:detail.revision,saved:true,cached:true});if(slot.stale)message("资料已更新：以下为历史核查结果，请重新核查后生成新报告。");}else{const count=applyTaskRegion();message(detail?(count>1?"已带入企业任务；历史核查使用了多个地区，请确认适用地区。":"已带入企业任务，请选择项目与地区后核查。"):"请选择政策检查项目。");}}
+  async function selectTask(ticket=++generation,identity=currentUser?.id){
+    for(const option of $kg("kgRule").querySelectorAll("[data-saved-only]"))option.remove();
+    window.RuleBindings?.reset();const id=$kg("kgTask").value;detail=null;reviewSection();reports=[];last=null;$kg("kgEvidenceResult").replaceChildren();$kg("kgTaskChecks").replaceChildren();$kg("kgReportVersions").replaceChildren();$kg("kgReportStatus").textContent="";dates();buttons();if(!id)return;
+    try{const [task,versions]=await Promise.all([api("/api/enterprise/input-tasks/"+encodeURIComponent(id)),api("/api/enterprise/input-tasks/"+encodeURIComponent(id)+"/reports").catch(()=>null)]);if(!current(ticket,identity)||$kg("kgTask").value!==id)return;detail=task;reports=versions||[];if(!versions)$kg("kgReportStatus").textContent="历史报告加载失败，请刷新重试。";await window.RuleBindings?.render(task,()=>activate());if(!current(ticket,identity))return;const listed=tasks.find(t=>t.id===id);if(listed)listed.revision=task.revision;savedChecks();reportList();for(const [rid,slot] of Object.entries(task.tax_checks||{})){
+        if(!Array.from($kg("kgRule").options).some(o=>o.value===rid)){
+          option($kg("kgRule"),rid,slot.bundle.check.topic+" · 已保存");
+          $kg("kgRule").lastElementChild.dataset.savedOnly="true";
+        }
+      }
+      if(!task.tax_checks?.[$kg("kgRule").value]){const first=Object.keys(task.tax_checks||{})[0];if(first)$kg("kgRule").value=first;}restore();}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity))buttons();}
+  }
+  function openTask(id){taskMode=true;wholeTask=true;companions=[];requested={id,owner:currentUser?.id};$kg("kgEvidencePanel").open=true;if($kg("knowledgePanel").classList.contains("active"))activate();else switchPanel("knowledgePanel");}
   async function activate(){
     const identity=currentUser?.id;if(!identity)return;
     const ticket=++generation;owner=identity;message("正在载入本地检索状态…");
-    const selected=$kg("kgRule").value,taskId=requested?.owner===identity?requested.id:$kg("kgTask").value;requested=null;
+    const fromWorkspace=requested?.owner===identity;
+    const selected=$kg("kgRule").value,taskId=fromWorkspace?requested.id:$kg("kgTask").value;requested=null;
+    const failures=[];
+    async function load(label,url,fallback){
+      try{return await api(url);}
+      catch{failures.push(label+"加载失败（"+url+"），请刷新重试。");return fallback;}
+    }
     try{
-      const values=await Promise.all([api("/api/knowledge/checks"),api("/api/knowledge/retrieval/status"),["org_admin","accountant"].includes(currentUser.role)?api("/api/enterprise/input-tasks"):Promise.resolve([]),api("/api/knowledge/corpus/status")]);
+      const values=await Promise.all([
+        load("检查项目","/api/knowledge/checks",[]),
+        load("检索状态","/api/knowledge/retrieval/status",{acceptance:{passed:false}}),
+        ["org_admin","accountant"].includes(currentUser.role)?load("企业任务","/api/enterprise/input-tasks?include_checks=true",[]):[],
+        load("知识库状态","/api/knowledge/corpus/status",null)
+      ]);
       if(!current(ticket,identity))return;
       const [rules,status,list,corpus]=values;tasks=list;config=status;
       const knowledgeStatus=$kg("kgKnowledgeStatus");knowledgeStatus.replaceChildren();
-      knowledgeStatus.append(el("p","muted",`知识库：政策 ${corpus.counts.Policy} 份 · 条款 ${corpus.counts.Clause} 条 · 当前规则 ${corpus.converted_current_rules}/${corpus.current_rules} 已同步 · 高校知识点 ${corpus.teaching_knowledge_points} 个 · 待更新教学版本 ${corpus.outdated_teaching_versions} 个。原文导入不等于政策适用审核。`));
-      if(currentUser.role==="platform_admin"&&corpus.manifest_available){
+      for(const error of failures)knowledgeStatus.append(el("p","material-note",error));
+      if(corpus)knowledgeStatus.append(el("p","muted",`知识库：政策 ${corpus.counts.Policy} 份 · 条款 ${corpus.counts.Clause} 条 · 当前规则 ${corpus.converted_current_rules}/${corpus.current_rules} 已同步 · 高校知识点 ${corpus.teaching_knowledge_points} 个 · 待更新教学版本 ${corpus.outdated_teaching_versions} 个。原文导入不等于政策适用审核。`));
+      if(currentUser.role==="platform_admin"&&corpus?.manifest_available){
         const sync=el("button","btn re","同步规则、原文与高校知识点");sync.type="button";
         sync.onclick=async()=>{if(busy||!current(ticket,identity))return;busy=true;sync.disabled=true;buttons();
           try{await api("/api/knowledge/corpus/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({manifest_sha256:corpus.manifest_sha256})});if(current(ticket,identity)){busy=false;await loadKnowledge();}}
@@ -64,7 +97,13 @@
       if(tasks.some(t=>t.id===taskId))$kg("kgTask").value=taskId;
       // 只提示影响用户操作的问题；语义检索、验收和模型容量等内部状态不展示。
       message([status.semantic_status==="ready"?"":"本地语义检索未就绪，结果会明确标记",status.acceptance.passed?"":"离线验收尚未通过，暂不开放 AI 联调"].filter(Boolean).join("；"));
+      companions=companions.filter(id=>tasks.some(t=>t.id===id));
       dates();buttons();await selectTask(ticket,identity);
+      if(current(ticket,identity)&&fromWorkspace){
+        graphTab(true);
+        $kg("graphAssistant").scrollIntoView({block:"center"});
+      }
+      window.renderTaskTools?.();
       if(taskId&&!tasks.some(t=>t.id===taskId))message("该任务不存在或当前账号已无权访问，请重新选择。");
     }catch(error){if(current(ticket,identity))message(error.message);}
   }
@@ -138,11 +177,27 @@
   }
   async function recheck(){
     if(busy||!detail)return;const ticket=++generation,identity=currentUser.id,id=detail.id;busy=true;$kg("kgEvidenceFields").disabled=true;buttons();message("正在核对变化，只更新受影响项目，不调用 AI…");
-    try{const result=await api(`/api/enterprise/input-tasks/${encodeURIComponent(id)}/recheck`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:detail.revision})});if(!current(ticket,identity))return;detail.revision=result.revision;detail.tax_checks=result.tax_checks;detail.policy_assessment=result.policy_assessment;const task=tasks.find(t=>t.id===id);if(task)task.revision=result.revision;savedChecks();restore();message(`已更新 ${result.changed_rule_ids.length} 项，复用 ${result.reused_rule_ids.length} 项；本次未调用 AI。`);await archiveReport(ticket,identity);}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity)){busy=false;$kg("kgEvidenceFields").disabled=false;buttons();}}
+    try{const result=await api(`/api/enterprise/input-tasks/${encodeURIComponent(id)}/recheck`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:detail.revision})});if(!current(ticket,identity))return;historyRefresh++;detail.revision=result.revision;detail.tax_checks=result.tax_checks;detail.tax_check_summary=result.summary;detail.policy_assessment=result.policy_assessment;const task=tasks.find(t=>t.id===id);if(task)task.revision=result.revision;restore();savedChecks();message(`已更新 ${result.changed_rule_ids.length} 项，复用 ${result.reused_rule_ids.length} 项；本次未调用 AI。`);await archiveReport(ticket,identity);}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity)){busy=false;$kg("kgEvidenceFields").disabled=false;buttons();}}
   }
-  $kg("kgTask").addEventListener("change",()=>{if(busy)return;$kg("kgRegion").value="";$kg("kgRegion").disabled=false;regionEdited=false;selectTask();});$kg("kgRegion").addEventListener("change",()=>{regionEdited=true;});$kg("kgRule").addEventListener("change",()=>{if(!busy)restore();});$kg("kgReload").addEventListener("click",()=>{if(!busy)activate();});$kg("kgAnalyze").addEventListener("click",()=>run(true));$kg("kgEvidenceForm").addEventListener("submit",event=>{event.preventDefault();run(false);});
+  $kg("kgTask").addEventListener("change",()=>{if(busy)return;taskMode=!!$kg("kgTask").value;wholeTask=true;companions=[];$kg("kgRegion").value="";$kg("kgRegion").disabled=false;regionEdited=false;selectTask();});$kg("kgRegion").addEventListener("change",()=>{regionEdited=true;});$kg("kgRule").addEventListener("change",()=>{if(!busy){focusRule();restore();}});$kg("kgReload").addEventListener("click",()=>{if(!busy)activate();});$kg("kgAnalyze").addEventListener("click",()=>run(true));$kg("kgEvidenceForm").addEventListener("submit",event=>{event.preventDefault();run(false);});
   $kg("kgArchiveReport").addEventListener("click",()=>{if(!busy)archiveReport();});
   $kg("kgRecheck").addEventListener("click",recheck);
   $kg("kgBackToInputs").addEventListener("click",()=>{if(busy||!detail)return;const id=detail.id;switchPanel("uploadPanel");coreInputs.openTask(id).catch(error=>showError(error.message));});
-  window.KnowledgeRetrieval={activate,reset,openTask};
+  function focusRule(){taskMode=!!detail;wholeTask=false;companions=[];}
+  function mode(enabled){
+    taskMode=enabled;wholeTask=true;companions=[];
+    if(!enabled){$kg("kgTask").value="";$kg("kgTask").dispatchEvent(new Event("task-selection"));}
+    if(!enabled&&detail&&!busy)selectTask();
+    else syncInvestigation();
+  }
+  async function attach(ids){
+    if(busy)return;
+    taskMode=true;wholeTask=true;companions=ids.slice(1);
+    const id=ids[0]||"";
+    if(id!==$kg("kgTask").value||!detail){
+      $kg("kgTask").value=id;
+      await selectTask();
+    }else syncInvestigation();
+  }
+  window.KnowledgeRetrieval={activate,reset,openTask,mode,attach,rows:()=>tasks};
 })();

@@ -86,13 +86,19 @@ def prepare(package, *, authorized, destination):
         part["risk_assessment"] = deepcopy(original.get("risk_assessment", package.get("risk_assessment", {})))
         part["bundle_status"] = package["bundle_status"]
         part["analysis_mode"] = "review_only" if package["bundle_status"] != "ready" else "evidence_assessment"
-        serialized = canonical(part)
-        if re.search(r"(?<![A-Za-z0-9.])(?:[0-9A-Z]{18}|\d{20}|\d{15})(?![A-Za-z0-9.])", serialized):
-            reasons.append("材料包含可能的完整税号或发票号，请先核对并最小化内容。")
-        if re.search(r"(?:sk-[A-Za-z0-9_-]{12,}|Bearer\s+\S{8,}|-----BEGIN .*PRIVATE KEY)", serialized):
-            reasons.append("材料中存在凭证或密钥特征。")
+        reasons.extend(sensitive_reasons(part))
         parts.append(part)
     return {"outbound_gate": "blocked" if reasons else "allowed", "reasons": sorted(set(reasons)),
             "analysis_readiness": package["bundle_status"],
             "analysis_mode": "evidence_assessment" if package["bundle_status"] == "ready" else "review_only",
             "parts": parts}
+
+
+def sensitive_reasons(part):
+    reasons = []
+    serialized = canonical(part)
+    if re.search(r"(?<![A-Za-z0-9.])(?:[0-9A-Z]{18}|\d{20}|\d{15})(?![A-Za-z0-9.])", serialized):
+        reasons.append("材料包含可能的完整税号或发票号，请先核对并最小化内容。")
+    if re.search(r"(?:sk-[A-Za-z0-9_-]{12,}|Bearer\s+\S{8,}|-----BEGIN .*PRIVATE KEY)", serialized):
+        reasons.append("材料中存在凭证或密钥特征。")
+    return reasons

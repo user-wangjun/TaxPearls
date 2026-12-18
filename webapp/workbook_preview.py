@@ -22,10 +22,15 @@ def _cell_text(value):
     return escape(text)
 
 
-def _worksheet(book, sheet_index, page):
+def _worksheet(book, sheet_index, page, position=""):
     sheets = [sheet for sheet in book.worksheets if sheet.sheet_state == "visible"]
     if not sheets:
         raise ValueError("No visible worksheets")
+    import re
+    match = re.fullmatch(r"(.+)!([A-Z]{1,3})([1-9][0-9]{0,6})", position)
+    if match and match[1] in [s.title for s in sheets]:
+        sheet_index = next(i for i,s in enumerate(sheets) if s.title == match[1])
+        page = (int(match[3])-1)//PAGE_ROWS + 1
     sheet_index = min(max(0, sheet_index), len(sheets) - 1)
     sheet = sheets[sheet_index]
     page_count = max(1, (sheet.max_row + PAGE_ROWS - 1) // PAGE_ROWS)
@@ -39,7 +44,8 @@ def _worksheet(book, sheet_index, page):
     columns = "".join(f'<th scope="col">{get_column_letter(i)}</th>' for i in range(1, sheet.max_column + 1))
     rows = []
     for number, row in enumerate(sheet.iter_rows(min_row=start, max_row=end, values_only=True), start):
-        cells = "".join(f"<td>{_cell_text(value)}</td>" for value in row)
+        cells = "".join(('<td id="target">' if position == f"{sheet.title}!{get_column_letter(i)}{number}" else '<td>')
+                        + _cell_text(value) + '</td>' for i,value in enumerate(row,1))
         rows.append(f'<tr><th scope="row">{number}</th>{cells}</tr>')
     controls = [
         f'<a href="?preview=true&amp;sheet={sheet_index}&amp;page={target}">{label}</a>'
@@ -62,11 +68,11 @@ def _worksheet(book, sheet_index, page):
       <p>公式仅显示文件中已保存的结果。完整格式和较长的单元格内容可下载查看。</p>"""
 
 
-def workbook_preview(filename, raw, sheet, page):
+def workbook_preview(filename, raw, sheet, page, position=""):
     status = 200
     try:
         with closing(open_workbook(raw, read_only=True, data_only=True)) as book:
-            content = _worksheet(book, sheet, page)
+            content = _worksheet(book, sheet, page, position)
     except (InputError, ValueError):
         status = 422
         content = "<p>无法预览此工作簿，请下载原件后查看。</p>"
@@ -83,6 +89,7 @@ header, form, nav {{ display: flex; flex-wrap: wrap; align-items: center; gap: 1
 header h1 {{ margin: 0; }}
 select, button {{ font: inherit; max-width: 100%; padding: 4px 8px; }}
 .grid {{ overflow: auto; max-height: 70vh; }}
+#target {{ background:#fde68a;color:#422006;outline:2px solid #ca8a04; }}
 table {{ border-spacing: 0; }}
 th, td {{ min-width: 5ch; padding: 6px 10px; border-block-end: 1px solid GrayText; border-inline-end: 1px solid GrayText; }}
 th {{ background: Canvas; position: sticky; }}

@@ -72,6 +72,8 @@ def register(app, get_store, get_user, allow):
             if view['revision'] != body.expected_revision:
                 raise AccessDenied('任务版本已变化，请重新读取。', 409)
             payload = core_inputs.latest(view, writable=True)
+            from webapp.reinspection import require_clear
+            require_clear(payload)
             core_inputs.require_scope(payload)
             allowed = service.task_check_ids(payload)
             if allowed is not None and not set(body.rule_ids) <= allowed:

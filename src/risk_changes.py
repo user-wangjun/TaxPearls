@@ -16,6 +16,12 @@ CHANGE_LABELS = {
 }
 
 
+def status_change(before, after):
+    """Shared transitions for snapshots with verified matching scope and rule."""
+    return {("pass", "hit"): "new", ("hit", "pass"): "resolved",
+            ("hit", "hit"): "persistent", ("pass", "pass"): "clear"}.get((before, after), "incomparable")
+
+
 def same_subject(before: dict, after: dict) -> bool:
     # A name is not an identity. Do not mix unassigned and registered clients.
     return (bool(after["taxpayer_id"]) and before["org_id"] == after["org_id"]
@@ -133,9 +139,9 @@ def compare(before: dict, after: dict) -> dict:
             if (old_range != new_range or _reference_definition(left, before['dataset'])
                     != _reference_definition(right, after['dataset'])):
                 change, reason = "rule_changed", "参考区间值、来源版本或适用范围变化，口径不一致，不能直接比较。"
-            elif left.status == "pass" and right.status == "hit":
+            elif status_change(left.status, right.status) == "new":
                 change, reason = "new", "同口径规则由已执行通过转为命中。"
-            elif left.status == "hit" and right.status == "pass":
+            elif status_change(left.status, right.status) == "resolved":
                 change, reason = "resolved", "同口径规则由命中转为已执行通过；仍须人工核查。"
             elif left.status == right.status == "pass":
                 change, reason = "clear", "两期均已执行通过。"

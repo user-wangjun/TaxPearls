@@ -229,22 +229,213 @@ function renderNode(){
   for(const url of n.references||[]){if(!/^https?:\/\//i.test(url))continue;const a=el("a","kv","官方来源 ↗");a.href=url;a.target="_blank";a.rel="noopener noreferrer";box.append(a,el("br"));}
   box.append(el("p","ev-title","相邻节点"));for(const e of graphData.edges.filter(e=>e.source===n.id||e.target===n.id)){const other=graphData.nodes.find(v=>v.id===(e.source===n.id?e.target:e.source));if(!graphAllowed.has(other.id))continue;box.append(action(e.label+" · "+other.label,()=>{graphVisible.add(other.id);if(!graphPositions.has(other.id))layoutGraph();selectGraphNode(other.id);}));}
 }
-function graphRagMode(){return graphQuestionMode==="rag"&&!graphData.audit_id&&!graphData.taxpayer_id;}
+let investigation=null;
+window.setInvestigation=value=>{
+  const changed=JSON.stringify(investigation)!==JSON.stringify(value);
+  investigation=value;
+  if(changed){$("graphQuestion").value="";closeTaskPicker();updateAIContext();}
+};
+function investigationPath(item){
+  return "/api/enterprise/input-tasks/"+encodeURIComponent(item.task)+"/investigation";
+}
+function showCheckSources(turn,citations){
+  const panel=el("details","kg-evidence-section");
+  panel.append(el("summary",null,"查看当时的依据"));
+  for(const [name,ref] of Object.entries(citations)){
+    panel.append(el("p","kv",name+" · "+(ref.topic||ref.title||"")+" "+(ref.期间||[]).join(" 至 ")));
+    for(const row of ref.项目||[])panel.append(el("p","kv",row.名称+" · "+row.状态));
+    for(const pair of ref.变化||[]){
+      panel.append(el("strong","",pair.前期.join(" 至 ")+" → "+pair.后期.join(" 至 ")));
+      for(const row of pair.项目)panel.append(el("p","kv",row.名称+" · "+row.变化));
+    }
+    if(ref.amount!=null)panel.append(el("p","kv","核查差额 "+ref.amount+" "+(ref.unit||"")));
+    if(ref.版本)panel.append(el("p","muted","历史任务版本 V"+ref.版本));
+    if(ref.task_id)panel.append(action("打开往期任务",()=>window.KnowledgeRetrieval.openTask(ref.task_id)));
+    if(ref.text)panel.append(el("p","kv",(ref.clause_id||ref.source_position||"待核实材料")+" · "+ref.text));
+    for(const gap of ref.缺口||[])if(gap.description||gap.reason)panel.append(el("p","muted",gap.description||gap.reason));
+    for(const f of ref.facts||[])panel.append(el("p","kv",f.name+"："+(f.state==="known"?f.value+" "+(f.unit||""):"待核实")+" · "+(f.source_ids||[]).join("、")));
+    if(ref.source_id)panel.append(el("p","muted","来源 "+ref.source_id+" · 待人工核实"));
+    if(ref.evaluation)panel.append(el("p","muted","筛查条件："+({TRUE:"满足",FALSE:"未满足",UNKNOWN:"待核实"}[ref.evaluation]||ref.evaluation)));
+  }
+  turn.append(panel);
+}
+function reviewAction(turn,item,row){
+  if(!item.archived&&!item.attachments.length&&row.dialog_id)turn.append(action("复检原件",async()=>{
+    switchPanel("uploadPanel");await coreInputs.openTask(item.task,row);
+  }));
+}
+async function loadInvestigation(item,key){
+  const box=$("graphMessages"),anchor=el("details","kg-evidence-section");
+  box.append(anchor);
+  try{
+    const rows=await api(investigationPath(item)+"?rule_id="+encodeURIComponent(item.rule)+"&compare="+encodeURIComponent(item.attachments.map(a=>a.task_id).join(",")));
+    if(key!==nodeQuestionKey||!anchor.isConnected)return;
+    if(!rows.length){anchor.remove();return;}
+    anchor.append(el("summary",null,"调查记录 · "+rows.length+" 条"));
+    anchor.open=rows.length<=3;
+    for(const row of rows){
+      const turn=el("div","ai-answer");
+      turn.append(el("p","muted",new Date(row.time).toLocaleString("zh-CN",{hour12:false})+" · V"+row.revision+(row.note?" · "+row.note:"")));
+      if(row.note){
+        for(const change of row.changes|| (row.field?[row]:[])){
+          const value=["unclear","conflict"].includes(change.status)?null:change.after??change.candidate;
+          turn.append(el("p","",[change.file,change.position,change.subject,change.label||change.field,
+            (typeof change.before==="object"?JSON.stringify(change.before):change.before)+" → "+(value==null?"待核实":typeof value==="object"?JSON.stringify(value):value),change.unit,row.field&&row.reason,row.actor_name||row.actor].filter(Boolean).join(" · ")));
+        }
+        if(row.dialog_id&&rows.some(t=>t.question&&t.dialog_id===row.dialog_id))turn.append(action("回到提问",()=>document.getElementById("dialog-"+row.dialog_id)?.scrollIntoView({block:"center"})));
+      }
+      if(row.question){
+        turn.id="dialog-"+row.dialog_id;reviewAction(turn,item,row);
+        turn.append(el("p","ai-question",row.question),el("div","ai-text",row.answer));
+        showCheckSources(turn,row.citations);
+      }
+      anchor.append(turn);
+    }
+    box.scrollTop=box.scrollHeight;
+  }catch(error){if(key===nodeQuestionKey)anchor.textContent="记录加载失败："+error.message;}
+}
+function checkContext(item){
+  const context=$("graphAIContext");
+  $("graphSend").disabled=graphBusy||!item.ready||item.stale;
+  if(!item.task){
+    context.textContent="选择检查任务，或在输入框键入 @";
+    $("graphQuestion").placeholder="输入 @ 引用检查任务…";
+    return;
+  }
+  const label=item.ready?(item.attachments.length?"跨期对比":item.topic)+" · V"+item.revision:"请先完成检查";
+  context.replaceChildren(el("strong","",label));
+  if(item.attachments.length)context.append(el("span","muted"," · 共 "+(1+item.attachments.length)+" 次检查"));
+  else if(item.stats&&item.ready)context.append(el("span","muted",`　${item.stats.total} 项 · ${item.stats.clues} 条线索 · ${item.stats.needs_review} 待复核`));
+  if(item.ready&&!item.archived&&!item.attachments.length)context.append(action("重检",()=>$("kgRecheck").click()));
+  if(item.stale||item.archived)context.append(el("span","muted",item.archived?" 已归档 · 可追问":" 材料已更新，请先重检"));
+  $("graphQuestion").placeholder=item.attachments.length?"对比这些检查任务…":"围绕本次检查提问，口述仅作线索…";
+}
+function leaveTask(mode){
+  graphQuestionMode=mode;
+  if(investigation)window.KnowledgeRetrieval.mode(false);
+  closeTaskPicker();updateAIContext();
+}
+function selectedTasks(){
+  return investigation?.task?[investigation.task,...investigation.attachments.map(a=>a.task_id)]:[];
+}
+function taskPeriod(t){
+  const year=t.start_date?.slice(0,4),month=Number(t.start_date?.slice(5,7));
+  if(t.range_kind==="quarter")return year+" 年第"+"一二三四"[Math.floor((month-1)/3)]+"季度";
+  if(t.range_kind==="month")return year+" 年 "+month+" 月";
+  if(t.range_kind==="year")return year+" 年";
+  return t.start_date+" 至 "+t.end_date;
+}
+function closeTaskPicker(){
+  $("taskPicker").hidden=true;
+  $("attachTask").setAttribute("aria-expanded","false");
+  $("taskChoices").replaceChildren();
+  $("taskSearch").value="";
+}
+async function chooseTasks(ids){
+  const draft=$("graphQuestion").value,owner=currentUser?.id;
+  closeTaskPicker();
+  await window.KnowledgeRetrieval.attach(ids);
+  if(owner===currentUser?.id&&investigation?.task===(ids[0]||"")){
+    $("graphQuestion").value=ids.length?draft:"";$("graphQuestion").focus();
+  }
+}
+function taskOptions(box,filter="",limit=100){
+  const rows=window.KnowledgeRetrieval?.rows()||[],ids=selectedTasks();
+  const first=rows.find(r=>r.id===ids[0]);
+  const clean=s=>s.toLowerCase().replace(/\s/g,"");
+  box.replaceChildren();
+  for(const row of rows){
+    if(ids.includes(row.id))continue;
+    const t=row.task,period=taskPeriod(t),name=t.company_name;
+    const month=Number(t.start_date?.slice(5,7)),quarter=Math.ceil(month/3);
+    const aliases=[name,period,t.start_date,t.end_date,month+"月","第"+quarter+"季度","Q"+quarter];
+    const query=filter.trim().toLowerCase().split(/\s+|(?<=\D)(?=\d{1,4}(?:年|月|季|-|$))/);
+    if(!query.every(word=>clean(aliases.join(" ")).includes(word)))continue;
+    const b=action(name,()=>chooseTasks([...ids,row.id]));
+    b.type="button";b.className="task-choice";
+    const blocked=first&&(!t.tax_no||t.tax_no!==first.task.tax_no);
+    b.disabled=!!blocked||ids.length>=4||!!(first&&!row.checks?.total);
+    b.append(el("small","",period+" · "+(blocked?"仅限同一企业":ids.length>=4?"最多引用 4 个任务":
+      row.status==="archived"?"已归档":row.checks?.total?row.checks.total+" 项检查 · "+row.checks.clues+" 条线索":"尚未检查")));
+    box.append(b);
+    if(box.childElementCount===limit)break;
+  }
+  if(!box.childElementCount)box.append(el("p","muted",rows.length?"没有更多匹配的任务":"暂无可用任务，请先检查企业资料"));
+}
+function openTaskPicker(){
+  if($("attachTask").hidden||graphBusy)return;
+  $("taskPicker").hidden=false;$("attachTask").setAttribute("aria-expanded","true");
+  taskOptions($("taskChoices"));$("taskSearch").focus();
+}
+function renderTaskTools(){
+  const allowed=["accountant","org_admin"].includes(currentUser?.role)&&!graphData.audit_id&&!graphData.taxpayer_id;
+  $("graphAskTask").hidden=$("attachTask").hidden=!allowed;
+  const ids=selectedTasks(),chips=$("taskChips"),box=$("graphMessages");
+  chips.replaceChildren();chips.hidden=!ids.length;
+  $("addTaskFile").hidden=!ids.length||investigation.archived;
+  $("addTaskFile").title=ids.length?"补充首个任务的材料":"补充材料";
+  $("graphAssistant").classList.toggle("task-mode",!!investigation);
+  if(!investigation||!allowed)return;
+  if(!ids.length){
+    box.replaceChildren(el("p","muted","最近检查任务"));
+    const recent=el("div","task-list");box.append(recent);taskOptions(recent,"",4);
+  }
+  for(const id of ids){
+    const row=window.KnowledgeRetrieval.rows().find(t=>t.id===id);
+    if(!row)continue;
+    const chip=el("div","task-chip"),name=row.task.company_name+" · "+taskPeriod(row.task);
+    const link=action(name,async()=>{
+      if(id!==ids[0])await chooseTasks([id,...ids.filter(k=>k!==id)]);
+      $("kgEvidencePanel").open=true;$("kgEvidencePanel").scrollIntoView({block:"start"});
+    });
+    link.title=name+" · 查看检查详情";
+    const remove=action("×",()=>chooseTasks(ids.filter(k=>k!==id)));
+    remove.setAttribute("aria-label","解除引用 "+name);
+    link.type=remove.type="button";chip.append(link,remove);chips.append(chip);
+  }
+}
+window.renderTaskTools=renderTaskTools;
+$("attachTask").onclick=()=>$("taskPicker").hidden?openTaskPicker():closeTaskPicker();
+$("addTaskFile").onclick=()=>$("kgBackToInputs").click();
+$("taskSearch").oninput=e=>taskOptions($("taskChoices"),e.target.value);
+$("taskPicker").onkeydown=e=>{
+  if(e.key==="Escape"){e.preventDefault();closeTaskPicker();$("graphQuestion").focus();}
+  if(e.key==="Enter"&&e.target===$("taskSearch")){e.preventDefault();$("taskChoices").querySelector("button:enabled")?.click();}
+};
+$("graphQuestion").addEventListener("input",e=>{
+  const input=e.target,i=input.selectionStart;
+  if(!e.isComposing&&!graphBusy&&!$("attachTask").hidden&&i&&input.value[i-1]==="@"&&(i===1||!/[\w.]/.test(input.value[i-2]))){
+    input.setRangeText("",i-1,i,"end");openTaskPicker();
+  }
+});
+document.addEventListener("pointerdown",e=>{
+  if(!$("taskPicker").hidden&&!$("taskPicker").contains(e.target)&&e.target!==$("attachTask"))closeTaskPicker();
+});
+function graphRagMode(){return !investigation&&graphQuestionMode==="rag"&&!graphData.audit_id&&!graphData.taxpayer_id;}
 function updateAIContext(){
   const n=graphData.nodes.find(n=>n.id===graphSelected),isPublic=!graphData.audit_id&&!graphData.taxpayer_id,rag=graphRagMode();
-  const key=[graphRequest,currentUser?.id,rag?"rag":graphSelected].join(":");
-  if(key!==nodeQuestionKey){stopNodeQuestion();nodeQuestionKey=key;nodeQuestionHistory=[];setRagFollowup(null);$("graphMessages").replaceChildren();}
+  const key=[graphRequest,currentUser?.id,investigation?JSON.stringify(investigation):rag?"rag":graphSelected].join(":");
+  if(key!==nodeQuestionKey){stopNodeQuestion();nodeQuestionKey=key;nodeQuestionHistory=[];setRagFollowup(null);$("graphMessages").replaceChildren();
+    if(investigation?.ready)loadInvestigation(investigation,key);
+  }
   $("graphQuestionModes").hidden=!isPublic;
-  $("graphAskPublic").setAttribute("aria-pressed",String(rag));$("graphAskNode").setAttribute("aria-pressed",String(!rag));
+  $("graphAskPublic").setAttribute("aria-pressed",String(rag));$("graphAskNode").setAttribute("aria-pressed",String(!investigation&&!rag));
+  $("graphAskTask").setAttribute("aria-pressed",String(!!investigation));
+  renderTaskTools();
   $("graphAIContext").textContent=rag?"公共税务知识 · 无需选择节点":n?"围绕："+n.label+(n.audit_period?" · "+n.audit_period:""):"请先在图谱中选择一个节点";
   $("graphQuestion").placeholder=rag?"输入税务问题或补充情况…":"围绕当前节点提问…";
   $("graphSend").disabled=(!rag&&!n)||(!rag&&!graphData.ai?.configured)||graphBusy;
   const publicPrompts=["增值税进项税额抵扣有哪些规定？","小规模纳税人有哪些相关税务规定？","研发费用加计扣除有哪些规定？"];
   document.querySelectorAll(".ai-prompts [data-question]").forEach((button,i)=>{
     if(!button.dataset.nodeQuestion){button.dataset.nodeQuestion=button.dataset.question;button.dataset.nodeLabel=button.textContent;}
+    if(investigation){
+      button.dataset.question=["请汇总当前检查的风险线索和依据。","还需要补充什么材料？","请对比往期，区分新增、持续、消失和无法比较的项目。"][i];
+      button.textContent=["分析风险","所缺材料","对比往期"][i];return;
+    }
     button.dataset.question=rag?publicPrompts[i]:button.dataset.nodeQuestion;
     button.textContent=rag?["进项抵扣","小规模纳税人","研发费用"][i]:button.dataset.nodeLabel;
   });
+  if(investigation)checkContext(investigation);
 }
 
 function focusGraph(){if(!graphSelected)return;graphFocused=true;graphVisible=neighbors(new Set([graphSelected]));limitGraphView();layoutGraph();graphTransform={x:0,y:0,k:1};drawGraph();}
@@ -295,8 +486,9 @@ function setRagFollowup(question){
   ragFollowupDraft.hidden=!question;
   ragFollowupLabel.textContent=question?`正在补充「${question}」 `:"";
 }
-$("graphAskPublic").addEventListener("click",()=>{graphQuestionMode="rag";updateAIContext();});
-$("graphAskNode").addEventListener("click",()=>{graphQuestionMode="node";updateAIContext();});
+$("graphAskPublic").addEventListener("click",()=>leaveTask("rag"));
+$("graphAskNode").addEventListener("click",()=>leaveTask("node"));
+$("graphAskTask").addEventListener("click",()=>window.KnowledgeRetrieval?.mode(true));
 function stopNodeQuestion(){
   if(nodeQuestionController){nodeQuestionController.abort();nodeQuestionController=null;graphBusy=false;}
   $("graphStop").hidden=true;
@@ -543,7 +735,8 @@ $("graphQuestionForm").addEventListener("submit",e=>{
   return sendGraphQuestion();
 });
 async function sendGraphQuestion(reply){
-  if(graphBusy||(!graphRagMode()&&!graphSelected))return;
+  const item=investigation;
+  if(graphBusy||(item?(!item.ready||item.stale):(!graphRagMode()&&!graphSelected)))return;
   const draft=$("graphQuestion").value,question=reply?.question||draft.trim();if(!question)return;
   const node=graphSelected,audit=graphData.audit_id,taxpayer=graphData.taxpayer_id,version=graphRequest,owner=currentUser?.id;
   const publicMode=!audit&&!taxpayer,rag=graphRagMode(),controller=new AbortController(),key=nodeQuestionKey;
@@ -567,7 +760,14 @@ async function sendGraphQuestion(reply){
     }
   }
   try{
-    if(publicMode){
+    if(item){
+      state.textContent="正在核对检查记录…";
+      const result=await api(investigationPath(item),{method:"POST",signal:controller.signal,
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({rule_id:item.rule,expected_revision:item.revision,attachments:item.attachments,question})});
+      if(!current())return;
+      state.textContent="已保存 · V"+item.revision;text.textContent=result.answer;
+      showCheckSources(turn,result.citations);reviewAction(turn,item,result);completed=true;
+    }else if(publicMode){
       const body=rag?{question,conversation:history.slice()}:{question,previous_questions:history.slice()};
       if(rag&&!reply&&body.conversation.at(-1)?.assistant===""&&body.conversation.at(-1).user===question)
         body.conversation.pop();
@@ -671,7 +871,7 @@ async function sendGraphQuestion(reply){
       if(!reply&&$("graphQuestion").value==="")$("graphQuestion").value=draft;
     }
   }finally{
-    if(nodeQuestionController===controller){nodeQuestionController=null;graphBusy=false;$("graphStop").hidden=true;$("graphSend").disabled=(!graphRagMode()&&!graphSelected)||(!graphRagMode()&&!graphData.ai?.configured);}
+    if(nodeQuestionController===controller){nodeQuestionController=null;graphBusy=false;$("graphStop").hidden=true;updateAIContext();}
   }
   return completed;
 }

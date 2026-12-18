@@ -87,7 +87,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   const pageEvents={};
   let rangeCallbacks;
   const rangeLibrary={mount(target,callbacks){rangeCallbacks=callbacks;return {open(){}};}};
-  const context={TaxPearlsLendar:rangeLibrary,document:{createElement:tag=>new Node(tag)},Blob,setTimeout:(fn,ms)=>timeoutAI&&ms===300000?(queueMicrotask(fn),0):setTimeout(fn,ms),clearTimeout,AbortController,console,FormData,XMLHttpRequest:UploadRequest,addEventListener:(event,fn)=>pageEvents[event]=fn};vm.createContext(context);vm.runInContext(fs.readFileSync("webapp/static/core-inputs.js","utf8"),context);
+  const context={prompt:()=>"已核对合成原件",TaxPearlsLendar:rangeLibrary,document:{createElement:tag=>new Node(tag)},Blob,setTimeout:(fn,ms)=>timeoutAI&&ms===300000?(queueMicrotask(fn),0):setTimeout(fn,ms),clearTimeout,AbortController,console,FormData,XMLHttpRequest:UploadRequest,addEventListener:(event,fn)=>pageEvents[event]=fn};vm.createContext(context);vm.runInContext(fs.readFileSync("webapp/static/core-inputs.js","utf8"),context);
   const controller=context.createCoreInputs({api,el:(tag,cls,text)=>{const n=new Node(tag);n.className=cls||"";n.textContent=text||"";return n;},$,user:()=>actor,showError:msg=>errors.push(msg),continueCheck:id=>continued.push(id)});
   await controller.refresh();assert.equal($("coreClient").children.length,2);
   // A task loaded in this session has no in-memory check progress, even if it has saved results.
@@ -312,6 +312,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   fail=true;await find("保存核对并重新整理资料").onclick();assert.match(errors.at(-1),/保存失败/);assert.equal(forms.value,"附表一");assert.equal(forms.disabled,false);
   fail=false;await find("保存核对并重新整理资料").onclick();const write=calls.findLast(c=>c.url.endsWith("/prepare"));assert.deepEqual(JSON.parse(write.options.body).applicable_forms,["附表一"]);
   assert.equal(JSON.parse(write.options.body).mapping_mode,"ai");
+  assert.equal(JSON.parse(write.options.body).change_reason,"已核对合成原件","correction reason accompanies the saved edits");
   assert.equal(JSON.parse(write.options.body).source_options["review-pdf"].ocr,true,"review save keeps PDF OCR fallback enabled for older tasks");
   assert.equal(JSON.parse(write.options.body).source_options["review-pdf"].source_reviewed,false,"automatic OCR does not confirm source review");
   for(const options of Object.values(JSON.parse(write.options.body).source_options))assert.equal(Object.hasOwn(options.confirmed_metadata,"direction"),false,"review save does not resend old file-wide directions");

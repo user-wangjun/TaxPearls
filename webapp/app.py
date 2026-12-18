@@ -2061,6 +2061,8 @@ from webapp.core_inputs import register as register_core_inputs
 register_core_inputs(app, lambda: store, _user, _allow, STATIC_DIR)
 from webapp.knowledge_evidence import register as register_knowledge_evidence
 register_knowledge_evidence(app, lambda: store, _user, _allow)
+from webapp.investigation import register as register_investigation
+register_investigation(app, lambda: store, _user, _allow)
 from webapp.retrieval_checks import register as register_retrieval_checks
 register_retrieval_checks(app, lambda: store, _user, _allow)
 from webapp.core_reports import register as register_core_reports

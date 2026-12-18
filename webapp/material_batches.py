@@ -157,6 +157,7 @@ def _event(db, batch, actor, action, detail, *, job_id=None, revision=None, syst
     # Only opaque identifiers enter the shared operations log. Sensitive
     # detail is accessible through this batch's current business permission.
     members.log(db, actor, 'material_' + action, 'material_batch', batch['id'], 'event=' + event_id)
+    return event_id
 
 
 def validate_uploads(uploads, *, wait=False):
@@ -336,6 +337,10 @@ def prepare_revision(payload):
     if payload.get('core_task') and payload.get('tax_checks'):
         from src.kg_retrieval.metrics import mark_stale
         mark_stale(payload)
+        for review in payload.get('pending_reviews', {}).values():
+            for rid in review['affected'] or payload['tax_checks']:
+                if rid in payload['tax_checks']:
+                    payload['tax_checks'][rid]['stale'] = True
         from webapp.core_reports import summary
         payload['tax_check_summary'] = summary(payload['tax_checks'])
 

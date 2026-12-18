@@ -449,6 +449,8 @@ def archive(store, actor, task_id, expected_revision, *, complete_report_version
     payload = core_inputs.latest(view)
     if payload.get("completion"):
         raise AccessDenied("任务已完成并归档，请先重新打开任务。", 409)
+    from webapp.reinspection import require_clear
+    require_clear(payload)
     checks = deepcopy(payload.get("tax_checks", {}))
     from webapp import core_policies
     if not checks:
@@ -610,6 +612,10 @@ class ArchiveBody(BaseModel):
     expected_revision: int = Field(ge=0)
 
 
+class ReopenBody(ArchiveBody):
+    reason: str = Field(default='重新打开核对', min_length=1, max_length=300)
+
+
 class CompleteBody(ArchiveBody):
     report_version: int = Field(ge=1)
 
@@ -627,7 +633,7 @@ def register(app, get_store, get_user, allow):
         return core_inputs.project(batches.read_current(store, user, task_id))
 
     @app.post("/api/enterprise/input-tasks/{task_id}/reopen")
-    def reopen(task_id: str, body: ArchiveBody, session: str | None = Cookie(default=None, alias="taxpearls_session")):
+    def reopen(task_id: str, body: ReopenBody, session: str | None = Cookie(default=None, alias="taxpearls_session")):
         store, user = get_store(), actor(session)
         view = batches.read_current(store, user, task_id)
         payload = deepcopy(core_inputs.latest(view))
@@ -638,8 +644,10 @@ def register(app, get_store, get_user, allow):
                 raise AccessDenied('任务版本已变化，请重新读取。', 409)
             if not payload.get('completion'):
                 raise AccessDenied('任务尚未归档，无需重新打开。', 409)
-            payload.pop('completion')
-            batches._append(db, batch, user, 'edit', payload, lifecycle='reopen')
+            prior = payload.pop('completion')
+            payload['revision_of'] = prior['report_version']
+            revision = batches._append(db, batch, user, 'edit', payload, lifecycle='reopen')
+            batches._event(db, batch, user, 'revision_open', dict(prior, reason=body.reason), revision=revision)
         return core_inputs.project(batches.read_current(store, user, task_id))
 
     @app.get("/api/enterprise/input-tasks/{task_id}/reports")
