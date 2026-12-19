@@ -7,7 +7,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
 // Sending consumes the question immediately; delayed answers cannot erase a new draft.
 (async()=>{
   const source=fs.readFileSync("webapp/static/graph.js","utf8");
-  const code=source.slice(source.indexOf("function investigationPath("),source.indexOf("async function loadInvestigation("))
+  const code=source.slice(source.indexOf("let chatFiles="),source.indexOf("async function loadInvestigation("))
     +source.slice(source.indexOf("const ragFollowupDraft="),source.indexOf('$("graphAskPublic").addEventListener'))
     +source.slice(source.indexOf("async function readNodeStream("),source.indexOf("let graphResizeTimer;"));
   function setup(mode="rag"){
@@ -19,15 +19,15 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
       addEventListener(type,handler){if(type==="submit")submit=handler;else this[type]=handler;}});
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
     const calls=[];
-    const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
-    const ctx={investigation:null,updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
+    const send=(path,options)=>{calls.push({path,body:typeof options.body==="string"?JSON.parse(options.body):options.body});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
+    const ctx={investigation:null,FormData,renderTaskTools(){},updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
       graphSelected:mode==="rag"?null:"rule",graphData:{ai:{configured:true},...(mode==="enterprise"?{audit_id:"audit",taxpayer_id:"company"}:{})},
       graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,ragFollowup:null,
       nodeGateLabels:{},graphRagMode:()=>mode==="rag",graphCurrent:(version,owner)=>version===ctx.graphRequest&&owner===ctx.currentUser.id,
       fetch:send,api:send,formatPolicySourceLocation:()=>""};
     vm.createContext(ctx);vm.runInContext(code,ctx);
     const raw="  增值税进项税额抵扣有哪些规定？  ";get("graphQuestion").value=raw;
-    return {ctx,get,raw,calls,submit:()=>submit({preventDefault(){}}),reject(error){reject(error);},
+    return {ctx,get,raw,calls,answer:result=>resolve(result),submit:()=>submit({preventDefault(){}}),reject(error){reject(error);},
       async context(manifest={node_ids:[]}){
         resolve({ok:true,headers:new Headers({"content-type":"text/event-stream"}),body:new ReadableStream({start(controller){stream=controller;}})});
         stream.enqueue(new TextEncoder().encode('data: '+JSON.stringify({type:"context",message:"已检索并读取 13 条公共原文。",manifest})+'\n\n'));
@@ -62,6 +62,21 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     assert.deepEqual(test.calls[0].body,{rule_id:"@task",expected_revision:9,attachments,question:test.raw.trim()});
     test.complete();await pending;
     assert.equal(test.get("graphMessages").children[0].children[2].textContent,"核对原文");
+  }
+  for(const used of [[],[1]]){
+    const test=setup("enterprise"),synced=[];
+    test.ctx.investigation={task:"A",rule:"@task",attachments:[],revision:7,ready:true};
+    test.ctx.window={KnowledgeRetrieval:{syncFiles:async(item,files)=>synced.push(...files)}};
+    vm.runInContext('chatFiles=["one.csv","two.csv"]',test.ctx);
+    const pending=test.submit();
+    assert.equal(test.calls[0].path,"/api/enterprise/input-tasks/A/investigation/files");
+    assert.deepEqual(test.calls[0].body.getAll("files"),["one.csv","two.csv"]);
+    test.get("graphQuestion").value="追问草稿";
+    test.answer({answer:"核对结果",citations:{},used_files:used});
+    assert.equal(await pending,true);
+    assert.deepEqual(synced,used.length?["two.csv"]:[]);
+    assert.equal(test.get("graphQuestion").value,"追问草稿");
+    assert.equal(vm.runInContext("chatFiles.length",test.ctx),0);
   }
   for(const mode of ["rag","node","enterprise"]){
     const test=setup(mode),pending=test.submit();

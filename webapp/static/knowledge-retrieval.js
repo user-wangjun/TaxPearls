@@ -31,7 +31,7 @@
   function current(ticket,identity){return generation===ticket&&currentUser?.id===identity&&$kg("knowledgePanel").classList.contains("active");}
   function message(text){$kg("kgRetrievalStatus").textContent=text;}
   function reset(){taskMode=false;wholeTask=true;companions=[];$kg("kgKnowledgeStatus").replaceChildren();reviewDirty=false;regionEdited=false;$kg("kgVATReview").replaceChildren();$kg("kgVATReview").hidden=true;window.RuleBindings?.reset();generation++;owner=null;tasks=[];config=null;last=null;requested=null;detail=null;reports=[];busy=false;$kg("kgEvidenceFields").disabled=false;for(const id of ["kgEvidenceResult","kgTaskChecks","kgReportVersions"])$kg(id).replaceChildren();$kg("kgReportStatus").textContent="";$kg("kgTask").replaceChildren();option($kg("kgTask"),"","仅检索政策，不读取企业资料");$kg("kgRule").replaceChildren();$kg("kgStart").value="";$kg("kgEnd").value="";$kg("kgRegion").value="";$kg("kgRegion").disabled=false;message("");buttons();}
-  function syncInvestigation(){
+  function syncInvestigation(keepChat=false){
     const task=$kg("kgTask").value,rule=wholeTask?"@task":$kg("kgRule").value;
     const checks=detail?.tax_checks||{},slots=wholeTask?Object.values(checks):[checks[rule]].filter(Boolean);
     const attached=companions.map(id=>tasks.find(row=>row.id===id)).filter(Boolean);
@@ -40,7 +40,7 @@
       stale:slots.length>0&&slots.every(s=>s.stale),archived:!!detail?.completion,ready:slots.length>0,
       company:detail?.task.company_name,attachments:attached.map(t=>({task_id:t.id,revision:t.revision})),
       stats:detail?.tax_check_summary||tasks.find(t=>t.id===task)?.checks
-    }:null);
+    }:null,keepChat);
   }
   function buttons(){syncInvestigation();const task=$kg("kgTask").value;$kg("kgAnalyze").disabled=busy||!task||!detail||!!detail.completion||!config?.acceptance?.passed||!config?.ai_configured;for(const id of ["kgArchiveReport","kgRecheck"])$kg(id).disabled=busy||!detail||!!detail.completion||!Object.keys(detail.tax_checks||{}).length;$kg("kgBackToInputs").hidden=!task;$kg("kgBackToInputs").disabled=busy;}
   function reportList(){const root=$kg("kgReportVersions");root.replaceChildren();for(const row of reports){const line=el("p","kv",`报告 V${row.version} · 输入任务版本 ${row.input_revision} · ${row.created_at} `);for(const [format,label]of [["html","查看报告"],["pdf","下载 PDF"],["json","下载报告数据"]]){const a=el("a","kv",label);a.href=`/api/enterprise/input-tasks/${encodeURIComponent(detail.id)}/reports/${row.version}?format=${format}`;a.target="_blank";a.rel="noopener";line.append(a,document.createTextNode("　"));}root.append(line);}}
@@ -199,5 +199,41 @@
       await selectTask();
     }else syncInvestigation();
   }
-  window.KnowledgeRetrieval={activate,reset,openTask,mode,attach,rows:()=>tasks};
+  async function syncFiles(item,files){
+    if(busy||reviewDirty||item.task!==detail?.id||item.revision!==detail.revision)
+      throw new Error("任务状态已变化或有未保存的核对，附件未同步。");
+    const ticket=++generation,identity=currentUser.id,id=item.task;
+    const base="/api/enterprise/input-tasks/"+encodeURIComponent(id);
+    const form=new FormData();
+    form.append("material_type","supporting_material");
+    form.append("expected_revision",String(item.revision));
+    for(const file of files)form.append("files",file);
+    busy=true;$kg("kgEvidenceFields").disabled=true;buttons();
+    let uploaded;
+    try{
+      uploaded=await api(base+"/files",{method:"POST",body:form});
+      if(!current(ticket,identity))return;
+      if(uploaded.jobs?.some(j=>j.state==="failed"&&j.result_revision===uploaded.revision))
+        throw new Error("附件解析失败，请在材料页核对。");
+      const result=await api(base+"/recheck",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({expected_revision:uploaded.revision})});
+      Object.assign(uploaded,{revision:result.revision,tax_checks:result.tax_checks,
+        tax_check_summary:result.summary,policy_assessment:result.policy_assessment});
+    }catch(error){
+      throw new Error((uploaded?"原件已同步，重检未完成。":"未确认同步，请核对材料。")+error.message);
+    }finally{
+      if(current(ticket,identity)){
+        busy=false;$kg("kgEvidenceFields").disabled=false;
+        if(uploaded){
+          detail=uploaded;
+          const listed=tasks.find(t=>t.id===id);
+          if(listed){listed.revision=detail.revision;listed.checks=detail.tax_check_summary;}
+          syncInvestigation(true);restore();savedChecks();
+          coreInputs?.applyChatTask(detail);
+        }
+        buttons();
+      }
+    }
+  }
+  window.KnowledgeRetrieval={activate,reset,openTask,mode,attach,syncFiles,rows:()=>tasks};
 })();
