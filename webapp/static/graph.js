@@ -230,6 +230,51 @@ function renderNode(){
   box.append(el("p","ev-title","相邻节点"));for(const e of graphData.edges.filter(e=>e.source===n.id||e.target===n.id)){const other=graphData.nodes.find(v=>v.id===(e.source===n.id?e.target:e.source));if(!graphAllowed.has(other.id))continue;box.append(action(e.label+" · "+other.label,()=>{graphVisible.add(other.id);if(!graphPositions.has(other.id))layoutGraph();selectGraphNode(other.id);}));}
 }
 let investigation=null;
+function studentTaskMode(){
+  return currentUser?.org_type==="university"&&currentUser.education_role==="student"&&!currentUser.legacy_teaching;
+}
+let courseRows=[],courseLoad=0,courseStatus="";
+function courseKey(row){return row.kind+":"+row.id;}
+function courseLabel(row){return (row.kind==="paper"?"考试":"作业")+" · "+row.title;}
+function selectCourseTasks(study){
+  const draft=$("graphQuestion").value;
+  closeTaskPicker();
+  window.setInvestigation({study,ready:study.length>0});
+  $("graphQuestion").value=draft;
+  $("graphQuestion").focus();
+}
+async function loadCourseRows(){
+  const ticket=++courseLoad,owner=currentUser.id,version=graphRequest;
+  const active=()=>ticket===courseLoad&&graphCurrent(version,owner)&&studentTaskMode();
+  courseRows=[];courseStatus="正在读取考试与作业…";
+  const paint=()=>{
+    if(!$("taskPicker").hidden)taskOptions($("taskChoices"),$("taskSearch").value);
+    if(investigation?.study?.length===0)renderTaskTools();
+  };
+  paint();
+  try{
+    const {items}=await api("/api/training/tasks");
+    if(!active())return;
+    courseRows=items.filter(row=>["assignment","paper"].includes(row.kind)&&["published","closed"].includes(row.state));
+    courseStatus="";
+  }catch(error){if(!active())return;courseStatus="无法读取课程任务："+error.message;}
+  paint();
+}
+function courseOptions(box,filter,limit){
+  const chosen=investigation?.study||[],words=filter.trim().toLowerCase().split(/\s+/);
+  box.replaceChildren();
+  for(const row of courseRows){
+    if(chosen.some(t=>courseKey(t)===courseKey(row)))continue;
+    const label=courseLabel(row),progress=row.submitted_mine+"/"+row.question_count+" 题已交";
+    const info=[row.course_name,progress,row.state==="closed"?"已截止":row.due_at?.slice(0,10)].filter(Boolean).join(" · ");
+    if(!words.every(word=>(label+" "+info+(row.kind==="paper"?" 试卷":"")).toLowerCase().includes(word)))continue;
+    const button=action(label,()=>selectCourseTasks([...chosen,row]));
+    button.type="button";button.className="task-choice";button.disabled=chosen.length>=4;
+    button.append(el("small","",button.disabled?"最多引用 4 项":info));box.append(button);
+    if(box.childElementCount===limit)break;
+  }
+  if(!box.childElementCount)box.append(el("p","muted",courseStatus||(courseRows.length?"没有更多匹配的考试或作业":"暂无已开放的考试或作业")));
+}
 window.setInvestigation=(value,keepChat=false)=>{
   const changed=JSON.stringify(investigation)!==JSON.stringify(value);
   investigation=value;
@@ -308,6 +353,10 @@ async function loadInvestigation(item,key){
 function checkContext(item){
   const context=$("graphAIContext");
   $("graphSend").disabled=graphBusy||!item.ready||item.stale;
+  if(item.study){
+    context.textContent=item.ready?"已引用 "+item.study.length+" 项 · 仅使用已开放的成绩与解析":"选择考试或作业，或点击「＋」搜索";
+    return;
+  }
   if(!item.task){
     context.textContent="点击「＋」引用检查任务";
     return;
@@ -321,7 +370,8 @@ function checkContext(item){
 }
 function leaveTask(mode){
   graphQuestionMode=mode;
-  if(investigation)window.KnowledgeRetrieval.mode(false);
+  if(investigation?.study)window.setInvestigation(null);
+  else if(investigation)window.KnowledgeRetrieval.mode(false);
   closeTaskPicker();updateAIContext();
 }
 function selectedTasks(){
@@ -353,6 +403,7 @@ async function chooseTasks(ids){
   }
 }
 function taskOptions(box,filter="",limit=100){
+  if(studentTaskMode())return courseOptions(box,filter,limit);
   const rows=window.KnowledgeRetrieval?.rows()||[],ids=selectedTasks();
   const first=rows.find(r=>r.id===ids[0]);
   const clean=s=>s.toLowerCase().replace(/\s/g,"");
@@ -379,23 +430,42 @@ function openTaskPicker(){
   if($("composerPlus").hidden||graphBusy)return;
   closeComposerTools();
   $("taskPicker").hidden=false;$("composerPlus").setAttribute("aria-expanded","true");
-  taskOptions($("taskChoices"));$("taskSearch").focus();
+  if(studentTaskMode())void loadCourseRows();else taskOptions($("taskChoices"));
+  $("taskSearch").focus();
 }
 function renderTaskTools(){
-  const allowed=["accountant","org_admin"].includes(currentUser?.role)&&!graphData.audit_id&&!graphData.taxpayer_id;
+  const student=studentTaskMode();
+  const allowed=(student||(currentUser?.org_type!=="university"&&["accountant","org_admin"].includes(currentUser?.role)))&&!graphData.audit_id&&!graphData.taxpayer_id;
+  $("graphAskTask").querySelector("span").textContent=student?"考试作业":"企业核查";
+  const label=student?"引用考试或作业":"引用任务";
+  $("attachTask").setAttribute("aria-label",label);
+  $("attachTask").querySelector("span").textContent=label;
+  $("attachTask").querySelector("small").textContent=student?"搜索课程和任务":"搜索企业和检查期间";
+  $("taskSearch").placeholder=student?"搜索课程、考试或作业":"搜索企业、年份、季度或月份";
+  $("taskSearch").setAttribute("aria-label",student?"搜索考试或作业":"搜索检查任务");
   $("graphAskTask").hidden=$("composerPlus").hidden=!allowed;
   $("composerPlus").disabled=graphBusy;
   if(!allowed||graphBusy)closeTaskPicker();
   const ids=selectedTasks(),chips=$("taskChips"),box=$("graphMessages");
-  chips.replaceChildren();chips.hidden=!ids.length;
-  const blocked=!ids.length?"请先引用任务":investigation.archived?"任务已归档":
+  const study=investigation?.study;
+  chips.replaceChildren();chips.hidden=!ids.length&&!study?.length;
+  const blocked=student?(study?.length?"":"请先引用考试或作业"):!ids.length?"请先引用任务":investigation.archived?"任务已归档":
     !investigation.ready?"请先完成检查":investigation.stale?"请先重检":"";
   $("addTaskFile").disabled=graphBusy||!!blocked;
   $("chatUploadHint").textContent=blocked||"从设备选择文件";
   $("graphAssistant").classList.toggle("task-mode",!!investigation);
   if(!investigation||!allowed)return;
-  if(!ids.length){
-    box.replaceChildren(el("p","muted","最近检查任务"));
+  if(study){
+    for(const row of study){
+      const chip=el("div","task-chip"),name=courseLabel(row);
+      const link=action(name,openTaskPicker),remove=action("×",()=>selectCourseTasks(study.filter(t=>t!==row)));
+      link.type=remove.type="button";link.title=name+" · 添加其他任务";
+      remove.setAttribute("aria-label","解除引用 "+name);
+      chip.append(link,remove);chips.append(chip);
+    }
+  }
+  if(!ids.length&&!study?.length){
+    box.replaceChildren(el("p","muted",student?"我的考试与作业":"最近检查任务"));
     const recent=el("div","task-list");box.append(recent);taskOptions(recent,"",4);
   }
   for(const id of ids){
@@ -437,8 +507,14 @@ $("attachTask").onclick=openTaskPicker;
 $("addTaskFile").onclick=()=>{
   if(graphBusy||!investigation?.ready||investigation.stale||investigation.archived)return;
   closeTaskPicker();
-  const row=window.KnowledgeRetrieval.rows().find(r=>r.id===investigation.task);
-  $("chatFileTarget").textContent="同步至 "+investigation.company+(row?" · "+taskPeriod(row.task):"");
+  if(investigation.study){
+    $("chatFileTarget").textContent=investigation.study.map(courseLabel).join("、");
+    $("chatFilePolicy").textContent="附件只用于本轮答疑，不会提交作业或试卷。";
+  }else{
+    const row=window.KnowledgeRetrieval.rows().find(r=>r.id===investigation.task);
+    $("chatFileTarget").textContent="同步至 "+investigation.company+(row?" · "+taskPeriod(row.task):"");
+    $("chatFilePolicy").textContent="回答引用的原件会自动加入「额外材料」并触发本地重检。";
+  }
   $("chatFileError").textContent="";$("chatFileInput").value="";
   $("chatFileNames").textContent="";$("chatFileDialog").showModal();
 };
@@ -501,7 +577,7 @@ function updateAIContext(){
   const n=graphData.nodes.find(n=>n.id===graphSelected),isPublic=!graphData.audit_id&&!graphData.taxpayer_id,rag=graphRagMode();
   const key=graphContextKey();
   if(key!==nodeQuestionKey){clearChatFiles();stopNodeQuestion();nodeQuestionKey=key;nodeQuestionHistory=[];setRagFollowup(null);$("graphMessages").replaceChildren();
-    if(investigation?.ready)loadInvestigation(investigation,key);
+    if(investigation?.ready&&!investigation.study)loadInvestigation(investigation,key);
   }
   $("graphQuestionModes").hidden=!isPublic;
   $("graphAskPublic").setAttribute("aria-pressed",String(rag));$("graphAskNode").setAttribute("aria-pressed",String(!investigation&&!rag));
@@ -512,6 +588,10 @@ function updateAIContext(){
   const publicPrompts=["增值税进项税额抵扣有哪些规定？","小规模纳税人有哪些相关税务规定？","研发费用加计扣除有哪些规定？"];
   document.querySelectorAll(".ai-prompts [data-question]").forEach((button,i)=>{
     if(!button.dataset.nodeQuestion){button.dataset.nodeQuestion=button.dataset.question;button.dataset.nodeLabel=button.textContent;}
+    if(investigation?.study){
+      button.dataset.question=["请梳理我的任务进度和截止时间。","请根据已开放的解析总结我的易错点。","请给我一份有针对性的复习计划。"][i];
+      button.textContent=["任务进度","易错点","复习建议"][i];return;
+    }
     if(investigation){
       button.dataset.question=["请汇总当前检查的风险线索和依据。","还需要补充什么材料？","请对比往期，区分新增、持续、消失和无法比较的项目。"][i];
       button.textContent=["分析风险","所缺材料","对比往期"][i];return;
@@ -618,7 +698,12 @@ function setRagFollowup(question){
 }
 $("graphAskPublic").addEventListener("click",()=>leaveTask("rag"));
 $("graphAskNode").addEventListener("click",()=>leaveTask("node"));
-$("graphAskTask").addEventListener("click",()=>{if(!investigation)window.KnowledgeRetrieval?.mode(true);});
+$("graphAskTask").addEventListener("click",()=>{
+  if(studentTaskMode()){
+    if(!investigation?.study)selectCourseTasks([]);
+    void loadCourseRows();
+  }else if(!investigation)window.KnowledgeRetrieval?.mode(true);
+});
 function stopNodeQuestion(){
   if(nodeQuestionController){nodeQuestionController.abort();nodeQuestionController=null;graphBusy=false;}
   $("graphStop").hidden=true;
@@ -890,7 +975,19 @@ async function sendGraphQuestion(reply){
     }
   }
   try{
-    if(item){
+    if(item?.study){
+      state.textContent="正在核对课程任务…";
+      const form=new FormData();
+      form.append("question",JSON.stringify({question,tasks:item.study.map(({kind,id})=>({kind,id})),history}));
+      for(const file of chatFiles)form.append("files",file);
+      renderTaskTools();
+      const result=await api("/api/training/knowledge/task-ask",{method:"POST",signal:controller.signal,body:form});
+      if(!current())return;
+      text.textContent=result.answer;
+      state.textContent="依据 · "+Object.values(result.citations).join("、");
+      nodeQuestionHistory=[...history,{question,answer:result.answer.slice(0,1500)}].slice(-3);
+      clearChatFiles();completed=true;
+    }else if(item){
       const files=chatFiles.slice();
       const body=JSON.stringify({rule_id:item.rule,expected_revision:item.revision,attachments:item.attachments,question});
       let options={headers:{"Content-Type":"application/json"},body};

@@ -63,6 +63,23 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     test.complete();await pending;
     assert.equal(test.get("graphMessages").children[0].children[2].textContent,"核对原文");
   }
+  {
+    const test=setup("student");
+    const tasks=[{kind:"paper",id:"exam"},{kind:"assignment",id:"homework"}];
+    test.ctx.investigation={study:tasks.map(t=>({...t,title:"课程任务"})),ready:true};
+    vm.runInContext('chatFiles=["notes.csv"]',test.ctx);
+    for(let i=0;i<2;i++){
+      test.get("graphQuestion").value="复习建议";
+      const pending=test.submit(),{path,body}=test.calls[i];
+      assert.equal(path,"/api/training/knowledge/task-ask");
+      const question=JSON.parse(body.get("question"));
+      assert.deepEqual(question.tasks,tasks);
+      assert.equal(question.history.length,i);
+      assert.deepEqual(body.getAll("files"),i?[]:["notes.csv"]);
+      test.answer({answer:"先复习错题",citations:{"任务1":"考试"}});
+      assert.equal(await pending,true);
+    }
+  }
   for(const used of [[],[1]]){
     const test=setup("enterprise"),synced=[];
     test.ctx.investigation={task:"A",rule:"@task",attachments:[],revision:7,ready:true};

@@ -737,7 +737,7 @@
         <button id="chatFilePick" type="button" aria-describedby="chatFileHint" autofocus>＋ 选择文件</button>
         <p id="chatFileNames" aria-live="polite"></p>
         <p class="muted" id="chatFileHint">支持文字版 PDF、Excel、CSV 和 TSV，最多 3 份，每份不超过 10 MB。</p>
-        <p>发送时，AI 会读取文字摘录，请先脱敏。回答引用的原件会自动加入「额外材料」并触发本地重检。</p>
+        <p>发送时，AI 会读取文字摘录，请先脱敏。<span id="chatFilePolicy">回答引用的原件会自动加入「额外材料」并触发本地重检。</span></p>
         <p id="chatFileError" role="alert"></p>
       </div>
       <div class="core-delete-actions"><button type="button" class="btn" id="chatFileCancel">取消</button><button type="button" class="btn pdf" id="chatFileConfirm">添加到对话</button></div>
@@ -1244,7 +1244,7 @@
   </div>
 </footer>
 
-<script defer src="/auth.js?v=20261219-chat-prompt"></script>
+<script defer src="/auth.js?v=20261219-student-tasks"></script>
 <script defer src="/auth-glass.js?v=20261027-ocean-start-10"></script>
 <div id="toastStack" aria-live="polite"></div>
 </body>

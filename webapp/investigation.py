@@ -286,6 +286,17 @@ def _attachment_refs(files, question):
     return refs, metadata
 
 
+async def chat_file_refs(form, question):
+    files = [(f.filename or "", await f.read()) for f in form.getlist("files") if isinstance(f, UploadFile)]
+    if not files or any(n.rsplit(".", 1)[-1].lower() not in {"pdf", "xls", "xlsx", "csv", "tsv"} for n, _ in files):
+        raise HTTPException(422, "请选择文字版 PDF、Excel、CSV 或 TSV 文件。")
+    try:
+        attachment_refs, metadata = await run_in_threadpool(_attachment_refs, files, question)
+    except (InputError, batches.MaterialStorageError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from None
+    return attachment_refs, metadata
+
+
 def _answer(prompt):
     base, _, _ = knowledge.ai_config()
     url = urlsplit(base)
@@ -357,14 +368,7 @@ def register(app, get_store, get_user, allow):
             except (ValidationError, TypeError):
                 raise HTTPException(422, "请核对问题及检查任务。") from None
             await run_in_threadpool(check_task, body.expected_revision)
-            files = [(f.filename or "", await f.read()) for f in form.getlist("files") if isinstance(f, UploadFile)]
-            if not files or any(n.rsplit(".", 1)[-1].lower() not in {"pdf", "xls", "xlsx", "csv", "tsv"} for n, _ in files):
-                raise HTTPException(422, "请选择文字版 PDF、Excel、CSV 或 TSV 文件。")
-            try:
-                attachment_refs, metadata = await run_in_threadpool(_attachment_refs, files, body.question)
-            except (InputError, batches.MaterialStorageError, ValueError) as exc:
-                raise HTTPException(422, str(exc)) from None
-        del files
+            attachment_refs, metadata = await chat_file_refs(form, body.question)
         return await run_in_threadpool(respond, task_id, body, session, attachment_refs, metadata)
 
     def respond(task_id, body, session, attachment_refs, metadata):
