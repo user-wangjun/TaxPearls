@@ -18,6 +18,11 @@ import psutil
 import pymupdf as pdf
 
 ROOT = Path(__file__).resolve().parent
+OCR_MODELS = {
+    "det_model_path": str(ROOT / "models" / "ch_PP-OCRv4_det_infer.onnx"),
+    "rec_model_path": str(ROOT / "models" / "ch_PP-OCRv4_rec_infer.onnx"),
+    "cls_model_path": str(ROOT / "models" / "ch_ppocr_mobile_v2.0_cls_infer.onnx"),
+}
 PROC = psutil.Process()
 MB = 1024**2
 
@@ -98,6 +103,7 @@ class Reader:
 
             cv2.setNumThreads(1)
             self.model = RapidOCR(
+                **OCR_MODELS,
                 intra_op_num_threads=THREADS,
                 inter_op_num_threads=1,
                 det_limit_side_len=1600,

@@ -40,3 +40,15 @@ python -X utf8 admission.py field_samples/service.pdf field_samples/split.pdf fi
 普票按独立文字层参考核对，计时含审查与内存映射。同票不同画质可复用识别器，样本参与过调优。服务器使用两线程，表单计时含识别与审查，未含导出。低清申报表有 5 处负号丢失，单凭置信度无法保证金额准确。上述结果不能推断陌生版式、真实纸质扫描或并发性能。
 
 Linux 在生成样本后可运行 python auto_bench.py trial .，从 output/trial/score.json 查看逐页误差、耗时和资源记录。python return_bench.py forms scan low 需要另备 samples/returns/ 下的单页 PDF 与同名 JSON 字段真值，文件名以连字符和表型代码结尾，例如 office-G.pdf。每次测试请换用新的结果目录名。
+
+## 随附的第三方模型
+
+以下三个 ONNX 文件来自 [rapidocr-onnxruntime 1.4.4](https://pypi.org/project/rapidocr-onnxruntime/1.4.4/)，由 [RapidOCR](https://github.com/RapidAI/RapidOCR) 分发，原始模型来自 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)。文件未经修改，按 [Apache 2.0](models/LICENSE-Apache-2.0.txt) 随附，与本项目自训练的 digits.onnx 分开标注。
+
+通用 OCR 和金额识别均显式从本目录的 models 加载所需权重。仍需安装运行依赖。方向分类模型随包提供，正向页面识别时可跳过分类。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| ch_PP-OCRv4_det_infer.onnx | d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9 |
+| ch_PP-OCRv4_rec_infer.onnx | 48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b |
+| ch_ppocr_mobile_v2.0_cls_infer.onnx | e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c |

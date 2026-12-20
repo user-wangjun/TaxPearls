@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter
 
 from amount_tools import TOKEN, amount, canonical, deskew, restore, values
-from main import MB, ROOT, THREADS, engine, native_lines, pdf, psutil, recognize
+from main import MB, OCR_MODELS, ROOT, THREADS, engine, native_lines, pdf, psutil, recognize
 from reconciliation import check
 
 LEDGER = {3, 4, 5, 6, 7, 8, 10}
@@ -158,6 +158,7 @@ def load_recognizer():
 
     cfg = update_model_path(read_yaml(DEFAULT_CFG_PATH))["Rec"]
     cfg.update(
+        model_path=OCR_MODELS["rec_model_path"],
         intra_op_num_threads=THREADS,
         inter_op_num_threads=1,
         use_cuda=False,
