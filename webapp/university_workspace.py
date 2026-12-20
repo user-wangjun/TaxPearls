@@ -189,6 +189,9 @@ def dashboard(store, user):
 
 
 def register(app, store_provider, effective_rules, ai_config):
+    from webapp import student_task_qa
+    student_task_qa.register(app, store_provider, identity)
+
     def response(value):
         return JSONResponse(value, headers={'Cache-Control':'private, no-store'})
 

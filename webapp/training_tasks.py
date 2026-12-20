@@ -452,7 +452,7 @@ def _subject_row(db, who, kind: str, subject_id: str):
     return dict(_owned_paper(db, who, subject_id))
 
 
-def list_tasks(db, who: dict[str, Any]) -> list[dict[str, Any]]:
+def list_tasks(db, who: dict[str, Any], *, selected=None) -> list[dict[str, Any]]:
     """教师看自己创建的任务；学生看已发布、未归档、且在范围内的任务。"""
     tasks: list[dict[str, Any]] = []
     if who["role"] == "teacher":
@@ -480,7 +480,8 @@ def list_tasks(db, who: dict[str, Any]) -> list[dict[str, Any]]:
             (who["org_id"], who["id"], who["id"]),
         ).fetchall()
         for row in rows:
-            tasks.append(_assignment_task(db, dict(row), who))
+            if selected is None or ("assignment", row["id"]) in selected:
+                tasks.append(_assignment_task(db, dict(row), who))
         papers = db.execute(
             """SELECT p.* FROM training_papers p
                WHERE p.org_id=? AND p.published=1
@@ -490,7 +491,8 @@ def list_tasks(db, who: dict[str, Any]) -> list[dict[str, Any]]:
             (who["org_id"], who["id"]),
         ).fetchall()
         for row in papers:
-            tasks.append(_paper_task(db, dict(row), who))
+            if selected is None or ("paper", row["id"]) in selected:
+                tasks.append(_paper_task(db, dict(row), who))
     live = [t for t in tasks if not (who["role"] == "student" and t["state"] == "archived")]
     live.sort(key=lambda t: (t["state"] == "archived", t["due_at"] or "9999"))
     return live
