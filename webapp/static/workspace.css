@@ -895,13 +895,26 @@ html[data-theme=dark] #appMain #auditPanel .finding-calculation-original pre { b
 
 /* Expanded navigation offers direct choices; the compact rail keeps one cycle button. */
 #appMain #themePicker { position: relative; width: 100%; height: 50px; margin: 0 auto 10px; }
-#appMain #themeOptions { --theme-index: 0; --theme-weight: 1; position: absolute; inset: 0; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr 1.45fr; gap: 2px; padding: 2px; border: 1px solid #bac8d4; border-radius: 999px; corner-shape: round; border-shape: none; opacity: 1; visibility: visible; }
-#appMain #themeOptions::before { content: ""; position: absolute; pointer-events: none; z-index: -1; top: 3px; left: calc(3px + var(--theme-index) * ((100% - 10px) / 3.45 + 2px)); width: calc((100% - 10px) / 3.45 * var(--theme-weight)); height: calc(100% - 6px); border: 1px solid #adbdcb; border-radius: 999px; corner-shape: round; border-shape: none; transition: left .3s cubic-bezier(.22, 1, .36, 1), width .3s cubic-bezier(.22, 1, .36, 1); }
+#appMain #themeOptions { --segment-count:3.45; --segment-gaps:10px; position:absolute; inset:0; grid-template-columns:1fr 1fr 1.45fr; opacity:1; visibility:visible; }
+#appMain :is(#themeOptions, .graph-slider) {
+  --theme-index:0; --theme-weight:1;
+  isolation:isolate; display:grid; gap:2px; padding:2px;
+  border:1px solid #bac8d4; border-radius:999px; corner-shape:round; border-shape:none;
+}
+#appMain :is(#themeOptions, .graph-slider)::before {
+  --segment-width:calc((100% - var(--segment-gaps)) / var(--segment-count));
+  content:""; position:absolute; pointer-events:none; z-index:-1; top:3px;
+  left:calc(3px + var(--theme-index) * (var(--segment-width) + 2px));
+  width:calc(var(--segment-width) * var(--theme-weight)); height:calc(100% - 6px);
+  border:1px solid #adbdcb; border-radius:999px; corner-shape:round; border-shape:none;
+  transition:left .3s cubic-bezier(.22,1,.36,1), width .3s cubic-bezier(.22,1,.36,1);
+}
 html[data-theme-preference=dark] #appMain #themeOptions { --theme-index: 1; }
 html[data-theme-preference=system] #appMain #themeOptions { --theme-index: 2; --theme-weight: 1.45; }
-#appMain #appHeader #themeOptions button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 999px; corner-shape: round; border-shape: none; background: transparent; color: var(--ink-2); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; }
-#appMain #appHeader #themeOptions button[aria-pressed=true] { color: var(--navy); }
-#appMain #themeOptions svg { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#appMain #appHeader #themeOptions button,
+#appMain #knowledgePanel .graph-slider button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 999px; corner-shape: round; border-shape: none; background: transparent; color: var(--ink-2); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; }
+#appMain :is(#appHeader #themeOptions, #knowledgePanel .graph-slider) button[aria-pressed=true] { color: var(--navy); }
+#appMain :is(#themeOptions, .graph-slider) svg { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #appMain #appHeader #themeCycle { position: absolute; left: 0; top: 0; width: 50px; height: 50px; padding: 0; margin: 0; opacity: 0; visibility: hidden; pointer-events: none; }
 #appMain #themeCycle [data-theme-icon][hidden] { display: none; }
 @media (min-width: 761px) {
@@ -913,7 +926,7 @@ html[data-theme-preference=system] #appMain #themeOptions { --theme-index: 2; --
   #appMain .nav-collapsed #appHeader #themeCycle { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: .32s, .32s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #appMain #themePicker, #appMain #themeOptions, #appMain #themeOptions::before, #appMain #appHeader #themeCycle { transition: none !important; }
+  #appMain #themePicker, #appMain #themeOptions, #appMain :is(#themeOptions, .graph-slider)::before, #appMain #appHeader #themeCycle { transition: none !important; }
 }
 
 /* Charcoal appearance keeps the existing geometry and chart semantics. */
@@ -1097,10 +1110,12 @@ html[data-theme=light] #appMain .nav {
     0 8px 20px #0f4c5c12, 0 24px 48px #0f4c5c17;
   --glass-face: radial-gradient(ellipse at 18% -18%, #a7ddf333, transparent 65%) padding-box,
     linear-gradient(145deg, #2e5a6d 0%, #244b5e 29%, #396679 49%, #22495c 73%, #305d70 100%) padding-box;
-  --glass-inner-shadow: inset 0 1px 0 #ffffff24, inset 0 -1px 0 #10253633, inset 0 12px 26px #ffffff08;
-  --glass-shadow: var(--glass-inner-shadow), 0 8px 20px #0f4c5c12, 0 24px 48px #0f4c5c17;
   --glass-fallback: #244b5e;
   color: var(--ink);
+}
+html[data-theme=light] #appMain :is(.nav, .graph-slider) {
+  --glass-inner-shadow: inset 0 1px 0 #ffffff24, inset 0 -1px 0 #10253633, inset 0 12px 26px #ffffff08;
+  --glass-shadow: var(--glass-inner-shadow), 0 8px 20px #0f4c5c12, 0 24px 48px #0f4c5c17;
 }
 html[data-theme=dark] #appMain .nav {
   box-shadow: inset 0 10px 26px #eaf3ff0a, inset 0 -10px 24px #05080d33,
@@ -1114,6 +1129,8 @@ html[data-theme=dark] #appMain .nav {
   --control-text: #c1c9d3;
   --control-background: linear-gradient(155deg, #252e38, #151b23);
   --control-border: #424b57;
+}
+html[data-theme=dark] #appMain :is(.nav, .graph-slider) {
   --control-active-background: linear-gradient(155deg, #324150, #222c37);
   --control-active-border: #5d6978;
 }
@@ -1195,21 +1212,21 @@ html[data-theme=dark] body.workspace-ready { --button-bevel: #ffffff20; --button
 }
 
 /* Appearance controls share the workspace material and keep their selection highlight. */
-#appMain :is(#themePicker, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) {
+#appMain :is(#themePicker, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) {
   --metal-face: var(--glass-face);
   --metal-border: #97a8bb99;
   --metal-shadow: var(--glass-shadow);
   --metal-selected: linear-gradient(165deg, #ffffffeb 0%, #bdcddbba 47%, #f5f8fbe6 78%, #9eb4c699 100%);
   --metal-fallback: var(--glass-fallback);
 }
-#appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) { background: var(--metal-face); border-color: var(--metal-border); box-shadow: var(--metal-shadow); -webkit-backdrop-filter: blur(10px) saturate(105%); backdrop-filter: blur(10px) saturate(105%); }
-#appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before { background: var(--metal-selected); border-color: var(--metal-border); box-shadow: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #65798d24, 0 2px 4px #152b421a; }
-html[data-theme=dark] #appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) { background: var(--metal-face); border-color: var(--metal-border); box-shadow: var(--metal-shadow); }
-html[data-theme=dark] #appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before { background: var(--metal-selected); border-color: var(--metal-border); box-shadow: inset 0 1px 0 #eaf3ff4d, inset 0 -1px 0 #05080d66, 0 2px 4px #00000033; }
+#appMain :is(#themeOptions, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) { background: var(--metal-face); border-color: var(--metal-border); box-shadow: var(--metal-shadow); -webkit-backdrop-filter: blur(10px) saturate(105%); backdrop-filter: blur(10px) saturate(105%); }
+#appMain :is(#themeOptions, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before { background: var(--metal-selected); border-color: var(--metal-border); box-shadow: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #65798d24, 0 2px 4px #152b421a; }
+html[data-theme=dark] #appMain :is(#themeOptions, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) { background: var(--metal-face); border-color: var(--metal-border); box-shadow: var(--metal-shadow); }
+html[data-theme=dark] #appMain :is(#themeOptions, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before { background: var(--metal-selected); border-color: var(--metal-border); box-shadow: inset 0 1px 0 #eaf3ff4d, inset 0 -1px 0 #05080d66, 0 2px 4px #00000033; }
 html[data-theme] #appMain #appHeader #themeCycle, html[data-theme] #appMain #appHeader #themeCycle .account-icon { background: var(--metal-selected); border-color: var(--metal-border); box-shadow: var(--metal-shadow); }
-#appMain #appHeader #themeOptions button:is(:hover, :focus-visible, :active) { transform: none; box-shadow: none; }
+#appMain :is(#appHeader #themeOptions, #knowledgePanel .graph-slider) button:is(:hover, :focus-visible, :active) { transform: none; box-shadow: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-theme] #appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) { background: var(--metal-fallback); }
+  html[data-theme] #appMain :is(#themeOptions, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) { background: var(--metal-fallback); }
 }
 
 
@@ -1223,7 +1240,7 @@ html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed]:no
 html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed]:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
 @media(max-width:600px) { html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed] { padding-inline:2px; font-size:12px; } }
 
-html[data-theme=light] #appMain #themePicker {
+html[data-theme=light] #appMain :is(#themePicker, .graph-slider) {
   --metal-border: var(--line);
   --metal-face: radial-gradient(ellipse at 18% -18%, #ffffff0d, transparent 65%) padding-box,
     linear-gradient(145deg, #346173 0%, #305b6c 29%, #366274 49%, #2b5668 73%, #315d6e 100%) padding-box;
@@ -1236,7 +1253,7 @@ html[data-theme=light] #appMain #appHeader .account-icon {
   border-color: var(--line);
   box-shadow: 0 1px 0 #ffffff22 inset, 0 1px 2px #10253626;
 }
-html[data-theme=light] #appMain #appHeader #themeOptions button[aria-pressed=true] { color: #fff; }
+html[data-theme=light] #appMain :is(#appHeader #themeOptions, #knowledgePanel .graph-slider) button[aria-pressed=true] { color: #fff; }
 html[data-theme=light] #appMain .nav button:focus-visible,
 html[data-theme=light] #appMain #appHeader .account-control:focus-visible { outline-color: #c7dde8; }
 
@@ -1285,7 +1302,7 @@ html[data-theme=dark] body.workspace-ready {
       --control-border: transparent;
       --control-active-border: transparent;
     }
-    html[data-theme=dark] #appMain .nav {
+    html[data-theme=dark] #appMain :is(.nav, .graph-slider) {
       --control-background: linear-gradient(120deg, #ffffff26, #424b57 32%, #5d6978 72%, #454e5a) border-box border-area, linear-gradient(155deg, #252e38, #151b23);
       --control-active-background: linear-gradient(120deg, #515e6c, #758492 72%, #5d6978) border-box border-area, linear-gradient(155deg, #324150, #222c37);
       --control-border: transparent;
@@ -1321,14 +1338,14 @@ html[data-theme=dark] #appMain input[type=file]::file-selector-button {
   border: 1px solid #9ba5af;
   box-shadow: var(--control-shadow);
 }
-html[data-theme=dark] #appMain :is(#themePicker, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) {
+html[data-theme=dark] #appMain :is(#themePicker, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) {
   --metal-face: linear-gradient(145deg, #1e252e, #151b22);
   --metal-border: #808c9766;
   --metal-selected: var(--control-active-background);
   --metal-shadow: var(--control-shadow);
   --metal-fallback: #151b22;
 }
-html[data-theme=dark] #appMain :is(#themeOptions, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before,
+html[data-theme=dark] #appMain :is(#themeOptions, .graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters)::before,
 html[data-theme=dark] #appMain #appHeader #themeCycle,
 html[data-theme=dark] #appMain #appHeader #themeCycle .account-icon {
   border-color: var(--control-active-border);
@@ -1336,7 +1353,7 @@ html[data-theme=dark] #appMain #appHeader #themeCycle .account-icon {
 }
 html[data-theme=dark] #appMain #filterSeverity { --severity-selection-border: #c1c8cf; }
 html[data-theme] #appMain #filterSeverity::before { border-color: var(--severity-selection-border); }
-html[data-theme=dark] #appMain #appHeader #themeOptions button[aria-pressed=true] { color: #eff2f2; }
+html[data-theme=dark] #appMain :is(#appHeader #themeOptions, #knowledgePanel .graph-slider) button[aria-pressed=true] { color: #eff2f2; }
 html[data-theme=dark] #appMain :is(.btn, .dropzone .pick, .material-review button, .finding-ai-btn, .ai-prompts button, .graph-toolbar button, .inspector-tabs button):not(:disabled):not([aria-disabled=true]):focus-visible,
 html[data-theme=dark] #appMain #appHeader .account-control:focus-visible {
   outline: 2px solid #bbc5ce;
@@ -2242,7 +2259,6 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 /* Give node conversations a full-height workspace with a pinned composer. */
 #knowledgePanel .graph-workspace{grid-template-columns:minmax(0,1.05fr) minmax(420px,1fr);align-items:stretch}
 #knowledgePanel .graph-inspector{display:flex;flex-direction:column;min-height:0;height:auto;max-height:none}
-#knowledgePanel .inspector-tabs{flex:none;padding:12px 16px;gap:8px}
 #knowledgePanel :is(.graph-toolbar, .inspector-tabs, .ai-prompts, .graph-question-modes) button {
   display: inline-flex;
   align-items: center;
@@ -2259,7 +2275,8 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 #knowledgePanel .inspector-tabs button [aria-hidden="true"] { flex: none; }
 #knowledgePanel #graphAssistant:not([hidden]){display:flex;flex:1;min-height:0;max-height:none;overflow:hidden;flex-direction:column;padding:0}
 #knowledgePanel #knowledgeDetail{flex:1;min-height:0;max-height:none;overflow:auto;padding:20px}
-#knowledgePanel #graphAIContext{flex:none;margin:0;padding:12px 20px;border:0;border-bottom:1px solid var(--line);border-radius:0; border-shape: none;background:transparent;font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+#knowledgePanel #graphContextRow{flex:none;display:flex;align-items:center;padding:0 10px 6px 14px;gap:6px;border-bottom:1px solid var(--line)}
+#knowledgePanel #graphAIContext{flex:1;min-width:0;margin:0;padding:3px 0;border:0;border-radius:0; border-shape: none;background:transparent;font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
 #knowledgePanel #graphAIStatus:not([hidden]){flex:none;margin:12px 20px 0;padding:8px 10px}
 #knowledgePanel .ai-prompts{flex:none;padding:12px 20px 0;gap:8px}
 #knowledgePanel .ai-prompts button{font-size:12px;padding:7px 10px}
@@ -2268,20 +2285,67 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 #knowledgePanel .ai-answer:first-child{border-top:0;margin-top:0}
 #knowledgePanel .ai-question{font-size:14px;line-height:1.7}
 #knowledgePanel .ai-text{font-size:14px;line-height:1.9}
-#knowledgePanel #graphQuestionForm{flex:none;margin:0;padding:14px 20px 16px;border-top:1px solid var(--line)}
-#knowledgePanel #graphQuestion{display:block;box-sizing:border-box;min-height:78px;height:78px;max-height:150px;width:100%;margin:0;resize:vertical;font-size:14px;padding:12px}
-#knowledgePanel .graph-compose-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:10px}
-#knowledgePanel #graphSend,#knowledgePanel #graphStop{width:auto;min-width:90px;margin:0;padding:9px 18px;font-size:13px}
+#knowledgePanel #graphQuestionForm{flex:none;margin:0;padding:8px 16px 16px;position:relative;container-type:inline-size}
+#appMain #knowledgePanel #graphComposer{
+  display:flex;align-items:flex-end;gap:5px;padding:7px;border-radius:27px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  box-shadow:0 2px 8px #10253612;transition:border-color .15s;
+}
+html[data-theme=dark] #appMain #knowledgePanel #graphComposer{background:#20252b;border-color:#ffffff1f}
+#appMain #knowledgePanel #graphComposer:focus-within{border-color:color-mix(in srgb,var(--ink) 36%,transparent)}
+#appMain #knowledgePanel #graphComposer #graphQuestion{
+  field-sizing:content;flex:1 1 auto;min-width:0;width:0;min-height:38px;height:auto;max-height:158px;
+  margin:0;padding:7px 5px;resize:none;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin;
+  font:inherit;font-size:16px;line-height:24px;color:inherit;background:transparent;
+  border:0;border-radius:0;border-shape:none;box-shadow:none;outline:none;
+}
+#graphComposer #graphQuestion::placeholder{color:var(--ink-3);opacity:1}
+#graphComposer #graphQuestion:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appMain #knowledgePanel #graphComposer button{
+  display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;
+  height:38px;min-height:0;width:38px;min-width:0;padding:0;margin:0;border:0;
+  border-radius:50%;corner-shape:round;border-shape:none;box-shadow:none;
+  background:transparent;color:inherit;font:inherit;cursor:pointer;transform:none;
+}
+#appMain #knowledgePanel #graphComposer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#appMain #knowledgePanel #graphComposer button:enabled:hover,
+#appMain #knowledgePanel #composerPlus[aria-expanded=true]{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#knowledgePanel .composer-anchor{position:relative}
+#knowledgePanel #composerTools{
+  position:absolute;bottom:calc(100% + 6px);left:0;z-index:8;width:min(100%,340px);
+  padding:7px;border:1px solid var(--line);border-radius:18px;background:var(--card);
+  box-shadow:0 8px 32px #0002,0 2px 6px #0001;
+}
+html[data-theme=dark] #knowledgePanel #composerTools{background:#292d32}
+#appMain #knowledgePanel #composerTools button{
+  display:flex;align-items:center;gap:10px;width:100%;padding:11px 10px;border:0;
+  background:transparent;box-shadow:none;border-radius:12px;color:var(--ink);font-size:14px;
+  text-align:left;cursor:pointer;transform:none;white-space:nowrap;
+}
+#appMain #knowledgePanel #composerTools button:enabled:is(:hover,:focus-visible){
+  background:color-mix(in srgb,var(--ink) 10%,transparent);
+}
+#knowledgePanel #composerTools button:disabled{opacity:.58;cursor:default}
+#composerTools small{color:var(--ink-2);font-size:13px;white-space:normal}
+#composerTools svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#appMain #knowledgePanel #graphComposer :is(#graphSend,#graphStop){background:#306cd6;color:white}
+#appMain #knowledgePanel #graphComposer :is(#graphSend,#graphStop):hover{background:#245abb}
+#appMain #knowledgePanel #graphComposer button:disabled{opacity:.48;cursor:default}
+#appMain #knowledgePanel #graphComposer #graphStop:not([hidden]) + #graphSend{display:none}
+#appMain #knowledgePanel #graphComposer button:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
+#appMain #knowledgePanel #graphComposer:has(#composerPlus[hidden]){padding-left:14px}
+@container(max-width:275px){#appMain #knowledgePanel #composerTools button{display:grid;grid-template-columns:19px 1fr;row-gap:2px}
+  #composerTools small{grid-column:2}}
 #knowledgePanel .ai-reference-scope,#knowledgePanel .ai-reason-summary{border-color:var(--line)}
 #knowledgePanel .ai-retrieval-process{max-height:360px}
 #knowledgePanel .ai-reference-scope summary,#knowledgePanel .ai-reason-summary summary{color:var(--ink-2)}
 
 @media(max-width:1150px) and (min-width:951px){#knowledgePanel .graph-workspace{grid-template-columns:minmax(0,1fr) minmax(380px,1fr)}}
-@media(max-width:950px){#knowledgePanel .graph-workspace{grid-template-columns:1fr}#knowledgePanel .graph-inspector{height:640px;max-height:none}#knowledgePanel #graphMessages{min-height:180px}}
-@media(max-width:520px){#knowledgePanel .graph-inspector{height:620px}#knowledgePanel .inspector-tabs{padding:10px 12px}#knowledgePanel #graphAIContext{padding:12px 16px}#knowledgePanel .ai-prompts{padding:10px 16px 0}#knowledgePanel #graphMessages{padding:8px 16px 16px}#knowledgePanel #graphQuestionForm{padding:12px 16px 14px}#knowledgePanel #graphQuestion{font-size:16px}}
+@media(max-width:950px){#knowledgePanel .graph-workspace{grid-template-columns:1fr}#knowledgePanel .graph-inspector{height:clamp(680px,90dvh,960px);max-height:none}#knowledgePanel #graphMessages{min-height:180px}}
+@media(max-width:520px){#knowledgePanel .graph-inspector{height:clamp(650px,92dvh,900px)}#knowledgePanel #graphContextRow{padding-inline:10px}#knowledgePanel .ai-prompts{padding:10px 16px 0}#knowledgePanel #graphMessages{padding:8px 16px 16px}#knowledgePanel #graphQuestionForm{padding:12px 16px 14px}#knowledgePanel #graphQuestion{font-size:16px}}
 
 @media(min-width:951px){
-  #knowledgePanel .graph-workspace{height:clamp(680px,78vh,860px);grid-template-rows:minmax(0,1fr)}
+  #knowledgePanel .graph-workspace{height:clamp(740px,94dvh,1150px);grid-template-rows:minmax(0,1fr)}
   #knowledgePanel .graph-stage{display:flex;flex-direction:column;min-height:0}
   #knowledgePanel .graph-stage-heading,#knowledgePanel .graph-toolbar,#knowledgePanel .graph-legend,#knowledgePanel .graph-hint{flex:none}
   #knowledgePanel .graph-toolbar{align-self:flex-start}
@@ -2290,10 +2354,7 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 }
 
 /* Public RAG shares the enlarged node conversation surface. */
-#knowledgePanel .graph-question-modes{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none}
 #knowledgePanel .graph-question-modes[hidden]{display:none}
-#knowledgePanel .graph-question-modes button{flex:1;min-width:0;border:1px solid var(--line);border-radius:calc(8px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(8px);background:transparent;color:var(--ink-2);padding:8px;font-size:12px;cursor:pointer}
-#knowledgePanel .graph-question-modes button[aria-pressed=true]{background:var(--control-field-face,#eef4fd);color:var(--ink);font-weight:600}
 #knowledgePanel .ai-rag-source{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:calc(10px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(10px);font-size:12px;overflow-wrap:anywhere}
 #knowledgePanel .ai-rag-source summary{cursor:pointer;line-height:1.7;color:var(--ink-2)}
 #knowledgePanel .ai-rag-source a{color:var(--ink-2)}
@@ -2353,22 +2414,10 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 #knowledgePanel .rag-card-actions .btn{min-height:38px;width:100%;border-radius:20px;display:flex;justify-content:center;align-items:center;text-align:center}
 #knowledgePanel .rag-card-confirm:disabled{opacity:.55;cursor:default}
 #knowledgePanel #graphAssistant:has(.rag-card) .ai-prompts{display:none}
-#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestionForm {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:center;
-  gap:8px;
-}
-#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestionForm>div:not(.graph-compose-actions){grid-column:1/-1}
-#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestion{min-height:46px;height:46px}
-#knowledgePanel #graphAssistant:has(.rag-card) #graphQuestion:focus{height:78px}
-#knowledgePanel #graphAssistant:has(.rag-card) .graph-compose-actions{margin:0;flex-wrap:wrap;max-width:94px}
-#knowledgePanel #graphAssistant:has(.rag-card) #graphSend:disabled{display:none}
 @media(max-width:950px){
   #knowledgePanel .graph-inspector:has(.rag-card){height:clamp(620px,94dvh,830px)}
 }
 #knowledgePanel #graphMessages{min-height:120px}
-@media(max-width:520px){#knowledgePanel .graph-question-modes{padding:10px 12px}}
 
 #ruleAdmin .rule-editor-head{flex-wrap:wrap}#ruleAdmin .rule-editor-head>div{flex:1 1 240px}
 
@@ -2419,34 +2468,89 @@ html[data-theme] #appMain #inviteAdmin #inviteOrgTypeOptions button:focus-visibl
 @media(max-width:640px){.probe-billing-credentials .probe-provider-row{grid-template-columns:1fr}}
 
 /* In-place task references for the knowledge assistant. */
-#knowledgePanel #graphQuestionForm{position:relative}
 #knowledgePanel #graphAssistant [hidden]{display:none!important}
-#knowledgePanel #taskPicker{position:absolute;z-index:8;bottom:62px;left:12px;right:12px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);box-shadow:0 12px 36px #0002}
+#knowledgePanel #taskPicker{position:absolute;z-index:8;bottom:calc(100% - 4px);left:12px;right:12px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);box-shadow:0 12px 36px #0002}
 #knowledgePanel #taskSearch{box-sizing:border-box;width:100%;margin:0 0 6px}
 #knowledgePanel #taskChoices{max-height:min(246px,32vh);overflow:auto}
 #knowledgePanel .task-choice{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none;color:var(--ink);font-size:13px;line-height:1.5;padding:10px;white-space:normal;overflow-wrap:anywhere}
 #knowledgePanel .task-choice:hover{background:var(--control-field-face)}
 #knowledgePanel .task-choice small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
-#knowledgePanel .task-chip{display:flex;align-items:center;gap:4px;margin-bottom:5px;padding:2px 6px;background:var(--control-field-face);border-radius:9px;border:1px solid var(--line)}
+#knowledgePanel .task-chip{display:flex;align-items:center;gap:4px;max-width:100%;padding:1px 4px 1px 8px;border-radius:18px;border:1px solid var(--line)}
 #knowledgePanel .task-chip button{padding:4px;min-width:0;min-height:26px;background:none;box-shadow:none;border:0;color:var(--ink);font-size:12px}
-#knowledgePanel .task-chip button:first-child{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
-#knowledgePanel .task-chip button:last-child{font-size:18px;width:26px}
-#knowledgePanel #taskChips{max-height:87px;overflow:auto}
-#knowledgePanel #attachTask,#knowledgePanel #addTaskFile,#knowledgePanel #graphAIContext button{min-width:0;width:auto;padding:6px 9px;min-height:30px;font-size:12px}
-#knowledgePanel #attachTask{margin-right:auto}
+#knowledgePanel .task-chip button:first-child{flex:1 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+#knowledgePanel .task-chip button:last-child{flex:none;font-size:18px;width:26px}
+#chatFileDialog h2{margin:0 0 8px;font-size:21px}
+#chatFileDialog p{font-size:14px;line-height:1.7;overflow-wrap:anywhere;margin:8px 0}
+#chatFileDialog #chatFilePick{width:100%;padding:20px 12px;margin:10px 0 2px;border:1px dashed var(--ink-2,#748595);border-radius:12px;background:var(--control-field-face);color:inherit;cursor:pointer;font-size:15px}
+#chatFileDialog .core-delete-actions button{padding:9px 16px}
+#chatFileDialog .core-delete-actions{padding-top:8px}
+#chatFileError{color:var(--danger,#c54638)}
+#knowledgePanel .task-chip .chat-file-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;padding-left:4px}
+#knowledgePanel #taskChips:not([hidden]){display:flex;flex-wrap:wrap;gap:5px;max-height:78px;overflow:auto;margin:0 3px 8px;scrollbar-width:thin}
+#knowledgePanel #graphAIContext button{min-width:0;width:auto;padding:6px 9px;min-height:30px;font-size:12px}
 #knowledgePanel .task-mode #graphMessages{min-height:110px}
-#knowledgePanel .task-mode #graphAIContext{white-space:normal;padding:8px 16px}
-#knowledgePanel .task-mode #graphAIContext button{float:right}
-#knowledgePanel .task-mode #graphQuestion{height:58px;min-height:48px}
+#knowledgePanel .task-mode #graphAIContext{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;white-space:normal;text-align:left}
+#knowledgePanel .task-mode #graphAIContext button{margin-left:auto}
+@media(max-width:520px){
+  #knowledgePanel .task-mode #graphAIContext{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #knowledgePanel .task-mode #graphAIContext>:is(strong,span){grid-column:1;min-width:0}
+  #knowledgePanel .task-mode #graphAIContext button{grid-row:1 / span 3;grid-column:2}
+}
 #knowledgePanel .task-mode:has(#taskChips[hidden]) .ai-prompts{display:none}
-#knowledgePanel #graphAssistant:has(.rag-card) #attachTask{font-size:11px}
 #appMain #knowledgePanel #taskPicker input{border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--ink);background:var(--control-field-face);font-size:13px}
 #appMain #knowledgePanel .task-chip button,#appMain #knowledgePanel .task-choice{background:transparent;box-shadow:none;border:0;cursor:pointer}
 #appMain #knowledgePanel .task-choice:disabled{opacity:.55;cursor:default}
 #appMain #knowledgePanel .task-choice:enabled:hover,#appMain #knowledgePanel .task-chip button:hover{background:var(--control-field-face)}
 #appMain #knowledgePanel .task-chip button{padding-block:2px;min-height:25px}
 #appMain #knowledgePanel .task-chip{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-#appMain #knowledgePanel .graph-question-modes button[aria-pressed=true]{background:color-mix(in srgb,#3977ee 14%,var(--card));border-color:#5588dd66}
 #appMain #knowledgePanel .task-mode #graphAIContext{font-size:12px}
-#knowledgePanel .graph-question-modes button{white-space:nowrap;padding-inline:7px}
-#knowledgePanel #graphAssistant .graph-compose-actions{flex-wrap:wrap;gap:5px}
+
+/* Keep the graph visible beside the conversation until the reader expands it. */
+@media(min-width:951px){
+  #knowledgePanel .graph-workspace:not(.graph-expanded):has(#graphAssistant:not([hidden])){
+    grid-template-columns:minmax(340px, .8fr) minmax(400px, 1fr);
+  }
+}
+#knowledgePanel .graph-workspace.graph-expanded{grid-template-columns:minmax(0,1fr)}
+#knowledgePanel .graph-expanded .graph-stage{display:none}
+#knowledgePanel .graph-expanded .graph-inspector{width:100%;max-width:1120px;justify-self:center;box-sizing:border-box}
+#knowledgePanel .graph-expanded #graphMessages,#knowledgePanel .graph-expanded #graphQuestionForm{
+  width:100%;max-width:900px;box-sizing:border-box;margin-inline:auto;
+}
+#knowledgePanel .inspector-head{display:flex;align-items:center;gap:8px;padding:10px 14px 0;flex:none}
+#knowledgePanel .inspector-head:has(+ #knowledgeDetail:not([hidden])){padding-bottom:10px;border-bottom:1px solid var(--line)}
+#appMain #knowledgePanel #inspectorExpand{
+  display:grid;place-items:center;flex:none;min-width:36px;height:36px;padding:0;border:0;
+  background:transparent;box-shadow:none;color:var(--ink-2);cursor:pointer;
+}
+#appMain #knowledgePanel #inspectorExpand:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+#inspectorExpand[aria-expanded=false] path:last-child,#inspectorExpand[aria-expanded=true] path:first-child{display:none}
+#appMain #knowledgePanel .graph-slider{
+  --segment-count:2; --segment-gaps:8px;
+  position:relative; grid-template-columns:repeat(var(--segment-count),minmax(0,1fr));
+  touch-action:pan-y; user-select:none;
+}
+html[data-theme=light] #appMain .graph-slider{--line:#87abb9;--ink-2:#d6e5ec}
+#appMain #knowledgePanel .inspector-tabs{flex:1;min-width:0}
+#appMain #knowledgePanel .graph-question-modes{flex:none;margin:7px 14px 8px}
+#appMain #knowledgePanel .graph-slider[hidden]{display:none}
+#appMain #graphQuestionModes:has(#graphAskTask:not([hidden])){--segment-count:3;--segment-gaps:10px}
+#appMain #knowledgePanel .graph-slider:has(button:nth-child(2)[aria-pressed=true]){--theme-index:1}
+#appMain #graphQuestionModes:has(#graphAskNode[aria-pressed=true]){--theme-index:calc(var(--segment-count) - 1)}
+#appMain #knowledgePanel .graph-slider button{
+  min-height:36px; font-size:14px; margin:0; box-shadow:none; transform:none;
+}
+#appMain #knowledgePanel .graph-question-modes button{min-height:36px;font-size:13px}
+#appMain #knowledgePanel .graph-slider button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+#appMain #knowledgePanel .graph-slider::before{box-sizing:border-box}
+#knowledgePanel .ai-prompts{padding-top:8px}
+#knowledgePanel .ai-prompts:has(+ #graphMessages .ai-answer){display:none}
+@media(max-width:520px){
+  #knowledgePanel .inspector-head{padding:9px 10px 0;gap:4px}
+  #appMain #knowledgePanel .graph-question-modes{margin-inline:10px}
+  #appMain #knowledgePanel .graph-question-modes button{font-size:12px}
+}
+@media(max-width:360px){
+  #knowledgePanel #graphQuestionModes button svg{display:none}
+  #knowledgePanel #graphQuestionForm{padding:10px 12px 12px}
+}

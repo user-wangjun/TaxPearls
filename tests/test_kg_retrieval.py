@@ -1101,6 +1101,39 @@ class CoreReportTests(unittest.TestCase):
         self.assertEqual(saved['status'], 'reviewed_clues')
         self.assertEqual(saved['batch_summary']['status'], 'completed')
 
+    def test_chat_files_only_nominate_cited_originals_and_leave_task_unchanged(self):
+        tid, checked = self.checked()
+        base = "/api/enterprise/input-tasks/" + tid
+        revision = checked["revision"]
+        fingerprint = checked["bundle"]["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
+        question = dict(question="合同说明有什么依据？", rule_id="@task", expected_revision=revision)
+        files = [("files", ("其他.csv", b"note,value\nother,unused\n")),
+                 ("files", ("合同.csv", b"note,value\ncontract,source wording\n"))]
+
+        def send():
+            return self.client.post(base + "/investigation/files", data={"question": json.dumps(question)}, files=files)
+
+        with (
+            patch("webapp.knowledge_evidence.acceptance_gate",
+                  return_value={"passed": True, "model_fingerprints": [fingerprint]}),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json", return_value=({"answer": "需核实。", "citations": ["附件2"]}, "test")) as ai,
+        ):
+            response = send()
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            self.assertEqual(result["used_files"], [1])
+            self.assertEqual(result["citations"]["附件2"]["title"], "合同.csv")
+            self.assertIn("source wording", ai.call_args.args[1]["资料"]["附件2"]["text"])
+            ai.return_value = ({"answer": "未使用。", "citations": ["本项"]}, "test")
+            self.assertEqual(send().json()["used_files"], [])
+            files[0] = ("files", ("敏感.csv", b"note,value\nnumber,12345678901234567890\n"))
+            self.assertEqual(send().status_code, 422)
+            question["expected_revision"] = revision - 1
+            self.assertEqual(send().status_code, 409)
+            self.assertEqual(ai.call_count, 2)
+        self.assertEqual(self.client.get(base).json()["revision"], revision)
+
     def test_extra_upload_requires_recheck_and_report_keeps_trace_and_previous_version(self):
         tid, checked = self.checked()
         base = "/api/enterprise/input-tasks/" + tid

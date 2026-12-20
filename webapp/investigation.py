@@ -1,16 +1,20 @@
 """Task-scoped follow-ups. Only server snapshots can supply evidence."""
 
+import hashlib
 import json
 import re
 from urllib.parse import urlsplit
 
-from fastapi import Cookie, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import Cookie, HTTPException, Request
+from pydantic import BaseModel, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
-from src import core_materials, risk_changes
-
+from src import core_mapping, core_materials, risk_changes
+from src.input_errors import InputError
 from src.kg_retrieval import outbound
 from webapp import core_inputs, core_record_index, knowledge, knowledge_evidence, material_batches as batches
+from webapp.uploads import multipart
 
 
 class Attachment(BaseModel):
@@ -258,6 +262,30 @@ def _context(store, user, payload, body, rid, *, search_previous=True):
     return refs, previous
 
 
+def _attachment_refs(files, question):
+    """Read local excerpts only. No OCR, mapping calls or task writes before citation."""
+    refs, metadata = {}, {}
+    terms = set(re.findall(r"\d+|[\u4e00-\u9fff]{2}", question))
+    batches.validate_uploads(files, wait=True)
+    for i, (name, raw) in enumerate(files, 1):
+        kind = "supporting_material"
+        core_materials.validate_upload_content(raw, name, kind)
+        digest = hashlib.sha256(raw).hexdigest()
+        mapper = core_mapping.Mapper(None, None, None, digest)
+        doc = core_materials.parse(raw, name, kind, digest, mapper)
+        rows = doc["excerpts"]
+        if not rows:
+            raise InputError(f"附件{i}未提取到文字，请改用文字版 PDF 或表格。")
+        ranked = sorted(rows[1:], key=lambda row: sum(t in row["text"] for t in terms), reverse=True)
+        excerpt = "\n".join(f'{r["source_position"]}：{r["text"][:800]}' for r in [rows[0], *ranked[:7]])
+        if outbound.sensitive_reasons(" " + " ".join(excerpt.split())):
+            raise InputError(f"附件{i}可能含税号、发票号或凭证，请先脱敏。")
+        key = f"附件{i}"
+        refs[key] = {"text": excerpt[:2400], "validity": "待核实，仅为本轮摘录"}
+        metadata[key] = {"title": name, "file_sha256": digest}
+    return refs, metadata
+
+
 def _answer(prompt):
     base, _, _ = knowledge.ai_config()
     url = urlsplit(base)
@@ -273,6 +301,7 @@ def _answer(prompt):
         "本次只有部分资料摘要，不声称查遍全部记录或原件。整次任务先看任务概览，跨期严格遵循跨期对比，"
         "无法比较不得推断变化，风险消失不代表已整改。"
         "不能改写核查结果、认定政策适用、声称已修改或已核实口述。信息不足时明确缺口和所需材料。"
+        "仅在实际使用本轮附件时引用对应的附件编号，无关附件不要引用。"
         '返回JSON {"answer":"简明回答","citations":["本项"]}，引用只能用资料中的键。',
         prompt,
         "调查回答生成失败。",
@@ -308,12 +337,43 @@ def register(app, get_store, get_user, allow):
 
     @app.post(path)
     def ask(task_id: str, body: Question, session: str | None = Cookie(None, alias="taxpearls_session")):
+        return respond(task_id, body, session, {}, {})
+
+    @app.post(path + "/files")
+    async def ask_files(task_id: str, request: Request, session: str | None = Cookie(None, alias="taxpearls_session")):
+        user = get_user(session)
+        allow(user, "org_admin", "accountant")
+
+        def check_task(revision):
+            with get_store().connect() as db:
+                batch = batches._authorize(db, user, task_id)
+                if batch["revision"] != revision:
+                    raise HTTPException(409, "任务已变化，请刷新后再提问。")
+
+        async with multipart(request, max_files=3, total_limit=batches.MAX_TOTAL, material_store=get_store(),
+                             material_actor=user) as form:
+            try:
+                body = Question.model_validate_json(form.get("question", ""))
+            except (ValidationError, TypeError):
+                raise HTTPException(422, "请核对问题及检查任务。") from None
+            await run_in_threadpool(check_task, body.expected_revision)
+            files = [(f.filename or "", await f.read()) for f in form.getlist("files") if isinstance(f, UploadFile)]
+            if not files or any(n.rsplit(".", 1)[-1].lower() not in {"pdf", "xls", "xlsx", "csv", "tsv"} for n, _ in files):
+                raise HTTPException(422, "请选择文字版 PDF、Excel、CSV 或 TSV 文件。")
+            try:
+                attachment_refs, metadata = await run_in_threadpool(_attachment_refs, files, body.question)
+            except (InputError, batches.MaterialStorageError, ValueError) as exc:
+                raise HTTPException(422, str(exc)) from None
+        del files
+        return await run_in_threadpool(respond, task_id, body, session, attachment_refs, metadata)
+
+    def respond(task_id, body, session, attachment_refs, metadata):
         store, user = get_store(), get_user(session)
         allow(user, "org_admin", "accountant")
         view = batches.read_current(store, user, task_id)
         if body.expected_revision != view["revision"]:
             raise HTTPException(409, "任务已变化，请刷新后再提问。")
-        payload = core_inputs.latest(view)
+        payload = core_inputs.latest(view, writable=bool(attachment_refs))
         companions = {a.task_id: a.revision for a in body.attachments}
         if (
             task_id in companions
@@ -364,7 +424,13 @@ def register(app, get_store, get_user, allow):
             "资料": refs,
             "此前分析": [c["text"] for c in ai.get("assessments", [])[:4]] if ai.get("validated") else [],
         }
+        refs.update(attachment_refs)
         text, citations = _answer(prompt)
+        used = []
+        for index, (key, source) in enumerate(metadata.items()):
+            if key in citations:
+                citations[key] = {**citations[key], **source}
+                used.append(index)
         if body.rule_id == "@task":
             citations["任务概览"] = refs["任务概览"]
             if companions:
@@ -386,4 +452,4 @@ def register(app, get_store, get_user, allow):
             record["dialog_id"] = batches._event(
                 db, batch, user, "check_dialog", dict(record, client_id=batch["client_id"])
             )
-        return record
+        return {**record, "used_files": used} if attachment_refs else record

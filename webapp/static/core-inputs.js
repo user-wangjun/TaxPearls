@@ -1185,5 +1185,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     }
     return opened;
   }
-  return {refresh,reset,openTask};
+  function applyChatTask(task){
+    if(current?.id!==task.id||task.revision<=current.revision||busy||dirty||scopeDirty||uploadRun||waitingUploads.length)return;
+    current=task;render();
+  }
+  return {refresh,reset,openTask,applyChatTask};
 }
