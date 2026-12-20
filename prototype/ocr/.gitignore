@@ -1,0 +1,10 @@
+*
+!.gitignore
+!README.md
+!requirements.txt
+!/*.py
+!return_layouts.json
+!legacy_grid.json
+!models/
+!models/digits.onnx
+private*.py
