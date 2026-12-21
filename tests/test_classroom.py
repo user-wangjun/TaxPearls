@@ -609,7 +609,7 @@ class ClassroomTests(unittest.TestCase):
         self.assertIn('createTrainingClassroom',script.text)
         page=self.client.get('/').text
         self.assertNotIn('src="/classroom.js?',page)
-        self.assertIn('load("classroom.js")',self.client.get('/console.js').text)
+        self.assertRegex(self.client.get('/console.js').text, r'trainingPanel:\s*\[[^\]]*"classroom\.js"')
         for control in ['classRoster','paperDraft','paperDetail','paperClass','assignmentDeadline','exerciseDeadlineStatus']:
             self.assertIn('id="'+control+'"',page)
 
