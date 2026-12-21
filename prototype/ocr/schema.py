@@ -14,7 +14,7 @@ cells, ``finance`` at page level) but the common keys are always present.
 from __future__ import annotations
 
 KINDS = {"invoice", "balance", "bank", "declaration", "unknown"}
-ROUTES = {"native", "ocr", "abstain"}
+ROUTES = {"native", "ocr", "xlsx", "abstain"}
 ROUTE_ALIASES = {"target": "ocr", "scan": "ocr", "blank": "abstain"}
 FORM_TYPES = {"main", "supplement"}
 
@@ -169,7 +169,12 @@ if __name__ == "__main__":
     for name in sys.argv[1:]:
         path = Path(name)
         for target in sorted(path.glob("*.json") if path.is_dir() else [path]):
-            if target.name in ("score.json", "review.json", "materials.json"):
+            if target.name in (
+                "score.json",
+                "review.json",
+                "materials.json",
+                "preview.json",
+            ):
                 continue
             data = json.loads(target.read_text(encoding="utf8"))
             pages = data if isinstance(data, list) else [data]

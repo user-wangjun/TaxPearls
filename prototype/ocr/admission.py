@@ -1,5 +1,22 @@
 """Offline screening only. Never certify a complete filing package."""
 
+import sys
+
+
+def offline(event, args):
+    if event in {
+        "socket.connect",
+        "socket.getaddrinfo",
+        "socket.sendto",
+        "subprocess.Popen",
+        "os.system",
+    }:
+        raise PermissionError("local cleaning only")
+
+
+if __name__ == "__main__":
+    sys.addaudithook(offline)
+
 import argparse
 import hashlib
 import json
@@ -13,7 +30,10 @@ from auto_fields import Automatic, clean
 from finance import ledger_sum
 from main import engine, pdf
 from materials import export
-from pages import read_page
+from source_preview import preview
+from readiness import assess, Controls
+from cross_checks import reconcile
+from local_inputs import pdf_page, workbook
 from schema import page
 
 
@@ -87,7 +107,7 @@ def review(batch, company="", tax_id="", start="", end=""):
                     reasons.add("no_evidence")
                 continue
             rows = {k.split(".")[0] for k in v if "." in k}
-            if not rows:
+            if not rows and d["profile"] != "invoice_summary":
                 reasons.add("no_rows")
             try:
                 if d["kind"] == "invoice":
@@ -138,6 +158,7 @@ def review(batch, company="", tax_id="", start="", end=""):
                         reasons.add("missing_identity")
                     if (
                         company
+                        and v.get("company")
                         and v.get("company") != clean(company)
                         or tax_id
                         and v.get("tax_id")
@@ -180,7 +201,7 @@ def review(batch, company="", tax_id="", start="", end=""):
     return {
         "files": results,
         "complete": False,
-        "policy": "PDF screening only. Verify declaration, full ledgers and both invoice lists separately.",
+        "policy": "Local screening only. Verify declaration, full ledgers and both invoice lists separately.",
     }
 
 
@@ -188,16 +209,28 @@ def scan(t, path):
     try:
         if path.stat().st_size > 50 * 1024**2:
             raise ValueError("oversize")
-        with path.open("rb") as f:
-            if f.read(5) != b"%PDF-":
-                raise ValueError("not PDF")
-        with pdf.open(path) as doc:
-            if not doc.is_pdf or doc.needs_pass or not 1 <= len(doc) <= 100:
-                raise ValueError("unreadable")
-            pages = [read_page(t, p) for p in doc]
-            ledger_sum(pages)
-            return pages
-    except (OSError, ValueError, RuntimeError, cv2.error, pdf.FileDataError) as e:
+        if path.suffix.lower() == ".xlsx":
+            pages = workbook(path)
+        else:
+            with path.open("rb") as f:
+                if f.read(5) != b"%PDF-":
+                    raise ValueError("not PDF")
+            with pdf.open(path) as doc:
+                if not doc.is_pdf or doc.needs_pass or not 1 <= len(doc) <= 100:
+                    raise ValueError("unreadable")
+                pages = [pdf_page(t, p) for p in doc]
+        ledger_sum(pages)
+        return pages
+    except (
+        OSError,
+        ValueError,
+        IndexError,
+        KeyError,
+        RuntimeError,
+        ArithmeticError,
+        cv2.error,
+        pdf.FileDataError,
+    ) as e:
         return [
             page(
                 kind="unknown",
@@ -214,7 +247,15 @@ if __name__ == "__main__":
     parser.add_argument("--slot", choices=["balance", "invoice", "bank", "declaration"])
     for key in ("company", "tax-id", "start", "end"):
         parser.add_argument("--" + key, default="")
+    parser.add_argument(
+        "--controls", type=Path, help="Local independent review evidence JSON"
+    )
     args = parser.parse_args()
+    controls = (
+        Controls.model_validate_json(args.controls.read_bytes())
+        if args.controls
+        else None
+    )
     args.out.mkdir(parents=True, exist_ok=False, mode=0o700)
     cv2.setNumThreads(1)
     with engine() as reader:
@@ -235,5 +276,17 @@ if __name__ == "__main__":
         )
         (args.out / "materials.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8"
+        )
+        summary = preview(data)
+        ready = assess(data, controls)
+        (args.out / "cross_checks.json").write_text(
+            json.dumps(reconcile(data, ready, controls), ensure_ascii=False, indent=2),
+            encoding="utf8",
+        )
+        (args.out / "readiness.json").write_text(
+            json.dumps(ready, ensure_ascii=False, indent=2), encoding="utf8"
+        )
+        (args.out / "preview.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf8"
         )
         print(json.dumps(report, ensure_ascii=False))
