@@ -598,8 +598,8 @@ def register(app, get_store, get_user, allow, static_dir):
                     raise InputError("只能核对当前文件已识别的逐票进销项方向。")
                 if any(not isinstance(item, str) or item not in {"", "input", "output"} for item in directions.values()):
                     raise InputError("逐票进销项方向无效。")
-                if statuses and (options["material_type"] != "invoice_detail" or not options["original_name"].lower().endswith(".pdf") or set(statuses) - set(records)):
-                    raise InputError("只能核对当前文件已识别的PDF发票状态。")
+                if statuses and (options["material_type"] != "invoice_detail" or not (options["original_name"].lower().endswith(".pdf") or (document or {}).get("ticket_workbook")) or set(statuses) - set(records)):
+                    raise InputError("只能核对当前文件已识别的票面状态。")
                 for record_id, status in statuses.items():
                     if not isinstance(status, dict) or set(status) - {"red_letter_status", "void_status"} or any(
                         not isinstance(v, str) for v in status.values()

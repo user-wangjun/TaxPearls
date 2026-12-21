@@ -1,7 +1,8 @@
 """Local review candidates. No upload; keep original pages alongside this projection."""
 
 import hashlib
-from decimal import Decimal
+from embedded import capture
+from finance import fen, fmt
 
 TYPES = {
     "invoice": "invoice_detail",
@@ -44,6 +45,9 @@ SUMMARY = {
 }
 HEADER = {
     "invoice_type": "invoice_type",
+    "invoice_code": "invoice_code",
+    "red_letter_status": "red_letter_status",
+    "void_status": "void_status",
     "invoice_no": "number",
     "issue_date": "date",
     "seller_tax_no": "seller_id",
@@ -53,8 +57,22 @@ HEADER = {
 }
 
 
+def state(value, source):
+    if source.get("state") == "invalid":
+        return "invalid"
+    if source.get("withheld"):
+        return "withheld"
+    return "missing" if value in (None, "") else "present"
+
+
 def rows(page, tax):
     f = page["fields"]
+    meta = page["evidence"].get("units", {})
+    scale = {
+        "unit": "元" if meta.get("factor") else None,
+        "source_unit": meta.get("source_unit"),
+        "conversion_factor": meta.get("factor"),
+    }
 
     def val(k):
         return f.get(k, {}).get("value")
@@ -67,7 +85,16 @@ def rows(page, tax):
                 "form_name": page["form"]["name"],
                 "form_type": page["form"]["type"],
                 "column_scope": item["column_scope"],
-                "unit": "份" if item["column_scope"] == "份数" else "元",
+                "form_identity": page["profile"],
+                "period_start": page["form"].get("period_start"),
+                "period_end": page["form"].get("period_end"),
+                "tax_no": page["form"].get("tax_no"),
+                "company": page["form"].get("company"),
+                **(
+                    {"unit": "份", "source_unit": "份", "conversion_factor": "1"}
+                    if item["column_scope"] == "份数"
+                    else scale
+                ),
             }
             yield (
                 k,
@@ -76,11 +103,24 @@ def rows(page, tax):
                 ctx,
             )
         return
+    if page.get("profile") == "invoice_summary":
+        yield (
+            "header",
+            {
+                **HEADER,
+                "amount_excluding_tax": "sum_net",
+                "tax_amount": "sum_tax",
+                "amount_including_tax": "gross",
+            },
+            {},
+            {**scale, "grain": "invoice"},
+        )
+        return
     for n in sorted(
         {k.partition(".")[0] for k in f if k.partition(".")[0].isdigit() and "." in k},
         key=int,
     ):
-        ctx = {"unit": "元"}
+        ctx = dict(scale)
         prefix = n + "."
         if page["kind"] == "balance":
             if val(prefix + "code") == "合计" or val(prefix + "name") == "合计":
@@ -88,23 +128,25 @@ def rows(page, tax):
             period = (val("period") or "").split("至")
             if len(period) == 2:
                 ctx.update(period_start=period[0], period_end=period[1])
-            yield n, {k: prefix + v for k, v in BALANCE.items()}, {}, ctx
+            yield (
+                n,
+                {
+                    **{k: prefix + v for k, v in BALANCE.items()},
+                    "ledger_id": "ledger_id",
+                },
+                {},
+                ctx,
+            )
         elif page["kind"] == "invoice":
             links = {
                 **HEADER,
                 "amount_excluding_tax": prefix + "net",
                 "tax_amount": prefix + "tax",
             }
+            ctx["grain"] = "line"
             extra = {"invoice_line_no": n}
             if tax and (val("buyer_id") == tax) != (val("seller_id") == tax):
                 extra["direction"] = "input" if val("buyer_id") == tax else "output"
-            if all(
-                val(links[k]) is not None
-                for k in ("amount_excluding_tax", "tax_amount")
-            ):
-                extra["amount_including_tax"] = format(
-                    Decimal(val(prefix + "net")) + Decimal(val(prefix + "tax")), ".2f"
-                )
             yield n, links, extra, ctx
 
 
@@ -122,36 +164,94 @@ def export(paths, batch, report, company="", tax="", start="", end=""):
             with path.open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
         sources.append(
-            {"file_id": fid, "name": name, "sha256": digest, "material_type": typ}
+            {
+                "file_id": fid,
+                "name": name,
+                "sha256": digest,
+                "material_type": typ,
+                "checks": capture(pages),
+            }
         )
         if not typ or "wrong_slot" in review["reasons"]:
             continue
         for pg, page in enumerate(pages, 1):
             f = page["fields"]
             for row, links, extra, ctx in rows(page, tax.upper()):
-                pos = f"page {pg} / {row}"
+                pos = f"{page['evidence'].get('sheet') or f'page {pg}'} / {row}"
                 fields = dict.fromkeys(COLUMNS[kind].split())
                 evidence = {}
-                for key, k in links.items():
-                    if k not in f:
-                        continue
-                    cell = f[k]
-                    fields[key] = None if cell.get("withheld") else cell["value"]
-                    evidence[key] = {
-                        "position": pos,
-                        "source_label": k,
-                        "raw_value": cell["text"],
-                        "origin": cell["source"],
-                        "box_pt": cell["box_pt"],
-                        "confidence": cell["confidence"],
-                    }
-                    if cell.get("withheld"):
-                        evidence[key]["withheld"] = cell["withheld"]
-                if kind == "invoice" and (
-                    fields["tax_amount"] is None
-                    or fields["amount_excluding_tax"] is None
-                ):
-                    extra.pop("amount_including_tax", None)
+                extension = {}
+
+                def project(keys, dest):
+                    for key, k in keys.items():
+                        cell = f.get(k)
+                        if cell is None:
+                            dest[key] = None
+                            continue
+                        dest[key] = None if cell.get("withheld") else cell.get("value")
+                        evidence[key] = {
+                            "position": cell.get("position", pos),
+                            "source_label": k,
+                            "raw_value": cell.get("original_value", cell["text"]),
+                            "origin": cell["source"],
+                            **{
+                                name: cell[name]
+                                for name in (
+                                    "box_pt",
+                                    "confidence",
+                                    "candidate",
+                                    "amount_fen",
+                                    "withheld",
+                                    "state",
+                                    "original",
+                                    "alternative",
+                                    "second_read",
+                                )
+                                if name in cell
+                            },
+                        }
+
+                project(links, fields)
+                if kind == "invoice":
+                    extension["invoice"] = {}
+                    project(
+                        {
+                            **SUMMARY,
+                            **{name: row + "." + code for name, code in DETAIL.items()},
+                        },
+                        extension["invoice"],
+                    )
+                if kind == "balance":
+                    extension["balance"] = {}
+                    project(
+                        {
+                            **{
+                                name: row + "." + code
+                                for name, code in {
+                                    "opening_direction": "start",
+                                    "year_opening": "year",
+                                    "ytd_debit": "cum_dr",
+                                    "ytd_credit": "cum_cr",
+                                }.items()
+                            },
+                            "company": "company",
+                            "tax_no": "tax_id",
+                            "period": "period",
+                        },
+                        extension["balance"],
+                    )
+                if kind == "invoice" and ctx.get("grain") == "line":
+                    inputs = ("amount_excluding_tax", "tax_amount")
+                    if all(fields[k] is not None for k in inputs):
+                        extra["amount_including_tax"] = fmt(
+                            sum(fen(fields[k]) for k in inputs)
+                        )
+                    elif any(evidence.get(k, {}).get("withheld") for k in inputs):
+                        evidence["amount_including_tax"] = {
+                            "origin": "derived",
+                            "position": pos,
+                            "withheld": ["input_withheld"],
+                        }
                 fields.update(extra)
                 for key, value in extra.items():
                     if value is not None:
@@ -162,47 +262,33 @@ def export(paths, batch, report, company="", tax="", start="", end=""):
                         }
                 source = {
                     "file_id": fid,
+                    "page": pg,
                     "position": pos,
                     "fields": evidence,
-                    "context": {"extracted": ctx, "confirmed": {}},
+                    "context": {
+                        "extracted": {
+                            **ctx,
+                            "unit": ctx.get("source_unit"),
+                            "unit_evidence": page["evidence"].get("units"),
+                        },
+                        "confirmed": {},
+                    },
                     "confirmed_fields": {},
                 }
                 quality = {
                     "field_states": {
-                        k: "missing" if v is None or v == "" else "present"
-                        for k, v in fields.items()
+                        k: state(v, evidence.get(k, {}))
+                        for k, v in {**fields, **extension.get(kind, {})}.items()
                     },
                     "withheld_fields": [
                         k for k, v in evidence.items() if v.get("withheld")
                     ],
                     "requires_source_review": True,
+                    "review_reasons": review["reasons"],
+                    "allow_calculation": False,
                     "in_scope": None,
                     "duplicate_of": None,
                 }
-                extension = {}
-                if kind == "invoice":
-                    invoice = {}
-                    for key, k in {
-                        **SUMMARY,
-                        **{name: row + "." + code for name, code in DETAIL.items()},
-                    }.items():
-                        cell = f.get(k, {})
-                        invoice[key] = (
-                            None if cell.get("withheld") else cell.get("value")
-                        )
-                        if cell:
-                            evidence[key] = {
-                                "position": pos,
-                                "source_label": k,
-                                "raw_value": cell["text"],
-                                "origin": cell["source"],
-                                "box_pt": cell["box_pt"],
-                                "confidence": cell["confidence"],
-                            }
-                            if cell.get("withheld"):
-                                evidence[key]["withheld"] = cell["withheld"]
-                                quality["withheld_fields"].append(key)
-                    extension["invoice"] = invoice
                 records.append(
                     {
                         "id": f"{fid}:{pg}:{row}",

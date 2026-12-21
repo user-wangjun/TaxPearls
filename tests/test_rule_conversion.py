@@ -375,11 +375,23 @@ class BindingHTTPTests(unittest.TestCase):
             chat.return_value = ({"answer": "需核实。", "citations": ["伪造"]}, "test")
             self.assertEqual(self.client.post(path, json=body).status_code, 502)
             chat.return_value = ({"answer": "需核实。", "citations": ["本项"]}, "test")
+            def echo(system, wire, failure):
+                self.assertNotIn("纯合成测试规则企业", str(wire))
+                self.assertNotIn(TAX, str(wire))
+                self.assertIn("【企业-", wire["问题"])
+                self.assertIn("13%", wire["问题"])
+                return {"answer": wire["问题"], "citations": ["本项"]}, "test"
+
+            chat.side_effect = echo
             for q in [body["question"], "还差哪些资料？"]:
+                q += "纯合成测试规则企业 " + TAX + " 13%"
                 r = self.client.post(path, json=dict(body, question=q))
                 self.assertEqual(r.status_code, 200, r.text[:200])
             sent = chat.call_args.args[1]
-            self.assertEqual(sent["对话线索"][0]["question"], body["question"])
+            self.assertEqual(r.json()["answer"], q)
+            chat.side_effect = None
+            self.assertTrue(sent["对话线索"][0]["question"].startswith(body["question"]))
+            self.assertIn("【企业-", sent["对话线索"][0]["answer"])
             self.assertNotIn("15万", str(sent["资料"]))
             next_task = self.client.post(
                 "/api/enterprise/input-tasks",

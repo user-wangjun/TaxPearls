@@ -1,6 +1,9 @@
 """Offline checks on normalized OCR cells. All equation coefficients are signed units."""
 
-from money_format import money
+if __package__:
+    from .money_format import money
+else:
+    from money_format import money
 
 
 def fen(value):
@@ -191,6 +194,15 @@ def reconcile(fields, profile, reread):
     }
 
 
+def account_parents(code, codes):
+    """Return reported ancestors, respecting separators in segmented codes."""
+    return [
+        code[:i]
+        for i in range(1, len(code))
+        if code[:i] in codes and (code[i] in ".-" or code[: i + 1].isdigit())
+    ]
+
+
 def ledger_sum(pages):
     """Compare top-level accounts once per complete document, never sum parent plus child."""
     if not pages or any(d.get("profile") != "ledger" for d in pages):
@@ -223,12 +235,8 @@ def ledger_sum(pages):
         last["alerts"].append("ledger_scope")
         return
     parents = set(codes)
-    roots = [
-        r
-        for r in rows[:-1]
-        if not any(r["code"][:i] in parents for i in range(1, len(r["code"])))
-    ]
-    checks = last["finance"]["document_sum"] = {}
+    roots = [r for r in rows[:-1] if not account_parents(r["code"], parents)]
+    checks = last.setdefault("finance", {})["document_sum"] = {}
     for key in ("debit", "credit", "cum_dr", "cum_cr"):
         values = [fen(r.get(key)) for r in roots]
         actual = rows[-1].get(key)

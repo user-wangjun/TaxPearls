@@ -148,7 +148,7 @@ def reconciles(lines):
     )
 
 
-def load_recognizer():
+def load_recognizer(model_path=None):
     from rapidocr_onnxruntime.main import (
         DEFAULT_CFG_PATH,
         TextRecognizer,
@@ -158,7 +158,7 @@ def load_recognizer():
 
     cfg = update_model_path(read_yaml(DEFAULT_CFG_PATH))["Rec"]
     cfg.update(
-        model_path=OCR_MODELS["rec_model_path"],
+        model_path=model_path or OCR_MODELS["rec_model_path"],
         intra_op_num_threads=THREADS,
         inter_op_num_threads=1,
         use_cuda=False,

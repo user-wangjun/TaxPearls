@@ -119,18 +119,34 @@ def read_page(target, page):
     sparse = lines < 6 or (
         lines < 15 and np.count_nonzero((image < 220).mean(axis=0) > 0.35) < 5
     )
-    from invoice_amounts import read_invoice
+    from invoice_amounts import read_invoice, render_invoice, is_blurry
 
     tried_invoice = 1.43 < page.rect.width / max(page.rect.height, 1) < 1.55 and (
         bool(page.get_text("words"))
         or np.count_nonzero((image < 230).mean(axis=1) > 0.65) >= 4
     )
+    # Sparse item tables may also fit the electronic invoice totals grid.
+    # Try the complete header first, retaining the grid fallback on any gap.
+    table = None
+    if tried_invoice and sparse and not page.get_text("words"):
+        table = target.detect(page)
+        if (
+            table.get("profile") == "vat"
+            and all(
+                table["fields"].get(k, {}).get("value")
+                for k in ("number", "date", "sum_net", "sum_tax", "gross")
+            )
+            and not table.get("alerts")
+        ):
+            table["evidence"]["low"] = is_blurry(render_invoice(page)[0])
+            table["seconds"] = round(perf_counter() - start, 6)
+            return guard_amounts(table)
     if tried_invoice:
         invoice = read_invoice(target, page)
         if invoice:
             invoice["seconds"] = round(perf_counter() - start, 6)
             return guard_amounts(invoice)
-    result = target.detect(page) if sparse else None
+    result = table or (target.detect(page) if sparse else None)
     if result is None or result["kind"] == "unknown":
         result = vat_page(target, page) or result
     if result is None:

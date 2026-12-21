@@ -20,7 +20,7 @@ FIELDS = {
 NUMERIC = {"amount_excluding_tax", "tax_amount", "amount_including_tax", "opening_balance",
            "opening_balance_debit", "opening_balance_credit", "current_debit", "current_credit",
            "closing_balance", "closing_balance_debit", "closing_balance_credit", "declared_value"}
-ISSUES = {"record_version_conflict", "record_identity_incomplete"}
+ISSUES = {"ambiguous_ledger", "invoice_line_conflict", "record_version_conflict", "record_identity_incomplete"}
 
 
 def token(value):
@@ -49,6 +49,11 @@ def number(value):
 
 def day(value):
     return date.fromisoformat(str(value)).isoformat()
+
+
+def dimensions(record):
+    ledger = token(record.get("ledger_id")) or record.get("matched_ledger_id", "")
+    return (ledger, *(token(record.get(key)) for key in DIMENSIONS[1:]))
 
 
 def describe(record, task):
@@ -80,7 +85,7 @@ def describe(record, task):
                 if not token(record.get("account_code")):
                     return None
                 identity = [kind, start, end, token(record["account_code"]),
-                            *[token(record.get(key)) for key in DIMENSIONS]]
+                            *dimensions(record)]
             else:
                 column = record.get("column_scope") or record.get("field_sources", {}).get("declared_value", {}).get("source_label")
                 if (record.get("form_type") not in {"main", "supplement"} or not record.get("form_name")
@@ -184,18 +189,24 @@ def refresh(processing):
     """Rebuild aggregates/links after classification, with exact Decimal arithmetic."""
     from decimal import localcontext
     summaries = {}
+    counted = set()
     records = processing.get("records", [])
     for row in records:
-        if row.get("material_type") != "invoice_detail" or not row.get("in_scope") or not usable(row):
+        links = row.get("cleaning", {})
+        if (row.get("material_type") != "invoice_detail" or not row.get("in_scope") or not usable(row)
+                or links.get("included_in") or links.get("blocked")):
             continue
         key = tuple(row.get(k) for k in ("direction", "unit", "red_letter_status", "void_status"))
         group = summaries.setdefault(key, dict(zip(("direction", "unit", "red_letter_status", "void_status"), key)) |
                                      {"count": 0, "amount_excluding_tax": Decimal(0), "tax_amount": Decimal(0),
                                       "source_record_ids": [], "incomplete": False})
-        group["count"] += 1
+        ticket_id = links.get("ticket_id", row["id"])
+        if (key, ticket_id) not in counted:
+            group["count"] += 1
+            counted.add((key, ticket_id))
         group["source_record_ids"].append(row["id"])
         for field in ("amount_excluding_tax", "tax_amount"):
-            if row.get(field) is None:
+            if row.get(field) is None or field in (row.get("withheld_fields") or ()):
                 group["incomplete"] = True
             else:
                 with localcontext() as context:
@@ -211,6 +222,8 @@ def refresh(processing):
 
 def apply(processing, task, **options):
     processing["issues"] = [i for i in processing.get("issues", []) if i["code"] not in ISSUES]
+    from .material_cleaning import align_ledgers, annotate
+    align_ledgers(processing, task)
     result, issues = classify(processing.get("records", []), task, **options)
     identified = {entry["file_id"] for entry in result["records"] if entry.get("record_key")}
     uncertain = {entry["file_id"] for entry in result["records"] if entry["status"] == "unverified"}
@@ -221,6 +234,7 @@ def apply(processing, task, **options):
                                     and (i["code"] != "invoice_conflict" or i.get("source_file_id") not in conflicting))]
     processing["issues"].extend(issues)
     processing["deduplication"] = result
+    annotate(processing, task)
     refresh(processing)
     from .core_materials import scope_errors
     if (processing.get("status") not in {"parsing", "processing"}

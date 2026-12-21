@@ -12,3 +12,8 @@
 !models/ch_PP-OCRv4_rec_infer.onnx
 !models/ch_ppocr_mobile_v2.0_cls_infer.onnx
 private*.py
+!v52/
+!v52/*.py
+!v52/amount.onnx
+!v52/calibration.json
+!models/en_PP-OCRv5_rec_mobile.onnx
