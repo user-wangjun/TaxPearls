@@ -503,7 +503,7 @@ def apply_review(payload, meta, doc):
         }
         if needs_review:
             record["requires_source_review"] = not options.get("source_reviewed", False)
-        if doc["material_type"] == "invoice_detail" and options["original_name"].lower().endswith(".pdf"):
+        if doc["material_type"] == "invoice_detail" and (options["original_name"].lower().endswith(".pdf") or doc.get("ticket_workbook")):
             original = record.setdefault("parsed_invoice_statuses", {k: record.get(k) for k in ["red_letter_status", "void_status"]})
             record.update(original)
             confirmed = options.get("invoice_statuses", {}).get(record["id"], {})

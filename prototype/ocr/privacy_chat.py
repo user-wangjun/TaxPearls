@@ -3,7 +3,10 @@
 import re
 import secrets
 
-from privacy_text import TERMS, normalize, MAX_LENGTH
+if __package__:
+    from .privacy_text import TERMS, normalize, MAX_LENGTH
+else:
+    from privacy_text import TERMS, normalize, MAX_LENGTH
 from src.core_dedup import canonical
 from src.material_security import detect
 from src.kg_retrieval.outbound import sensitive_reasons

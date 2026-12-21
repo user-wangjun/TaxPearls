@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.kg_retrieval import agent_loop, batching, bundle, metrics, relation_search, semantic_search, outbound
 from src.kg_retrieval.common import digest, implementation_fingerprint
 from webapp import core_inputs, material_batches as batches, members
-from webapp import knowledge_batches
+from webapp import knowledge_batches, material_tokens
 from webapp.access import AccessDenied, current_actor
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -374,7 +374,13 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
     if package["batching"]["unsplittable"]:
         return {"status": "needs_review", "validated": False, "assessments": [], "external_api_calls": 0,
                 "reason": "单条结构化记录或基础核查信息仍超出本次容量，已保留完整内容，请核对模型容量或缩小核查范围。"}
-    from webapp.knowledge import _chat_json, ai_config, SELECTED_SETTINGS, ContextLengthExceeded, OutputLengthExceeded
+    from webapp.knowledge import _chat_json as transport, ai_config, SELECTED_SETTINGS, ContextLengthExceeded, OutputLengthExceeded
+    def _chat_json(system,body,failure):
+        scope=material_tokens.ACTIVE.get()
+        if scope is None:
+            return transport(system,body,failure)
+        return scope.call(transport,system,body,failure)
+
     from src.ai_transport import USAGE_OBSERVER, chat_payload
     from src.settings import AISettings
     from webapp import ai_keys
@@ -977,12 +983,9 @@ def register(app, get_store, get_user, allow):
                     prior = old.get('ai') if same_input else None
                     if not body.use_ai:
                         result = None
-                    elif body.agent_max_rounds > 1:
-                        retriever = agent_loop.StoreRetriever(store)
-                        result = (analyze(package, prior=prior, retriever=retriever, max_rounds=body.agent_max_rounds)
-                                  if prior else analyze(package, retriever=retriever, max_rounds=body.agent_max_rounds))
                     else:
-                        result = analyze(package, prior=prior) if prior else analyze(package)
+                        retriever = agent_loop.StoreRetriever(store) if body.agent_max_rounds > 1 else None
+                        result = material_tokens.analyze_task(payload,analyze,package,prior,retriever=retriever,max_rounds=body.agent_max_rounds)
                 finally:
                     _AUTHORIZE_BATCH.reset(authorized)
                 slot = {"bundle": package, "ai": result, "stale": False, "analyzed_at": members.now(),

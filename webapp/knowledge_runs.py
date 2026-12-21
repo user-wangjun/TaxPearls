@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from src.kg_retrieval import agent_loop, bundle, metrics, relation_search
 from src.kg_retrieval.common import tax_type
 from src.settings import AISettings
-from webapp import ai_keys, core_inputs, core_record_index, material_batches as batches, members
+from webapp import ai_keys, core_inputs, core_record_index, material_batches as batches, members, material_tokens
 from webapp.access import AccessDenied
 
 WORKERS = 3
@@ -142,11 +142,8 @@ def register(app, get_store, get_user, allow):
                     authorize()
                     prior = (old or {}).get('ai')
                     retriever = agent_loop.StoreRetriever(store) if body.agent_max_rounds > 1 else None
-                    if body.agent_max_rounds > 1:
-                        result = (service.analyze(package, prior=prior, retriever=retriever, max_rounds=body.agent_max_rounds)
-                                  if prior else service.analyze(package, retriever=retriever, max_rounds=body.agent_max_rounds))
-                    else:
-                        result = service.analyze(package, prior=prior) if prior else service.analyze(package)
+                    result = material_tokens.analyze_task(payload,service.analyze,package,prior,
+                        retriever=retriever,max_rounds=body.agent_max_rounds)
                     return {'bundle': package, 'ai': result, 'cached': False, 'stale': False,
                             'analyzed_at': members.now(), 'input_revision': view['revision'],
                             'input_scope': {k: payload['task'][k] for k in core_inputs.core_materials.SCOPE_FIELDS}}

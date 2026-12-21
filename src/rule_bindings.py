@@ -124,6 +124,9 @@ def resolve(definition, processing, task):
             if row['material_type']=='invoice_detail' and (row.get('void_status') not in {'正常','未作废','normal','valid'}
                     or row.get('red_letter_status') not in {'蓝字','红字','blue','red'}):
                 return {**unknown,'reason':'发票红字或作废状态未核实；作废不计入绑定。'}
+        from .material_cleaning import eligible,rollup
+        if len(eligible(selected,chosen["field"]))!=len(selected) or len(rollup(selected,chosen["field"]))!=len(selected):
+            return {**unknown,"reason":"绑定包含重复层级或已计入票面合计的明细，请核对来源。"}
         values=[]
         for row in selected:
             if row.get('value_states',{}).get(chosen['field'])!='present':

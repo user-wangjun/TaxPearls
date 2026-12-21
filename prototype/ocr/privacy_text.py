@@ -4,7 +4,10 @@ from collections import defaultdict
 import re
 import unicodedata
 
-from privacy_fields import WORDS, TEXT_FIELDS
+if __package__:
+    from .privacy_fields import WORDS, TEXT_FIELDS
+else:
+    from privacy_fields import WORDS, TEXT_FIELDS
 from src.material_security import detect
 
 # Whole business terms only. Keep qualifiers (especially negatives) attached.

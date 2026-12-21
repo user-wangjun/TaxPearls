@@ -27,6 +27,7 @@ def is_vat_special_invoice(value):
 
 ALIASES = {
     "account_balance": {
+        "auxiliary_name": ["辅助核算名称", "辅助项目名称"],
         "account_code": ["科目编码", "科目代码"],
         "account_name": ["科目名称", "会计科目"],
         "opening_balance": ["期初余额", "期初数"],
@@ -47,6 +48,9 @@ ALIASES = {
         "declared_value": ["本期数", "本月数", "本期金额", "申报数值", "declared_value"],
     },
     "invoice_detail": {
+        "item_name": ["货物或应税劳务、服务名称", "商品名称", "项目名称"],
+        "remarks": ["发票备注", "备注"],
+        "issuer": ["开票人"],
         "invoice_code": ["发票代码", "invoice_code", "InvoiceCode", "Fpdm"],
         "invoice_type": ["票种", "发票票种", "发票种类", "invoice_type", "InvoiceType", "Fpzl"],
         "invoice_line_no": ["发票明细行号", "明细行号", "发票行号", "invoice_line_no"],
@@ -56,8 +60,8 @@ ALIASES = {
         "buyer_tax_no": ["购买方纳税人识别号", "购方税号", "购买方税号", "buyer_tax_no", "BuyerTaxID"],
         "seller_name": ["销售方名称", "销方名称", "SellerName"],
         "buyer_name": ["购买方名称", "购方名称", "BuyerName"],
-        "amount_excluding_tax": ["金额", "不含税金额", "合计金额", "amount_excluding_tax", "TotalAmount"],
-        "tax_amount": ["税额", "合计税额", "tax_amount", "TotalTax"],
+        "amount_excluding_tax": ["金额", "不含税金额", "合计金额", "金额合计", "amount_excluding_tax", "TotalAmount"],
+        "tax_amount": ["税额", "合计税额", "税额合计", "tax_amount", "TotalTax"],
         "amount_including_tax": ["价税合计", "含税金额", "amount_including_tax", "AmountWithTax"],
         "direction": ["进销项", "发票方向", "发票类型", "direction"],
         "red_letter_status": ["红字状态", "红蓝票标识", "红蓝字标志", "red_letter_status", "RedFlag"],
@@ -159,15 +163,17 @@ class Mapper:
                 shapes = {
                     str(i): [self.shape(row[i] if i < len(row) else None) for row in samples[:3]] for i in unknown
                 }
+                from webapp.material_tokens import MaterialTokens
+                safe_headers=MaterialTokens({}).protect([str(h)[:100] for h in headers])
                 payload = {
                     "document_type": kind,
                     "context": context,
                     "columns": [
-                        {"source_column": i, "header": str(headers[i])[:100], "sample_shapes": shapes[str(i)]}
+                        {"source_column": i, "header": safe_headers[i], "sample_shapes": shapes[str(i)]}
                         for i in unknown
                     ],
                     "allowed_fields": {k: names[0] for k, names in ALIASES[kind].items()},
-                    "neighbor_headers": [str(h)[:100] for h in headers],
+                    "neighbor_headers": safe_headers,
                 }
                 try:
                     content = chat_content(

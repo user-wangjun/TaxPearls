@@ -1,9 +1,17 @@
 """One field policy for both plain mappings and model declarations."""
 
 import re
-from source_preview import CHART, ALIASES
-from vat_forms import LAYOUTS
+from pathlib import Path
+if not __package__:
+    import sys
+    sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.material_cleaning import CHART, ALIASES
 from src.core_dedup import NUMERIC
+
+if __package__:
+    from .vat_layouts import LAYOUTS
+else:
+    from vat_layouts import LAYOUTS
 
 PAIRS = {
     "company_name": "tax_no",

@@ -3,7 +3,10 @@
 import re
 from decimal import Decimal
 
-from amount_tools import canonical
+if __package__:
+    from .amount_tools import canonical
+else:
+    from amount_tools import canonical
 
 
 def money(text, *, repair=False):

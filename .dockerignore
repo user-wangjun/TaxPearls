@@ -68,11 +68,16 @@ prototype/ocr/models/*
 !prototype/ocr/money_format.py
 !prototype/ocr/numeric_route.py
 !prototype/ocr/pages.py
+!prototype/ocr/privacy.py
+!prototype/ocr/privacy_chat.py
+!prototype/ocr/privacy_text.py
+!prototype/ocr/privacy_fields.py
 !prototype/ocr/reconciliation.py
 !prototype/ocr/recovery.py
 !prototype/ocr/schema.py
 !prototype/ocr/target_fields.py
 !prototype/ocr/vat_forms.py
+!prototype/ocr/vat_layouts.py
 !prototype/ocr/vat_semantic.py
 !prototype/ocr/legacy_grid.json
 !prototype/ocr/return_layouts.json

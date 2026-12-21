@@ -15,16 +15,28 @@ import sys
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pydantic import BaseModel
-from privacy_fields import (
-    PAIRS,
-    SECTIONS,
-    CHECKS,
-    PATTERNS,
-    keep,
-    strategy,
-)
-from privacy_text import Excerpts, business_rows
-from privacy_chat import Dialogue
+if __package__:
+    from .privacy_fields import (
+        PAIRS,
+        SECTIONS,
+        CHECKS,
+        PATTERNS,
+        keep,
+        strategy,
+    )
+    from .privacy_text import Excerpts, business_rows
+    from .privacy_chat import Dialogue
+else:
+    from privacy_fields import (
+        PAIRS,
+        SECTIONS,
+        CHECKS,
+        PATTERNS,
+        keep,
+        strategy,
+    )
+    from privacy_text import Excerpts, business_rows
+    from privacy_chat import Dialogue
 from src.core_dedup import canonical, token
 from webapp.sensitive_storage import Codec, SensitiveStorageError
 

@@ -185,12 +185,18 @@ def resolve_metric(metric, processing, task):
             if record["id"] in {r["id"] for r in selected}:
                 return {**unknown, "reason": "重复来源编号尚未核对。"}
             selected.append(record)
+        from .material_cleaning import eligible, rollup
+        selected = eligible(selected, metric["source_field"])
         if not selected or (metric.get("aggregation", "direct") == "direct" and len(selected) != 1):
             return {**unknown, "reason": "未找到唯一来源或匹配记录为空，未视为零。"}
         field = metric["source_field"]
         if any(r.get("value_states", {}).get(field) != "present" for r in selected):
             return {**unknown, "reason": "指标字段缺失或无效。"}
         aggregation = metric.get("aggregation", "direct")
+        if aggregation == "sum" and source_kind == "account_balance":
+            selected = rollup(selected, field)
+        if aggregation == "count" and source_kind == "invoice_detail":
+            selected = list({r.get("cleaning", {}).get("ticket_id", r["id"]): r for r in selected}.values())
         values = [typed(r.get(field), metric["value_type"]) for r in selected] if aggregation != "count" else []
         with localcontext() as context:
             context.prec = 64

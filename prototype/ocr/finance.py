@@ -1,6 +1,9 @@
 """Offline checks on normalized OCR cells. All equation coefficients are signed units."""
 
-from money_format import money
+if __package__:
+    from .money_format import money
+else:
+    from money_format import money
 
 
 def fen(value):

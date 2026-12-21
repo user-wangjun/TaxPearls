@@ -1,8 +1,6 @@
 """Offline 12366 grid registration. The manifest has geometry and labels only."""
 
-import json
 import re
-from pathlib import Path
 from time import perf_counter
 
 import cv2
@@ -17,14 +15,7 @@ from schema import field as make_field
 from schema import page as make_page
 from target_fields import points
 
-LAYOUTS = json.loads(
-    Path(__file__).with_name("return_layouts.json").read_text(encoding="utf8")
-)
-
-
-LAYOUTS.update(
-    json.loads(Path(__file__).with_name("legacy_grid.json").read_text(encoding="utf8"))
-)
+from vat_layouts import LAYOUTS
 
 
 def register(a):

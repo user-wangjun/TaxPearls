@@ -871,7 +871,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   }
   function recordTable(doc, options, reviewed, statuses, directions, prepared, corrections) {
     const wrap=el("div","core-records"),scroll=el("div","core-table-scroll"),table=el("table","core-record-table"),head=el("thead"),header=el("tr"),body=el("tbody");
-    const invoice=doc.material_type==="invoice_detail",editable=invoice&&doc.name.toLowerCase().endsWith(".pdf");
+    const invoice=doc.material_type==="invoice_detail",editable=invoice&&(doc.ticket_workbook||doc.name.toLowerCase().endsWith(".pdf"));
     if(doc.material_type==="vat_declaration")table.className+=" core-vat-table";
     const columns=invoice?[["票号 / 来源","invoice_no"],["开票日期","issue_date"],["购销方向","direction"],["不含税金额","amount_excluding_tax"],["税额","tax_amount"],["价税合计","amount_including_tax"]]:doc.material_type==="account_balance"?[["科目 / 来源","account_name"],["期初余额","opening_balance"],["本期借方","current_debit"],["本期贷方","current_credit"],["期末余额","closing_balance"]]:[["项目 / 来源","item_label"],["申报金额","declared_value"]];
     if(invoice&&!editable)columns.push(["红蓝字状态","red_letter_status"],["作废状态","void_status"]);
@@ -1120,7 +1120,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       }
       metadata.append(el("p","muted","原识别信息 · "+metadataLabels.join("；")));
       const statuses=[],directions=[],corrections=[];
-      if(doc.material_type==="invoice_detail"&&doc.name.toLowerCase().endsWith(".pdf")){
+      if(doc.material_type==="invoice_detail"&&(doc.ticket_workbook||doc.name.toLowerCase().endsWith(".pdf"))){
         content.append(el("p","material-note","票面未记载的红蓝字、作废状态须逐票核实；留空会保留资料缺口。单张发票不能证明整期进销项齐全。"));
       }
       content.append(el("p","muted","金额按原单位修改，原值与修正见「查看来源」。修改后请重新勾选核对并保存。"),recordTable(doc,options,reviewed,statuses,directions,prepared,corrections));

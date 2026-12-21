@@ -140,6 +140,8 @@ def validate_upload_content(raw, name, kind):
             raise InputError(f"{name}（{position}）内容识别为{title}，与所选{KINDS[kind]}不符；请上传到“{target}”。")
         if detected == kind:
             recognized = True
+        if kind == "invoice_detail" and extension in {"xls","xlsx"} and ticket_header(rows[1:]):
+            recognized = True
         anchors = {field: {label(field), *map(label, aliases)} for field, aliases in ALIASES[kind].items()}
         for row in rows:
             # PDFs expose a text line rather than cells. Match whole field labels
@@ -174,11 +176,12 @@ def number(value):
     raw = text(value).strip()
     if raw in {"", "-", "—", "--"}:
         return None, "missing"
-    normalized = raw.replace(",", "").replace("，", "").replace("−", "-")
-    if re.fullmatch(r"\(\d+(?:\.\d+)?\)", normalized):
-        normalized = "-" + normalized[1:-1]
-    if not re.fullmatch(r"[-+]?\d+(?:\.\d+)?", normalized):
+    raw = unicodedata.normalize("NFKC", raw).replace("−", "-")
+    if raw.startswith("(") and raw.endswith(")") and raw[1:2].isdigit():
+        raw = "-" + raw[1:-1]
+    if not re.fullmatch(r"[-+]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?", raw):
         return None, "invalid"
+    normalized = raw.replace(",", "")
     try:
         value = Decimal(normalized)
         if not value.is_finite() or abs(value) > Decimal("1e24") or value.as_tuple().exponent < -20:
@@ -227,6 +230,15 @@ def metadata(rows, kind):
     form_name = next(
         (line.strip() for line in content.splitlines() if re.search(r"增值税.*申报表|附列资料|附表", line)), ""
     )
+    if kind == "vat_declaration":
+        from prototype.ocr.vat_layouts import LAYOUTS
+        title = label(content[:220])
+        for key in ("G2", "G"):
+            printed = LAYOUTS[key]["title"]
+            if label(printed) in title:
+                form_name = printed
+                form = "main" if key == "G" else "supplement"
+                break
     dimensions = {}
     if kind == "account_balance":
         for key, names in (("ledger_id", "账套编号|账套编码|账套"), ("currency", "币种|币别|货币代码")):
@@ -362,11 +374,11 @@ def table_records(rows, positions, meta, kind, file_id, mapper, issues, sheet_na
     if kind == "vat_declaration":
         label_columns = [i for i, m in mapping.items() if m["target_field"] == "item_label"]
         value_columns = [
-            i for i, h in enumerate(headers) if re.search(VAT_VALUE_HEADER, label(h))
+            i for i, h in enumerate(headers) if (re.search(VAT_VALUE_HEADER, label(h)) or label(h) == "金额")
             and i not in label_columns and mapping.get(i, {}).get("target_field") != "item_key"
             and not re.search(r"性质代码|项目代码", label(h))
         ]
-        if label_columns and len(value_columns) > 1:
+        if label_columns and (len(value_columns) > 1 or (value_columns and "栏次" in map(label, headers) and meta.get("form_type") == "supplement")):
             key_column=next((i for i,m in mapping.items() if m["target_field"]=="item_key"), None)
             if key_column is None:
                 scores=[]
@@ -478,6 +490,11 @@ def table_records(rows, positions, meta, kind, file_id, mapper, issues, sheet_na
 
 def vat_grid(rows, positions, meta, file_id, header_index, label_column, value_columns, form_name, issues, headers,
              *, key_column=None, label_end=None, row_end=None, label_override=None):
+    from prototype.ocr.vat_layouts import LAYOUTS
+    layout = next((f for f in LAYOUTS.values() if f["title"] == meta.get("form_name")), None)
+    cells = {(k, label(c)): (n,c) for k,n,c,_ in layout["cells"]} if layout else {}
+    columns = {c for _, c in cells}
+    keys = {k for k, _ in cells}
     records = []
     for r, row in enumerate(rows[header_index + 1 : row_end], header_index + 1):
         available = [(i,text(row[i]).strip()) for i in range(label_column, min(label_end or label_column+1,len(row)))
@@ -492,11 +509,21 @@ def vat_grid(rows, positions, meta, file_id, header_index, label_column, value_c
             continue  # Footers and section titles are not declared rows.
         for c in value_columns:
             raw = row[c] if c < len(row) else None
+            key = text(row[key_column]) if key_column is not None and key_column < len(row) else None
+            if key is not None and isinstance(row[key_column],float) and row[key_column].is_integer():
+                key = str(int(row[key_column]))
+            context = text(headers[c])
+            column = label(context).replace("即征即退项目","即征即退")
+            printed_key = re.split(r"[=＝（(]",key or "")[0].strip()
+            cell = cells.get((printed_key, column))
+            if cell:
+                key, context = printed_key, cell[1]
+            elif printed_key in keys and column in columns and text(raw).strip() in {"", "——"}:
+                continue  # This printed row has no such column. Keep actual blank fields missing.
             value, state = number(raw)
             position = positions(r, c)
             if state != "present":
                 issues.append(issue("record_fields", "申报栏次为空或无效，未解释为零。", file_id, position))
-            context = text(headers[c])
             records.append(
                 {
                     "id": hashlib.sha256(f"{file_id}|{position}".encode()).hexdigest()[:32],
@@ -505,8 +532,7 @@ def vat_grid(rows, positions, meta, file_id, header_index, label_column, value_c
                     "source_position": position,
                     "raw_record": {str(i): text(v) for i, v in enumerate(row)},
                     "item_label": name,
-                    "item_key": (str(int(row[key_column])) if isinstance(row[key_column],float) and row[key_column].is_integer()
-                                 else text(row[key_column])) if key_column is not None and key_column < len(row) else None,
+                    "item_key": key,
                     "declared_value": value,
                     "column_scope": context,
                     "field_sources": {
@@ -529,6 +555,73 @@ def vat_grid(rows, positions, meta, file_id, header_index, label_column, value_c
                     "form_identity": meta.get("form_name") or form_name,
                 }
             )
+    return records
+
+
+def ticket_header(rows):
+    """A labelled ticket followed by an optional item grid, never a list of tickets."""
+    if not rows or len(rows[0]) < 2 or label(rows[0][0]) != "发票号码" or not rows[0][1]:
+        return None
+    aliases = {label(v): key for key, names in ALIASES["invoice_detail"].items() for v in names}
+    header, quotes, indexes = {}, {}, {}
+    for i, row in enumerate(rows):
+        if any(text(v).strip() for v in row[2:]):
+            break
+        key = aliases.get(label(row[0]))
+        if not key or key in header:
+            return None
+        value = row[1]
+        quotes[key] = text(value)
+        indexes[key] = i
+        if key in NUMBERS:
+            value = text(value).strip().lstrip("¥￥")
+        header[key] = value
+    else:
+        i = len(rows)
+    if not {"invoice_no", "issue_date", "amount_excluding_tax", "tax_amount", "amount_including_tax"} <= header.keys():
+        return None
+    return header, quotes, indexes, i
+
+
+def vertical_invoice(rows, positions, meta, file_id, mapper, issues):
+    parsed = ticket_header(rows)
+    if not parsed:
+        return None
+    header, quotes, indexes, i = parsed
+    locations = {key: positions(index, 1) for key, index in indexes.items()}
+    meta["tax_nos"] = []
+    if not meta["unit"] and all(quotes[k].startswith(("¥", "￥")) for k in ("amount_excluding_tax", "tax_amount", "amount_including_tax")):
+        meta["unit"] = "元"
+    records = invoice_candidate(header, quotes, meta, positions(0, 1), file_id, mapper, issues, origin="xlsx")
+    for record in records:
+        record.pop("requires_source_review", None)
+        record["ticket_sheet"] = True
+        for key, src in record["field_sources"].items():
+            src.update(position=locations.get(key, positions(0, 1)), rule_id="xlsx-invoice-v1")
+        if i == len(rows):
+            continue
+        from .material_cleaning import cents
+        lines = record["invoice_lines"] = []
+        try:
+            names = [label(x) for x in rows[i]]
+            if any(names.count(k) != 1 for k in ("项目名称", "金额", "税额")):
+                raise ValueError
+            for j, row in enumerate(rows[i+1:], i+1):
+                if not any(text(v).strip() for v in row):
+                    continue
+                line = dict(zip(names, map(text, row)))
+                amounts = [number(line[k])[0] for k in ("金额", "税额")]
+                if not line["项目名称"] or None in amounts:
+                    raise ValueError
+                lines.append(dict(item_name=line["项目名称"], amount_excluding_tax=amounts[0],
+                                  tax_amount=amounts[1], tax_rate=line.get("税率") or line.get("税率/征收率"),
+                                  source_position=positions(j, names.index("项目名称"))))
+            if not lines or any(sum(cents(line[k]) for line in lines) != cents(record[k])
+                                for k in ("amount_excluding_tax", "tax_amount")):
+                raise ValueError
+        except (ValueError, ArithmeticError, KeyError):
+            record["withheld_fields"] = ["amount_excluding_tax", "tax_amount", "amount_including_tax"]
+            issues.append(issue("invoice_total_conflict", "票面与明细无法核平，请核对原表。", file_id, positions(i, 0)))
     return records
 
 
@@ -576,7 +669,9 @@ def parse(raw, name, kind, file_id, mapper, *, ocr=False):
                         continue
                 meta = metadata([[sheet.title], *rows], kind)
                 pos = lambda r, c, s=sheet.title: f"{s}!{get_column_letter(c + 1)}{r + 1}"
-                records = table_records(rows, pos, meta, kind, file_id, mapper, result["issues"], sheet.title)
+                records = vertical_invoice(rows, pos, meta, file_id, mapper, result["issues"]) if kind == "invoice_detail" else None
+                if records is None:
+                    records = table_records(rows, pos, meta, kind, file_id, mapper, result["issues"], sheet.title)
                 if records:
                     result["parts"].append({"name": sheet.title, **meta})
                     result["records"].extend(records)
@@ -597,6 +692,8 @@ def parse(raw, name, kind, file_id, mapper, *, ocr=False):
                     result["issues"].append(issue("unreadable_sheet", "申报工作簿中此表尚未提取到可核对记录，请核对适用性与原表；未视为零申报。", file_id, sheet.title))
         finally:
             book.close()
+        if kind == "invoice_detail" and any(r.get("ticket_sheet") for r in result["records"]):
+            result["ticket_workbook"] = True
     elif extension == "pdf":
         with pdfplumber.open(BytesIO(raw)) as pdf:
             if len(pdf.pages) > MAX_PDF_PAGES:
@@ -1462,7 +1559,6 @@ def prepare(task, documents):
     coverage = {kind: [] for kind in KINDS}
     direction_coverage = {"input": [], "output": []}
     seen = {}
-    duplicate_ids = set()
     main_periods = []
     forms = set()
     form_periods = {}
@@ -1587,7 +1683,6 @@ def prepare(task, documents):
                     )
                     if same:
                         record["duplicate_of"] = old["id"]
-                        duplicate_ids.add(record["id"])
                         notices.append(
                             issue(
                                 "duplicate_invoice",
@@ -1696,47 +1791,12 @@ def prepare(task, documents):
             else:
                 for a, b in gaps(form_periods.get(name, []), task["start_date"], task["end_date"]):
                     problems.append(issue("form_coverage_gap", f"适用附表{name}覆盖缺口：{a} 至 {b}"))
-    # Keep source-defined units and red/void states in separate raw aggregates.
-    aggregates = {}
-    for record in records:
-        if record["material_type"] != "invoice_detail" or not record["in_scope"] or record["id"] in duplicate_ids:
-            continue
-        key = (record.get("direction"), record.get("unit"), record.get("red_letter_status"), record.get("void_status"))
-        group = aggregates.setdefault(
-            key,
-            {
-                "direction": key[0],
-                "unit": key[1],
-                "red_letter_status": key[2],
-                "void_status": key[3],
-                "count": 0,
-                "amount_excluding_tax": Decimal(0),
-                "tax_amount": Decimal(0),
-                "source_record_ids": [],
-                "incomplete": False,
-            },
-        )
-        group["count"] += 1
-        group["source_record_ids"].append(record["id"])
-        for field in ["amount_excluding_tax", "tax_amount"]:
-            if record.get(field) is None:
-                group["incomplete"] = True
-            else:
-                group[field] += Decimal(record[field])
-    summaries = [
-        {
-            **g,
-            "amount_excluding_tax": None if g["incomplete"] else str(g["amount_excluding_tax"]),
-            "tax_amount": None if g["incomplete"] else str(g["tax_amount"]),
-        }
-        for g in aggregates.values()
-    ]
     result = {
         "status": "needs_completion" if problems else "ready_for_analysis",
         "issues": problems,
         "notices": notices,
         "records": records,
-        "invoice_summaries": summaries,
+        "invoice_summaries": [],
         "coverage": coverage,
         "evidence_links": {
             "company_id": task["company_id"],
