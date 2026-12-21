@@ -1,5 +1,8 @@
 """Local PDF OCR adapter for the existing source-review workflow."""
 
+import atexit
+import struct
+import threading
 import json
 import os
 from pathlib import Path
@@ -34,18 +37,67 @@ def interpreter():
     return str(env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")) if env.is_dir() else ""
 
 
+_worker = None
+_lock = threading.Lock()
+_TIMEOUT = 60
+
+
+def _stop():
+    global _worker
+    proc, _worker = _worker, None
+    if proc is not None:
+        proc.kill()
+        proc.wait()
+        proc.stdin.close()
+        proc.stdout.close()
+
+
+@atexit.register
+def shutdown():
+    with _lock:
+        _stop()
+
+
+def _exchange(raw, page_number):
+    """One in-flight page per app process. Never reuse a timed-out pipe."""
+    global _worker
+    exe = interpreter()
+    with _lock:
+        if _worker is None or _worker.poll() is not None or _worker.args[0] != exe:
+            _stop()
+            _worker = subprocess.Popen(
+                [exe, "-E", "-B", "-X", "utf8", str(WORKER)],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                cwd=WORKER.parent,
+            )
+        proc = _worker
+        timer = threading.Timer(_TIMEOUT, proc.kill)
+        timer.daemon = True
+        timer.start()
+        try:
+            proc.stdin.write(struct.pack("!II", len(raw), page_number))
+            proc.stdin.write(raw)
+            proc.stdin.flush()
+            line = proc.stdout.readline(16 * 1024 * 1024)
+            if not line.endswith(b"\n"):
+                raise ValueError("本地 OCR 超时或响应不完整")
+            page = json.loads(line)
+            if not isinstance(page, dict) or page.get("error"):
+                raise ValueError("本地 OCR 未完成")
+            return page
+        except BaseException:
+            _stop()
+            raise
+        finally:
+            timer.cancel()
+            timer.join()
+
+
 def read(raw, page_number, kind):
     try:
-        proc = subprocess.run(
-            [interpreter(), "-E", "-B", "-X", "utf8", str(WORKER), str(page_number)],
-            input=raw,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            timeout=60,
-            check=True,
-            cwd=WORKER.parent,
-        )
-        return convert(json.loads(proc.stdout), kind)
+        return convert(_exchange(raw, page_number), kind)
     except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
         raise ValueError("本地 OCR 不可用") from exc
 

@@ -27,7 +27,9 @@ PROC = psutil.Process()
 MB = 1024**2
 
 BASELINE = os.environ.get("OCR_BASELINE") == "1"
-THREADS = 1 if BASELINE else 2
+THREADS = (
+    1 if BASELINE else max(1, min(3, int(os.environ.get("TAXPEARLS_OCR_THREADS", "2"))))
+)
 
 
 class DocumentRecognizer:

@@ -9,6 +9,19 @@ from schema import field, page
 from target_fields import points
 
 
+def render_invoice(p):
+    scale = min(3, 2000 / max(p.rect.width, p.rect.height))
+    pix = p.get_pixmap(matrix=pdf.Matrix(scale, scale), colorspace=pdf.csGRAY)
+    a = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, -1)
+    return a, scale
+
+
+def is_blurry(a):
+    edges = np.abs(np.diff(a[::5].astype(np.int16), axis=1))
+    edges = edges[edges > 8]
+    return bool(edges.size > 100 and np.percentile(edges, 95) < 45)
+
+
 def read_invoice(t, p):
     if not 1.35 < p.rect.width / p.rect.height < 1.60:
         return None
@@ -18,9 +31,7 @@ def read_invoice(t, p):
         result = native(p)
         if result:
             return result
-    scale = min(3, 2000 / max(p.rect.width, p.rect.height))
-    pix = p.get_pixmap(matrix=pdf.Matrix(scale, scale), colorspace=pdf.csGRAY)
-    a = np.frombuffer(pix.samples_mv, np.uint8).reshape(pix.height, -1)
+    a, scale = render_invoice(p)
     layout = regions(a)
     if not layout or layout[0] != "invoice":
         return None
@@ -63,9 +74,7 @@ def read_invoice(t, p):
         lines = extract(a, layout, t.rec, scale)
         if not lines:
             return None
-    edges = np.abs(np.diff(a[::5].astype(np.int16), axis=1))
-    edges = edges[edges > 8]
-    blurry = bool(not words and edges.size > 100 and np.percentile(edges, 95) < 45)
+    blurry = not words and is_blurry(a)
     route = "native" if words else "ocr"
     fields = {}
     for item in lines:

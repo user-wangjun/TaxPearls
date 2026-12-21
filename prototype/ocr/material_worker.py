@@ -1,8 +1,9 @@
-"""Single-page CPU worker. PDF bytes and results travel only through pipes."""
+"""Serial resident CPU worker. PDF bytes and results travel only through pipes."""
 
 import contextlib
 import json
 import sys
+import struct
 
 
 def read_material(target, page):
@@ -20,8 +21,7 @@ def read_material(target, page):
             return money(cells.get(k, {}).get("value") or "")
 
         if other["kind"] == "invoice" and all(
-            value(fields, k) and value(fields, k) == value(other["fields"], k)
-            for k in totals
+            value(fields, k) and value(fields, k) == value(other["fields"], k) for k in totals
         ):
             for key in ("number", "date", "buyer", "buyer_id", "seller", "seller_id"):
                 if key in other["fields"]:
@@ -32,24 +32,47 @@ def read_material(target, page):
     return data
 
 
+def process(target, raw, number):
+    from main import pdf
+
+    try:
+        with pdf.open(stream=raw, filetype="pdf") as doc:
+            if not 1 <= number <= len(doc):
+                raise ValueError("invalid page")
+            page = doc[number - 1]
+            if not 0 < max(page.rect.width, page.rect.height) <= 2400:
+                raise ValueError("oversized page")
+            return json.dumps(read_material(target, page), ensure_ascii=False, allow_nan=False).encode()
+    finally:
+        # Retain model sessions only, never image keys or text from the previous page.
+        target.crop_cache.clear()
+        if hasattr(target, "english"):
+            target.english.crop_cache.clear()
+        pdf.TOOLS.store_shrink(100)
+
+
 def main():
+    output = sys.stdout.buffer
     with contextlib.redirect_stdout(sys.stderr):
-        from main import engine, pdf
+        from main import Reader
         from auto_fields import Automatic
         import cv2
 
         cv2.setNumThreads(1)
-        with (
-            engine() as reader,
-            pdf.open(stream=sys.stdin.buffer.read(), filetype="pdf") as doc,
-        ):
-            page = doc[int(sys.argv[1]) - 1]
-            if not 0 < max(page.rect.width, page.rect.height) <= 2400:
-                raise ValueError("oversized page")
-            data = read_material(Automatic(reader), page)
-    sys.stdout.buffer.write(
-        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
-    )
+        target = Automatic(Reader())
+        source = sys.stdin.buffer
+        while header := source.read(8):
+            size, number = struct.unpack("!II", header)
+            if not 0 < size <= 100 * 1024 * 1024:
+                return
+            raw = source.read(size)
+            if len(raw) != size:
+                return
+            result = process(target, raw, number)
+            del raw
+            output.write(result + b"\n")
+            output.flush()
+            del result
 
 
 if __name__ == "__main__":

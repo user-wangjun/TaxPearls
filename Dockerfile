@@ -19,6 +19,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home taxpearls \
     && mkdir -p /data && chown taxpearls:taxpearls /data
+COPY prototype/ocr ./prototype/ocr
 COPY src ./src
 COPY tests/fixtures/kg_retrieval/gold_cases.json ./tests/fixtures/kg_retrieval/gold_cases.json
 COPY webapp ./webapp

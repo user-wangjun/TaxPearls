@@ -1,0 +1,17 @@
+# Layer onto compose.yaml after provisioning the read-only Python 3.11 runtime.
+services:
+  taxpearls:
+    environment:
+      TAXPEARLS_OCR_THREADS: "${TAXPEARLS_OCR_THREADS:-3}"
+      TAXPEARLS_OCR_PYTHON: /opt/taxpearls-ocr/env/bin/python
+    volumes:
+      - type: volume
+        source: ocr-runtime
+        target: /opt/taxpearls-ocr
+        read_only: true
+        volume:
+          nocopy: true
+volumes:
+  ocr-runtime:
+    external: true
+    name: ${TAXPEARLS_OCR_VOLUME:?Specify a provisioned OCR runtime volume}

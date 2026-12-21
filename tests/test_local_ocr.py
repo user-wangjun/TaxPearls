@@ -1,5 +1,7 @@
-import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sys
+import tempfile
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -17,18 +19,17 @@ class LocalOCRTests(unittest.TestCase):
     def parse(self, kind, response):
         with (
             patch.object(local_ocr, "interpreter", return_value="ocr-python"),
-            patch(
-                "src.local_ocr.subprocess.run",
+            patch.object(
+                local_ocr,
+                "_exchange",
                 side_effect=response if isinstance(response, Exception) else None,
-                return_value=subprocess.CompletedProcess(
-                    [], 0, json.dumps(response if isinstance(response, dict) else {}).encode()
-                ),
+                return_value=response,
             ) as worker,
             patch("src.core_materials.chat_content") as cloud,
         ):
             doc = core_materials.parse(self.raw, "scan.pdf", kind, "id", self.mapper, ocr=True)
             cloud.assert_not_called()
-            self.assertEqual(worker.call_args.kwargs["input"], self.raw)
+            self.assertEqual(worker.call_args.args[0], self.raw)
             return doc
 
     def test_scan_candidate_never_sets_status(self):
@@ -104,3 +105,49 @@ class LocalOCRTests(unittest.TestCase):
         r = self.parse("account_balance", page)["records"][0]
         self.assertEqual(r["current_debit"], "10.00")
         self.assertTrue(r["requires_source_review"])
+
+
+class ResidentWorkerTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        script = Path(folder.name) / "worker.py"
+        script.write_text(
+            """import json,sys,struct,time
+while header:=sys.stdin.buffer.read(8):
+    n,i=struct.unpack("!II",header)
+    data=sys.stdin.buffer.read(n)
+    if data==b"slow":
+        time.sleep(10)
+    if data==b"exit":
+        break
+    print(json.dumps(dict(page=i,size=len(data))),flush=True)
+""",
+            encoding="utf8",
+        )
+        self.enterContext(patch.object(local_ocr, "WORKER", script))
+        self.enterContext(patch.object(local_ocr, "interpreter", return_value=sys.executable))
+        self.addCleanup(local_ocr.shutdown)
+
+    def test_serializes_concurrent_requests_and_restarts_dead_worker(self):
+        read = local_ocr._exchange
+        self.assertEqual(read(b"start", 1)["size"], 5)
+        proc = local_ocr._worker
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(lambda n: read(b"test" * n, n), range(1, 10)))
+        self.assertEqual(results, [dict(page=i, size=4 * i) for i in range(1, 10)])
+        self.assertIs(local_ocr._worker, proc)
+        proc.kill()
+        proc.wait()
+        self.assertEqual(read(b"new", 2)["page"], 2)
+        self.assertIsNot(local_ocr._worker, proc)
+
+    def test_no_stale_reply_on_timeout_or_eof(self):
+        read = local_ocr._exchange
+        read(b"first", 1)
+        with patch.object(local_ocr, "_TIMEOUT", 0.15), self.assertRaises(ValueError):
+            read(b"slow", 2)
+        self.assertIsNone(local_ocr._worker)
+        with self.assertRaises(ValueError):
+            read(b"exit", 3)
+        self.assertEqual(read(b"next", 4), dict(size=4, page=4))

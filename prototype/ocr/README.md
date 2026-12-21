@@ -4,9 +4,20 @@
 
 ## 正式材料服务配置
 
-在服务所在环境安装下述独立依赖，设置 TAXPEARLS_OCR_PYTHON 为该环境 Python 的绝对路径。也可使用本目录下的 .venv 自动发现。运行账号需要读取模型并能打开本目录下的 .lock。每次子进程只渲染请求页，60 秒超时，异常返回待核对，不转发至云端。未配置且未发现 .venv 时仍走既有视觉模型路径。此选项只影响三件套 PDF 的 OCR，其他佐证材料与 AI 字段映射未改动。
+在服务所在环境安装独立依赖，设置 TAXPEARLS_OCR_PYTHON 为 Python 3.11 的绝对路径，或使用本目录的 .venv。每个应用进程首次需要识别时启动一个常驻子进程，串行收发 PDF 和页码。每页关闭文档并清空中英文裁剪缓存，保留推理会话。单页处理超时 60 秒，异常页须核对，下一次请求重建进程。本地模式失败不自动转云。未配置且没有 .venv 时沿用原视觉模型路径。此开关只影响三件套 PDF 的 OCR，其他佐证和 AI 映射不变。
 
-当前默认 Docker 镜像不含 prototype。使用容器时需要将本目录的运行文件与权重提供到 /app/prototype/ocr，并在容器内提供独立 Linux Python 3.11 环境。部署后用合成扫描件确认解析结果 parts 中 ocr_engine 为 local。
+### Docker 部署
+
+应用镜像只复制运行文件白名单和权重。Python 3.11 与主应用的 Python 3.13 分开。沿用正式应用的 Compose 环境变量和单进程配置，额外指定版本化的 TAXPEARLS_OCR_VOLUME。宿主机已有 /opt/taxpearls-ocr/env 和 /opt/taxpearls-ocr/python，虚拟环境内的解释器链接必须在该路径下有效。部署脚本仅复制这两个目录到新的本机卷，在无网络的只读容器内以应用用户加载模型。已有卷不会被覆盖。只使用已核验的运行环境，勿将密钥和样本放入运行目录。
+
+~~~sh
+export TAXPEARLS_OCR_VOLUME=taxpearls-ocr-py311-v1
+docker compose -f compose.yaml -f compose.ocr.yaml build taxpearls
+sh scripts/provision_ocr.sh
+docker compose -f compose.yaml -f compose.ocr.yaml config -q
+~~~
+
+运行检查通过后，正式发布时沿用相同的两个 Compose 文件及卷名。机器上已有验证过的同版卷时跳过创建。4 核机器上默认使用 3 个中文识别推理线程，可用 TAXPEARLS_OCR_THREADS 调整到 1 至 3。部署后用合成扫描件确认 parts 中 ocr_engine 为 local。回滚使用原镜像与对应的只读卷，保留业务数据卷。不要仅撤掉 OCR 覆盖文件来处理本地故障，否则会恢复原视觉模型路径。
 
 ## 本地运行
 
