@@ -823,13 +823,23 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   // Format decimal strings without passing through Number (invoice identifiers and amounts can be long).
   function amount(value) {if(value===null||value===undefined||value==="")return "待识别";if(typeof value==="object")return "借方 "+amount(value.debit)+" / 贷方 "+amount(value.credit);return String(value).replace(/^([-+]?\d+)(\.\d+)?$/,(_,whole,fraction)=>whole.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(fraction||""));}
   let reviewLink=null;
+  async function prepareReview(task,change){
+    const saved=await api(base+"/"+task.id+"/prepare",json({expected_revision:task.revision,...change}));
+    const r=saved.reinspection,request=change.reinspection;
+    if(saved.id!==task.id||!r||saved.revision<=task.revision||
+      (request ? r.revision!==saved.revision||["file_id","record_id","field","dialog_id"].some(k=>r[k]!==request[k])
+               : r.id!==change.confirm_review||r.status!=="confirmed")){
+      throw new Error("未收到本次操作对应的复检结果，请重新读取任务。");
+    }
+    return change.confirm_review?updateChecks(saved):saved;
+  }
   async function inspectField(doc,record,key,caption){
     const link=reviewLink?.task===current.id?reviewLink:null;
     const src=record.field_sources?.[key];
     const reason=prompt([doc.name,src?.extracted_source?.position||src?.position||record.source_position,caption,"请填写复检原因"].join(" · "),link?.question?.slice(0,300)||"")?.trim();
     if(!reason)return;
     const reinspection={file_id:doc.id,record_id:record.id,field:key,reason,...(link?{dialog_id:link.dialog_id}:{})};
-    if(await action(()=>api(base+"/"+current.id+"/prepare",json({expected_revision:current.revision,reinspection})))){
+    if(await action(()=>prepareReview(current,{reinspection}))){
       reviewLink=null;$("coreReviewResult")?.scrollIntoView({block:"center"});
     }
   }
@@ -854,20 +864,25 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     const last=current.reinspection,pending=Object.values(current.pending_reviews||{});
     if(current.reviewMessage)root.append(el("p","material-note",current.reviewMessage));
     for(const r of [...pending,...(last&&!pending.some(p=>p.id===last.id)?[last]:[])]){
-      const box=el("section","material-card"),active=pending.includes(r);
+      const box=reviewCard(current,r,()=>action(()=>prepareReview(current,{confirm_review:r.id})));
       if(r.id===last?.id)box.id="coreReviewResult";
-      box.append(el("h4","",r.status==="confirmed"?"已订正":active?r.result:"复检记录 · "+r.result),
-        el("p","",[r.file,r.position,r.subject,r.label||r.field,r.unit].filter(Boolean).join(" · ")),
-        el("p","",`原识别 ${amount(r.original)} · 复检前 ${amount(r.before)} · ${r.status==="unclear"||r.status==="conflict"?"无法确认":"复检 "+amount(r.candidate)+(r.delta!=null?" · 差额 "+amount(r.delta):"")}`),
-        el("p","muted",[r.reason,r.method,archiveTime(r.confirmed_at||r.time),r.confirmed_name||r.confirmed_by||r.operator_name||r.operator,...Object.values(r.affected).map(topic=>"关联检查 "+topic)].join(" · ")));
-      const a=el("a","btn re","查看原件");a.target="_blank";a.rel="noopener";
-      a.href=base+"/"+current.id+"/originals/"+r.file_id+"?preview=true&position="+encodeURIComponent(r.position)+"#target";box.append(a);
-      if(active&&!current.completion){
-        if(r.status==="different"&&r.revision===current.revision)box.append(button("确认订正并重新核查",()=>action(async()=>updateChecks(await api(base+"/"+current.id+"/prepare",json({expected_revision:current.revision,confirm_review:r.id}))))));
-        else box.append(el("p","material-note","请重新复检。原件不清或有冲突时，请排除该文件并补传清晰原件。"));
-      }
       root.append(box);
     }
+  }
+  function reviewCard(task,r,confirm){
+    const active=!!task.pending_reviews?.[r.id];
+    const box=el("section","material-card");
+    box.append(el("h4","",r.status==="confirmed"?"已订正":active?r.result:"复检记录 · "+r.result),
+      el("p","",[r.file,r.position,r.subject,r.label||r.field,r.unit].filter(Boolean).join(" · ")),
+      el("p","",`原识别 ${amount(r.original)} · 复检前 ${amount(r.before)} · ${r.status==="unclear"||r.status==="conflict"?"无法确认":"复检 "+amount(r.candidate)+(r.delta!=null?" · 差额 "+amount(r.delta):"")}`),
+      el("p","muted",[r.reason,r.method,archiveTime(r.confirmed_at||r.time),r.confirmed_name||r.confirmed_by||r.operator_name||r.operator,...Object.values(r.affected).map(topic=>"关联检查 "+topic)].join(" · ")));
+    const a=el("a","btn re","查看原件");a.target="_blank";a.rel="noopener";
+    a.href=base+"/"+task.id+"/originals/"+r.file_id+"?preview=true&position="+encodeURIComponent(r.position)+"#target";box.append(a);
+    if(active&&!task.completion){
+      if(r.status==="different"&&r.revision===task.revision)box.append(button("确认订正并重新核查",confirm));
+      else box.append(el("p","material-note","请重新复检。原件不清或有冲突时，请排除该文件并补传清晰原件。"));
+    }
+    return box;
   }
   function recordTable(doc, options, reviewed, statuses, directions, prepared, corrections) {
     const wrap=el("div","core-records"),scroll=el("div","core-table-scroll"),table=el("table","core-record-table"),head=el("thead"),header=el("tr"),body=el("tbody");
@@ -1189,5 +1204,5 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     if(current?.id!==task.id||task.revision<=current.revision||busy||dirty||scopeDirty||uploadRun||waitingUploads.length)return;
     current=task;render();
   }
-  return {refresh,reset,openTask,applyChatTask};
+  return {refresh,reset,openTask,applyChatTask,prepareReview,reviewCard};
 }

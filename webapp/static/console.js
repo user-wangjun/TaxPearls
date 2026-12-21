@@ -99,8 +99,8 @@ const panelScripts = {
   retrievalChecksPanel: ["retrieval-checks.js"]
 };
 const panelVersions = {
-  "core-inputs.js":"20261219-plus-menu", "enterprise.js":"20261207-financial-alignment",
-  "knowledge-retrieval.js":"20261219-plus-menu", "graph.js":"20261219-student-tasks",
+  "core-inputs.js":"20261221-review-chat", "enterprise.js":"20261207-financial-alignment",
+  "knowledge-retrieval.js":"20261221-review-chat", "graph.js":"20261221-review-chat",
   "ai-keys.js":"20261210-ai-protocols"
 };
 function panelScriptURL(name) {

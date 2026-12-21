@@ -169,7 +169,7 @@ async function enterApp(user) {
       hintClientScript(shell, "preload");
       workspaceScripts = Promise.all([
         loadClientScript("/university-workspace.js?v=20261221-panel-speed"),
-        loadClientScript("/console.js?v=20261221-panel-speed"),
+        loadClientScript("/console.js?v=20261221-review-chat"),
         loadClientScript("/vuelendar.bundle.js?v=20261115-3")
       ]).then(() => loadClientScript(shell))
         .catch(error => { workspaceScripts = null; throw error; });

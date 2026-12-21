@@ -315,8 +315,24 @@ function showCheckSources(turn,citations){
   }
   turn.append(panel);
 }
+async function reviewAnswer(turn,item,row){
+  const targets=row.review_choices;
+  if(!targets?.length||item.archived||item.attachments?.length||!row.dialog_id)return reviewAction(turn,item,row);
+  const state=el("p","muted","");
+  turn.append(state);
+  const run=async target=>{
+    const {file_id,record_id,field}=target;
+    state.textContent="正在请求复检 "+[target.file,target.position,target.label].join(" · ");
+    try{
+      await window.KnowledgeRetrieval.review(item,{reinspection:{file_id,record_id,field,
+        dialog_id:row.dialog_id,reason:row.question.slice(0,300)}});
+    }catch(error){state.textContent="未确认复检结果，"+error.message;reviewAction(turn,item,row);}
+  };
+  if(targets.length===1)return run(targets[0]);
+  for(const t of targets)turn.append(action([t.file,t.position,t.subject,t.label].filter(Boolean).join(" · "),()=>run(t)));
+}
 function reviewAction(turn,item,row){
-  if(!item.archived&&!item.attachments.length&&row.dialog_id)turn.append(action("复检原件",async()=>{
+  if(!item.archived&&!item.attachments?.length&&row.dialog_id)turn.append(action("复检原件",async()=>{
     switchPanel("uploadPanel");await coreInputs.openTask(item.task,row);
   }));
 }
@@ -347,6 +363,7 @@ async function loadInvestigation(item,key){
       }
       anchor.append(turn);
     }
+    window.KnowledgeRetrieval.reviewResult(box,item,rows);
     box.scrollTop=box.scrollHeight;
   }catch(error){if(key===nodeQuestionKey)anchor.textContent="记录加载失败："+error.message;}
 }
@@ -1001,7 +1018,8 @@ async function sendGraphQuestion(reply){
       const result=await api(investigationPath(item)+(files.length?"/files":""),{method:"POST",signal:controller.signal,...options});
       if(!current())return;
       state.textContent="已保存 · V"+item.revision;text.textContent=result.answer;
-      showCheckSources(turn,result.citations);reviewAction(turn,item,result);completed=true;
+      showCheckSources(turn,result.citations);completed=true;
+      await reviewAnswer(turn,item,result);
       if(files.length){
         const used=files.filter((_,i)=>result.used_files.includes(i));
         clearChatFiles();renderTaskTools();

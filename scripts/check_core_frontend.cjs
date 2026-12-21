@@ -145,6 +145,15 @@ function all(root){return [root,...root.children.flatMap(all)];}
   assert.match($("coreDateRangeText").textContent,/2026-01-01.*2026-01-31/);
   const find=text=>all($("coreTaskResult")).find(n=>n.textContent===text);
   const field=label=>all($("coreTaskResult")).find(n=>n["aria-label"]===label);
+  const reinspection={file_id:"review-sheet",record_id:"record",field:"current_credit",dialog_id:"dialog"};
+  await assert.rejects(controller.prepareReview(sample,{reinspection}),/未收到本次操作/);
+  const previous={...sample};
+  sample.revision++;
+  sample.reinspection={...reinspection,revision:sample.revision,status:"same",dialog_id:"old"};
+  await assert.rejects(controller.prepareReview(previous,{reinspection}),/未收到本次操作/);
+  sample.reinspection.dialog_id="dialog";
+  assert.equal((await controller.prepareReview(previous,{reinspection})).reinspection.status,"same");
+  delete sample.reinspection;sample.revision=previous.revision;
   const beforeVATEditor=structuredClone(sample.processing);
   sample.processing.records=[{id:"vat-declared-row",material_type:"vat_declaration",form_name:"合成申报主表",item_key:"1",item_label:"应税销售额",declared_value:"100.0123",source_position:"主表!C6",column_scope:"本期数",field_sources:{declared_value:{source_label:"本期数"}}}];
   await controller.openTask("task");
