@@ -126,3 +126,57 @@ admission.py 同时生成 cross_checks.json。facts 记录准入值及原始记�
 - 账票差额只提示解释。购进票面税额和当期抵扣可能不同。只有核对方确认本期销项不含税金额与第 1 栏合计口径一致，并在已核对来源绑定的 Controls 中设置 sales_comparable 为 true，才调用正式项目 vat_reconciliation.assess 比较这两项。正差进入 risk_review，仅为复核线索。其余差异仍保留来源和原因。
 - 扫描件有坐标、单位且金额被暂缓时，每页最多重读 12 个局部区域。候选保存在原始字段证据 second_read 下，不自动覆盖或解禁。主体冲突、缺材料、识别不确定、业务差异分别处理。
 - 带申报样本目录运行 compare_sources.py。原始样本的申报值是独立生成的识别测试数据，缺乏完整审查依据。另在清洗记录副本中构造对齐及一分钱差异，并模拟核对证据。这些对照只验证判断逻辑，不能证明真实企业账票申报一致。
+
+## 身份脱敏与问答验证
+
+身份脱敏仅在显式调用时运行。原始材料和清洗结果仍包含真实字段。问答使用本地模拟响应，未接入正式 AI 传输层。
+
+### 身份字段可逆替换
+
+从本目录运行 `python privacy.py <materials.json> <新目录>`。先通过环境变量 `OCR_TEST_MAPPING_KEY` 提供独立随机 32 字节密钥的标准 Base64 编码。使用测试专用密钥，分开保管，丢失后无法从映射恢复。仅处理本地 material-data.v1，沿用正式项目的 token、canonical 及敏感存储 Codec，使用独立加密上下文，不访问数据库。
+
+- `identity.json` 是字段白名单预览，仍含真实金额、税率及部分财务特征，仅供本地测试。每次运行重新编号。同一任务按规范化税号关联购销双方，名称只在对应唯一税号且无冲突时补关联。冲突计入 conflicts。相同人员姓名的编号仅表示文本相同。标准科目和已知申报栏次可保留，商品名、科目名和备注使用下方的受限文本预览。原始证据和非白名单字段不进预览。
+- `mapping.enc` 保存编号对应的原始写法和按字段位置恢复所需的私有数据，包括被省略的证据。程序在写入前验证完整 JSON 往返。调用 `privacy.restore(view, encrypted_text, key_bytes)` 在本地内存还原，`privacy.resolve(view, encrypted_text, key_bytes, ref)` 只解析唯一原文的编号。预览变动、错配密钥或任务时拒绝还原。原始输入和上游输出文件保持原样，仍须保护。
+- `python -m unittest test_privacy` 测试冲突和完整性。用 `python compare_privacy.py <申报样本目录>` 复跑 compare_sources 的合成材料，按来源及混合批次核对。此流程不调用模型服务，也不授予上传或计算权限。
+
+### 分析请求的统一入口（离线模拟）
+
+OCR、清洗、主体期间核对、去重和勾稽都使用本地原值。每个任务新建一个 PrivacyService，在该任务的多轮调用中顺序复用。只在组织分析请求时做投影。以下写法只记录本地 JSON，不访问 AI 服务。
+
+```python
+from privacy import PrivacyService
+from readiness import assess
+from cross_checks import reconcile
+
+privacy = PrivacyService(key_bytes)
+sent = []
+report = reconcile(data, assess(data))
+privacy.dispatch(report, sent.append)
+# 仅在明确需要分析购销关系时提供选定的交易
+privacy.dispatch({"relationships": selected_edges}, sent.append)
+# 按需选择业务片段，可在行中附带结构化主体用于本地匹配
+privacy.dispatch({"business": [{"item_name": "*现代服务*软件开发服务", "remarks": "尚未验收"}]}, sent.append)
+```
+
+- dispatch 只交给接收函数一段校验过的 JSON。勾稽结果仅有指标、左右两侧、比较口径、状态。交易关系仅有购销方编号和可选发票编号。税号用于本地匹配。人员、联系方式、备注、文件、真实金额、原始证据和密文均不进这两类请求。该接口没有开放通用文本消息或附件，也不会替代主体、期间和计算准入检查。
+- 普通字典、列表、嵌套 Pydantic 模型统一调用 `packet = privacy.mask(data)` 做本地预览，`privacy.restore(packet)` 恢复 JSON 数据，`privacy.resolve(ref)` 查询唯一原值。Pydantic 按 JSON 表示还原，不重建 Python 对象。跨进程保留旧的 restore/resolve 文件接口。服务只在本进程当前实例内延续编号。
+- 现有字段按 privacy_fields.py 处理。新模型可在字段上声明 `Field(json_schema_extra={"privacy": "person"})`，嵌套容器用 nested。字典可在创建服务时通过 `rules={"director": "person"}` 一次声明。未声明的陌生字段保留于本地恢复数据。新增字段声明不会自动获得外发权限。
+
+#### 自由文本的使用边界
+
+商品名、发票备注、科目名、辅助核算名称和摘要复用同一个 free_text 策略。先收集整批结构化身份，再匹配文本中最长的已知名称或编号。清除零宽字符并统一全半角后仅保留词表中的业务用语、分隔符和识别到的带单位数值。未知片段显示为〔已隐去〕。完整原文及空格、标点仍可通过 restore 恢复。结构化金额和比例沿用原规则。
+
+只有显式的 business 分支会提供业务片段。该分支再次过滤编号及数字。出现指令特征、超长文本或整行无可识别业务词时阻止请求。片段可能省略修饰语，不能作为完整交易描述或直接用于计算。新增业务术语统一维护在 privacy_text.py，字段名称维护在 privacy_fields.py。回归脚本先核对原样本，再用清洗记录副本构造混合敏感文本，后者只验证脱敏，不代表真实备注的提取率。
+
+#### 问答脱敏（仅进程内模拟）
+
+在本地主体、期间和权限核对后，用同一个实例和该任务的材料包开启对话。调用 start_chat 会重置上一个对话。下面的接收函数只返回模拟回答，实际接口约定接收序列化的 messages 并同步返回纯文本。
+
+```python
+privacy.start_chat(privacy.mask(data))
+answer = privacy.dispatch("我们公司的发票有什么风险？", lambda request: "请核对合同")
+```
+
+- “我司”绑定任务主体，客户和供应商依据材料中的购销方向区分。指代缺失或有歧义时先在本地报错。明确提到的新有限公司名称可暂用对话内待核编号，不写入正式主体数据。
+- 模拟回答应原样引用消息中的【编号】。仅还原本次请求内的有效引用。最近六轮只回传脱敏问题和通过词表检查的回答，其他回答只保留已验证的引用或答复标记。显示用的还原文本不作为下轮输入。
+- 本版限定常见中文财税问句。无法识别的表述可能被阻止，未登记的数字和英文串可能被隐藏。它只测试身份替换和上下文关联，不提供财务计算、真实模型回答、跨进程对话恢复或生产权限控制。用 python -m unittest test_privacy_chat 验证。
