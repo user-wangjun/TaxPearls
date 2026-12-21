@@ -626,14 +626,11 @@ html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-to
   body { --nav-full-width: var(--sidebar-width); }
   #appMain > .wrap, #appFooter {
     --nav-duration: .38s;
-    --nav-ease: cubic-bezier(.3, .65, .32, 1);
+    --nav-ease: cubic-bezier(.4, 0, .2, 1);
     --nav-rail-width: 114px;
     --nav-gutter: 17px;
     --nav-motion: var(--nav-duration) var(--nav-ease);
     --nav-item-inset: 0px;
-  }
-  #appMain > .wrap.nav-collapsed, body:has(> #appMain > .wrap.nav-collapsed) #appFooter {
-    --nav-motion: .52s cubic-bezier(.35, .45, .3, 1) .1s;
   }
   /* Keep the button inset independent of the changing width of its parent. */
   #appMain > .wrap.nav-collapsed {
@@ -644,10 +641,10 @@ html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-to
   #appMain .nav, #appMain .nav-collapsed .nav { align-items: stretch; transition: width var(--nav-motion); }
   #appMain .nav-brand, #appMain .nav-collapsed .nav-brand { position: relative; overflow: hidden; }
   #appMain .nav-brand-logo { position: absolute; left: 0; top: 32px; transform: translateY(-50%); }
-  #appMain .nav-brand-wordmark, #appMain .nav-collapsed .nav-brand-wordmark { display: block; position: absolute; left: 88px; top: 32px; width: 150px; max-width: none; transform: translateY(-50%); opacity: 1; transition: opacity .2s ease-in-out .24s; }
+  #appMain .nav-brand-wordmark, #appMain .nav-collapsed .nav-brand-wordmark { display: block; position: absolute; left: 88px; top: 32px; width: 150px; max-width: none; transform: translateY(-50%); opacity: 1; transition: opacity .14s ease-in-out .19s; }
   #appMain .nav-collapsed .nav-brand-wordmark { opacity: 0; transition-delay: 0s; }
   #appMain .nav-heading, #appMain .nav-collapsed .nav-heading { position: relative; display: block; overflow: hidden; }
-  #appMain .nav-caption, #appMain .nav-collapsed .nav-caption { display: block; position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 1; will-change: opacity; transition: opacity .2s ease-in-out .24s; }
+  #appMain .nav-caption, #appMain .nav-collapsed .nav-caption { display: block; position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 1; will-change: opacity; transition: opacity .14s ease-in-out .19s; }
   #appMain .nav-collapsed .nav-caption { opacity: 0; pointer-events: none; transition-delay: 0s; }
   #appMain .nav #navToggle {
     position: absolute;
@@ -666,12 +663,12 @@ html[data-theme] #appMain .searchable-select > .select-picker-toggle.dropdown-to
     transition: transform .28s cubic-bezier(.22, 1, .36, 1), translate var(--nav-motion), width var(--nav-motion);
   }
   #appMain .nav > button[data-panel] .nav-icon { position: absolute; left: 10.5px; top: 50%; transform: translateY(-50%); }
-  #appMain .nav-label, #appMain .nav-collapsed .nav-label { display: inline-block; margin-left: 35px; flex-shrink: 0; white-space: nowrap; opacity: 1; transition: opacity .2s ease-in-out .24s; }
+  #appMain .nav-label, #appMain .nav-collapsed .nav-label { display: inline-block; margin-left: 35px; flex-shrink: 0; white-space: nowrap; opacity: 1; transition: opacity .14s ease-in-out .19s; }
   #appMain .nav-collapsed .nav-label { opacity: 0; pointer-events: none; transition-delay: 0s; }
   #appMain #appHeader .account-control, #appMain .nav-collapsed #appHeader .account-control { position: relative; justify-content: flex-start; width: 100%; height: 50px; padding: 0; margin-inline: auto; overflow: hidden; white-space: nowrap; transition: width var(--nav-motion), box-shadow .18s ease, transform .18s ease, filter .2s ease; }
   #appMain .nav-collapsed #appHeader .account-control { width: calc(100% - var(--rail-inner) + 50px); }
   #appMain #appHeader .account-icon { flex-shrink: 0; }
-  #appMain #appHeader .account-label, #appMain .nav-collapsed #appHeader .account-label { display: inline-block; flex-shrink: 0; white-space: nowrap; opacity: 1; transition: opacity .2s ease-in-out .24s; }
+  #appMain #appHeader .account-label, #appMain .nav-collapsed #appHeader .account-label { display: inline-block; flex-shrink: 0; white-space: nowrap; opacity: 1; transition: opacity .14s ease-in-out .19s; }
   #appMain .nav-collapsed #appHeader .account-label { opacity: 0; pointer-events: none; transition-delay: 0s; }
   #appMain > .wrap { transition: padding-left var(--nav-motion); }
   #appFooter { transition: margin-left var(--nav-motion); }
@@ -808,7 +805,7 @@ html[data-theme=dark] #appMain .trend-area-start { stop-opacity: .22; }
   width: calc((100% - 10px) / 4);
   border: 1px solid var(--line);
   border-radius: inherit;
-  transition: left .3s cubic-bezier(.22, 1, .36, 1);
+  transition: left var(--slider-motion);
   pointer-events: none;
 }
 #appMain #filterSeverity label {
@@ -893,6 +890,7 @@ html[data-theme=dark] #appMain #auditPanel .finding-calculation-original pre { b
   #userSettingsPanel .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 
+#appMain { --slider-motion: .38s cubic-bezier(.4, 0, .2, 1); }
 /* Expanded navigation offers direct choices; the compact rail keeps one cycle button. */
 #appMain #themePicker { position: relative; width: 100%; height: 50px; margin: 0 auto 10px; }
 #appMain #themeOptions { --segment-count:3.45; --segment-gaps:10px; position:absolute; inset:0; grid-template-columns:1fr 1fr 1.45fr; opacity:1; visibility:visible; }
@@ -907,14 +905,20 @@ html[data-theme=dark] #appMain #auditPanel .finding-calculation-original pre { b
   left:calc(3px + var(--theme-index) * (var(--segment-width) + 2px));
   width:calc(var(--segment-width) * var(--theme-weight)); height:calc(100% - 6px);
   border:1px solid #adbdcb; border-radius:999px; corner-shape:round; border-shape:none;
-  transition:left .3s cubic-bezier(.22,1,.36,1), width .3s cubic-bezier(.22,1,.36,1);
+  transition: left var(--slider-motion), width var(--slider-motion);
 }
 /* Keep the live slider visible instead of cross-fading it with its old position. */
 #appMain #themeOptions { view-transition-name: theme-options; }
 ::view-transition-old(theme-options) { display: none; }
 ::view-transition-new(theme-options) { animation: none; mix-blend-mode: normal; }
-#appMain #themeOptions::before {
-  transition: left .42s cubic-bezier(.4,0,.2,1), width .42s cubic-bezier(.4,0,.2,1);
+/* Repeated controls need distinct snapshots, even when two tab groups share a page. */
+@supports (view-transition-name: match-element) and (view-transition-class: slider) {
+  #appMain :is(.graph-slider, #filterSeverity, #inviteOrgTypeOptions, .practice-report-tabs, .tb-filters) {
+    view-transition-name: match-element;
+    view-transition-class: slider;
+  }
+  ::view-transition-old(.slider) { display: none; }
+  ::view-transition-new(.slider) { animation: none; mix-blend-mode: normal; }
 }
 html[data-theme-preference=dark] #appMain #themeOptions { --theme-index: 1; }
 html[data-theme-preference=system] #appMain #themeOptions { --theme-index: 2; --theme-weight: 1.45; }
@@ -925,12 +929,12 @@ html[data-theme-preference=system] #appMain #themeOptions { --theme-index: 2; --
 #appMain #appHeader #themeCycle { position: absolute; left: 0; top: 0; width: 50px; height: 50px; padding: 0; margin: 0; opacity: 0; visibility: hidden; pointer-events: none; }
 #appMain #themeCycle [data-theme-icon][hidden] { display: none; }
 @media (min-width: 761px) {
-  #appMain #themePicker { transition: width var(--nav-motion); }
+  #appMain #themePicker { overflow: clip; overflow-clip-margin: 16px; transition: width var(--nav-motion); }
   #appMain .nav-collapsed #themePicker { width: calc(100% - var(--rail-inner) + 50px); }
-  #appMain #themeOptions { transition: opacity .2s ease-in-out .24s, visibility 0s; }
-  #appMain .nav-collapsed #themeOptions { opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, .2s; }
-  #appMain #appHeader #themeCycle { transition: opacity .2s ease-in-out, visibility 0s .2s; }
-  #appMain .nav-collapsed #appHeader #themeCycle { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: .32s, .32s; }
+  #appMain #themeOptions { width: calc(var(--nav-full-width) - 2 * var(--nav-gutter)); transition: opacity .14s ease-in-out .19s, visibility 0s; }
+  #appMain .nav-collapsed #themeOptions { opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, .14s; }
+  #appMain #appHeader #themeCycle { transition: opacity .14s ease-in-out, visibility 0s .14s; }
+  #appMain .nav-collapsed #appHeader #themeCycle { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: .15s, .15s; }
 }
 @media (prefers-reduced-motion: reduce) {
   #appMain #themePicker, #appMain #themeOptions, #appMain :is(#themeOptions, .graph-slider)::before, #appMain #appHeader #themeCycle { transition: none !important; }
@@ -1240,9 +1244,61 @@ html[data-theme] #appMain #appHeader #themeCycle, html[data-theme] #appMain #app
 
 
 /* Task status filters use the same material as the workspace segmented controls. */
-#appMain #task-board-card .tb-filters { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; width:100%; max-width:600px; box-sizing:border-box; margin:12px 0; padding:3px; border:1px solid var(--metal-border); border-radius:999px; corner-shape:round; border-shape: none; }
+#appMain #task-board-card .tb-filters {
+  --task-count: 4;
+  --task-index: 0;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  width: 100%;
+  max-width: 600px;
+  box-sizing: border-box;
+  margin: 12px 0;
+  padding: 3px;
+  border: 1px solid var(--metal-border);
+  border-radius: 999px;
+  corner-shape: round;
+  border-shape: none;
+}
+#appMain #task-board-card .tb-filters:has(> button:nth-child(5)) { --task-count: 5; --task-rows: 3; }
+#appMain #task-board-card .tb-filters:has(> button:nth-child(2)[aria-pressed=true]) { --task-index: 1; --task-col: 1; }
+#appMain #task-board-card .tb-filters:has(> button:nth-child(3)[aria-pressed=true]) { --task-index: 2; --task-row: 1; }
+#appMain #task-board-card .tb-filters:has(> button:nth-child(4)[aria-pressed=true]) { --task-index: 3; --task-col: 1; --task-row: 1; }
+#appMain #task-board-card .tb-filters:has(> button:nth-child(5)[aria-pressed=true]) { --task-index: 4; --task-row: 2; }
+#appMain #task-board-card .tb-filters::before {
+  --step: calc((100% - 4px) / var(--task-count));
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 3px auto 3px calc(3px + var(--task-index) * var(--step));
+  width: calc(var(--step) - 2px);
+  box-sizing: border-box;
+  border: 1px solid var(--metal-border);
+  border-radius: 999px;
+  transition: left var(--slider-motion), top var(--slider-motion), width var(--slider-motion);
+}
+/* The two-column task grid uses 4px gaps and a full-width final teacher option. */
+@media (max-width: 600px) {
+  #appMain #task-board-card .tb-filters { grid-auto-rows: 1fr; }
+  #appMain #task-board-card .tb-filters::before {
+    --row-step: calc((100% - 2px) / var(--task-rows, 2));
+    left: calc(3px + var(--task-col, 0) * (50% - 1px));
+    top: calc(3px + var(--task-row, 0) * var(--row-step));
+    bottom: auto;
+    width: calc(50% - 5px);
+    height: calc(var(--row-step) - 4px);
+  }
+  #appMain #task-board-card .tb-filters:has(> button:nth-child(5)[aria-pressed=true])::before { width: calc(100% - 6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appMain #task-board-card .tb-filters::before { transition: none; }
+}
 html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed] { min-width:0; min-height:44px; margin:0; padding:8px 6px; border:1px solid transparent; border-radius:999px; corner-shape:round; border-shape: none; background:transparent; box-shadow:none; color:var(--ink-2); font:inherit; font-size:13px; line-height:1.5; white-space:nowrap; cursor:pointer; }
-html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed][aria-pressed=true] { background:var(--metal-selected); border-color:var(--metal-border); color:var(--ink); font-weight:600; box-shadow:inset 0 1px 0 var(--button-bevel); }
+html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed][aria-pressed=true] { color:var(--ink); font-weight:600; }
 html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed]:is(:hover,:focus-visible,:active) { transform:none; }
 html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed]:not([aria-pressed=true]):hover { background:var(--glass-face); box-shadow:none; }
 html[data-theme] #appMain #task-board-card .tb-filters > button[aria-pressed]:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
@@ -2226,7 +2282,7 @@ html[data-theme=dark] #coreInputs .core-identity-different { color:#ff9b9b; }
   border-style: solid;
   border-radius: 999px;
   corner-shape: round; border-shape: none;
-  transition: left .3s cubic-bezier(.22, 1, .36, 1), opacity .15s;
+  transition: left var(--slider-motion), opacity .15s;
   opacity: 0;
 }
 #appMain #inviteOrgTypeOptions[data-value=university] { --choice-index: 1; }
@@ -2561,4 +2617,23 @@ html[data-theme=light] #appMain .graph-slider{--line:#87abb9;--ink-2:#d6e5ec}
 @media(max-width:360px){
   #knowledgePanel #graphQuestionModes button svg{display:none}
   #knowledgePanel #graphQuestionForm{padding:10px 12px 12px}
+}
+
+/* Reserve space while a panel initializes. Delay placeholders to avoid flashing on cache hits. */
+#appMain .panel-loading::after {
+  content: "";
+  display: block;
+  margin-top: 12px;
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--line) 0 42%, transparent 42% 44%, var(--line) 44% 65%);
+  animation: panel-placeholder .15s ease .12s both;
+}
+#appMain .dashboard-loading::after {
+  height: 96px;
+  background: linear-gradient(90deg, var(--line) 0 94%, transparent 94%) 0 0 / 25% 100%;
+}
+@keyframes panel-placeholder { from { opacity: 0; } to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) {
+  #appMain .panel-loading::after { animation: none; opacity: .5; }
 }

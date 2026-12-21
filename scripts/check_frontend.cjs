@@ -662,7 +662,10 @@ for(const file of ["training-ai-coach.js","teaching-case-ui.js"]){
   assert.equal(format('C:/private/source.txt:L8'), '');
   assert.equal(format('{bad-json'), '');
   assert.equal(format('[]'), '');
-  assert.ok(readConsole().includes('load("policy-source.js")'));
+  const consoleSource=readConsole(), manifest={};
+  vm.runInNewContext(consoleSource.slice(consoleSource.indexOf("const materialScripts"),consoleSource.indexOf("function warmWorkspacePanel"))+
+    ";this.assets=panelScripts",manifest);
+  for(const id of ["knowledgePanel","examPanel"]) assert.ok(manifest.assets[id].includes("policy-source.js"));
   for(const file of ['training-portal.html','training-staff.html'])assert.ok(fs.readFileSync('webapp/static/'+file,'utf8').includes('/policy-source.js?'));
 }
 // Registration gives feedback before submission and rechecks both fields after edits.
@@ -1560,7 +1563,7 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
     addEventListener(event,handler){if(event==="close")this.onclose=handler;else this[event]=handler;}});
   const ctx={currentUser:{id:"root",role:"platform_admin"},memberRequest:0,memberSnapshot:null,
     $:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},el:node,
-    clearMemberInvitations(){},renderMemberInvitations(){},renderAdminLogs(){},showError(){},
+    clearMemberInvitations(){},renderMemberInvitations(){},renderAdminLogs(){},showError(){},prepareWorkspacePanel:async()=>{},
     api:(url,options)=>url==="/api/audit-log"?Promise.resolve([]):new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}))};
   vm.createContext(ctx);
   vm.runInContext(source.slice(source.indexOf("function memberCurrent("),source.indexOf("function clearMemberInvitations("))+
@@ -1744,6 +1747,56 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   await staleStatus;
   assert.equal(entries.length,1);
   console.log('Startup: anonymous authentication stays independent, remembered sessions enter directly, script downloads coalesce/retry, stale loads and identities cannot override navigation.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Navigation hints only fetch public assets; actual initialization waits for every dependency.
+(async()=>{
+  const code=readConsole(), links=[], downloads=[], ready=[];
+  const ctx={currentUser:{id:"student"},navigator:{},document:{
+    createElement:()=>({remove(){}}),head:{append:node=>links.push(node)}},
+    window:{createTrainingClassroom:()=>{ready.push("classroom");return {};}},
+    classroomUI:null,api(){throw Error("Unexpected API call");},el(){},openExercise(){},showError(){}};
+  vm.createContext(ctx);
+  vm.runInContext(code.slice(code.indexOf("const clientScriptLoads"),code.indexOf("let workspaceScripts"))+
+    code.slice(code.indexOf("const preparedPanels"),code.indexOf("function deferWorkspacePanel")),ctx);
+  ctx.navigator.connection={saveData:true};ctx.warmWorkspacePanel("trainingPanel");
+  assert.equal(links.length,0);
+  ctx.navigator.connection={};ctx.warmWorkspacePanel("trainingPanel");ctx.warmWorkspacePanel("trainingPanel");
+  assert.equal(links.length,6);
+  assert.ok(links.every(link=>link.rel==="prefetch"&&link.as==="script"&&link.href.startsWith("/")&&!link.href.startsWith("/api/")));
+  ctx.loadClientScript=src=>new Promise(resolve=>downloads.push({src,resolve}));
+  const first=ctx.prepareWorkspacePanel("trainingPanel");
+  assert.equal(ctx.prepareWorkspacePanel("trainingPanel"),first);
+  assert.deepEqual(downloads.map(d=>d.src),links.map(l=>l.href));
+  assert.ok(!downloads.some(d=>/enterprise|core-inputs/.test(d.src)));
+  for(const item of downloads.slice(1))item.resolve();
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(ready.length,0);
+  downloads[0].resolve();await first;await ctx.prepareWorkspacePanel("trainingPanel");
+  assert.deepEqual(ready,["classroom"]);assert.equal(downloads.length,6);
+  const graph=ctx.prepareWorkspacePanel("knowledgePanel");
+  assert.equal(downloads.length,12,"Graph and material scripts must start in the same batch");
+  for(const item of downloads.slice(6))item.resolve();
+  ctx.enterpriseMaterials={};await graph;
+  assert.ok(ctx.workspacePanelReady("dashboardPanel"));
+  assert.ok(ctx.workspacePanelReady("adminPanel"));
+  console.log("Panel loading: static hints, save-data, coalescing, parallel downloads and initialization order passed.");
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+// The admin log and invitations can finish independently of the member list.
+(async()=>{
+  const code=readConsole(), pending={}, rendered=[];
+  const ctx={currentUser:{role:"platform_admin",id:"admin"},adminRequest:0,
+    isCampusUser:()=>false,loadMembers:()=>new Promise(resolve=>pending.members=resolve),
+    api:path=>new Promise(resolve=>pending[path]=resolve),
+    $:id=>id==="adminPanel"?{classList:{contains:()=>true}}:{append:()=>rendered.push(id)},
+    renderAdminLogs:()=>rendered.push("logs"),el:()=>({}),showError:assert.fail};
+  vm.runInNewContext(code.slice(code.indexOf("async function loadAdmin()"),code.indexOf("function inviteOrgTypeLabel")),ctx);
+  const done=ctx.loadAdmin();
+  assert.deepEqual(Object.keys(pending).sort(),["/api/audit-log","/api/invites","members"]);
+  pending["/api/invites"]([]);await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(rendered,["inviteList"]);
+  ctx.adminRequest++;pending["/api/audit-log"]([]);pending.members();await done;
+  assert.deepEqual(rendered,["inviteList"],"Do not paint stale audit logs");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Switching authentication views while workspace assets download cancels that entry.

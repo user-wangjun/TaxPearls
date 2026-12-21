@@ -82,55 +82,81 @@ function rememberWorkspacePanel(id) {
 }
 
 // Module preparation is shared by navigation and the embedded university workspace.
-const preparedPanels = new Set();
+const preparedPanels = new Set(["dashboardPanel", "notificationPanel", "userSettingsPanel", "orgReportPanel"]);
 const panelPreparations = new Map();
 let panelLoadRequest = 0;
 let pendingPanelMessage = null;
 const panelLoadTickets = new WeakMap();
+const materialScripts = ["core-inputs.js", "enterprise.js"];
+const panelScripts = {
+  uploadPanel: materialScripts, auditPanel: materialScripts, historyPanel: materialScripts,
+  knowledgePanel: [...materialScripts, "policy-source.js", "graph.js", "rule-bindings.js", "knowledge-retrieval.js"],
+  trainingPanel: ["mistake-book.js", "classroom.js", "training-ai-coach.js", "training-tasks.js",
+    "training-submission-ui.js", "teaching-case-ui.js"],
+  adminPanel: ["member-links.js"],
+  examPanel: ["member-links.js", "training-workspace.js", "policy-source.js"],
+  aiKeysPanel: ["ai-keys.js"],
+  retrievalChecksPanel: ["retrieval-checks.js"]
+};
+const panelVersions = {
+  "core-inputs.js":"20261219-plus-menu", "enterprise.js":"20261207-financial-alignment",
+  "knowledge-retrieval.js":"20261219-plus-menu", "graph.js":"20261219-student-tasks",
+  "ai-keys.js":"20261210-ai-protocols"
+};
+function panelScriptURL(name) {
+  return "/" + name + "?v=" + (panelVersions[name] || "20261029-teaching-names-12");
+}
+function warmWorkspacePanel(id) {
+  const connection = navigator.connection;
+  if (!currentUser || document.hidden || connection?.saveData || ["slow-2g","2g"].includes(connection?.effectiveType)
+      || preparedPanels.has(id) || panelPreparations.has(id)) return;
+  for (const name of panelScripts[id] || []) hintClientScript(panelScriptURL(name));
+}
+function scheduleWorkspaceWarmup(user) {
+  if (!window.requestIdleCallback) return;
+  window.requestIdleCallback(() => {
+    if (currentUser !== user) return;
+    if (user.workspace === "university") {
+      if (!user.legacy_teaching && ["teacher", "student"].includes(user.role)) warmWorkspacePanel("trainingPanel");
+      return;
+    }
+    const next = ["uploadPanel", "knowledgePanel"].find(id => canOpenWorkspacePanel(id) && !preparedPanels.has(id) && !panelPreparations.has(id));
+    if (next) warmWorkspacePanel(next);
+  });
+}
 function prepareWorkspacePanel(id) {
   if (preparedPanels.has(id)) return Promise.resolve();
   if (panelPreparations.has(id)) return panelPreparations.get(id);
   const preparation = (async () => {
-    const versions={"core-inputs.js":"20261219-plus-menu","enterprise.js":"20261207-financial-alignment","knowledge-retrieval.js":"20261219-plus-menu","graph.js":"20261219-student-tasks"};
-    const load = name => loadClientScript("/" + name + "?v=" + (versions[name]||"20261029-teaching-names-12"));
-    if (["uploadPanel", "auditPanel", "historyPanel", "trainingPanel", "knowledgePanel"].includes(id)) {
-      await Promise.all([load("core-inputs.js"), load("enterprise.js")]);
-      if (!enterpriseMaterials) {
-        enterpriseMaterials = createEnterpriseMaterials({api, el, $, user:()=>currentUser,
-          clear:clearMaterials, showError, showResult:renderResult,
-          showReview:()=>switchPanel("uploadPanel")});
-        coreInputs = createCoreInputs({api, el, $, user:()=>currentUser, showError, policyUI:()=>enterpriseMaterials.policyUI,
-          continueCheck:async id=>{
-            const owner=currentUser?.id, request=panelLoadRequest;
-            try {
-              await prepareWorkspacePanel("knowledgePanel");
-              if(currentUser?.id===owner && panelLoadRequest===request) window.KnowledgeRetrieval.openTask(id);
-            } catch(error) { if(currentUser?.id===owner && panelLoadRequest===request) showError(error.message); }
-          }});
-        if (lastResult) enterpriseMaterials.renderReference(lastResult);
-      }
+    const names = panelScripts[id] || [];
+    const scripts = names.map(name => loadClientScript(panelScriptURL(name)));
+    if (id === "examPanel") scripts.push(loadTrainingController(campusStudent() ? "student" : "staff"));
+    await Promise.all(scripts);
+    if (names.includes("enterprise.js") && !enterpriseMaterials) {
+      enterpriseMaterials = createEnterpriseMaterials({api, el, $, user:()=>currentUser,
+        clear:clearMaterials, showError, showResult:renderResult,
+        showReview:()=>switchPanel("uploadPanel")});
+      coreInputs = createCoreInputs({api, el, $, user:()=>currentUser, showError, policyUI:()=>enterpriseMaterials.policyUI,
+        continueCheck:async id=>{
+          const owner=currentUser?.id, request=panelLoadRequest;
+          try {
+            await prepareWorkspacePanel("knowledgePanel");
+            if(currentUser?.id===owner && panelLoadRequest===request) window.KnowledgeRetrieval.openTask(id);
+          } catch(error) { if(currentUser?.id===owner && panelLoadRequest===request) showError(error.message); }
+        }});
+      if (lastResult) enterpriseMaterials.renderReference(lastResult);
     }
     if (id === "aiKeysPanel") {
-      await loadClientScript("/ai-keys.js?v=20261210-ai-protocols");
       if (!aiKeyProbes) aiKeyProbes = createAIKeyProbes({api, el, $, user:()=>currentUser});
     }
     if (id === "retrievalChecksPanel") {
-      await load("retrieval-checks.js");
       if (!retrievalChecks) retrievalChecks = createRetrievalChecks({api,el,$,user:()=>currentUser,active:()=>$("retrievalChecksPanel").classList.contains("active")});
     }
-    if (id === "knowledgePanel") {
-      await Promise.all([load("policy-source.js"), load("graph.js"), load("rule-bindings.js"), load("knowledge-retrieval.js")]);
-    }
     if (id === "trainingPanel") {
-      await load("mistake-book.js");
-      await load("classroom.js");
       if (!classroomUI) classroomUI = window.createTrainingClassroom({api,el,getUser:()=>currentUser,openExercise,refresh:()=>loadAssignments(),showError});
-      await Promise.all([load("training-ai-coach.js"), load("training-tasks.js"), load("training-submission-ui.js"), load("teaching-case-ui.js")]);
       window.tpTrainingTasks?.setUser(currentUser);
     }
-    if (id === "adminPanel" || id === "examPanel") await load("member-links.js");
     if (id === "examPanel") {
-      await Promise.all([load("training-workspace.js"), load("policy-source.js"), loadTrainingController(campusStudent() ? "student" : "staff")]);
       if (!teachingWorkspace) teachingWorkspace=window.createTrainingWorkspace({api,valid:()=>!!currentUser&&currentUser.id===teachingViewOwner});
     }
     preparedPanels.add(id);
@@ -138,10 +164,11 @@ function prepareWorkspacePanel(id) {
   panelPreparations.set(id, preparation);
   return preparation;
 }
-function workspacePanelReady(id) { return preparedPanels.has(id); }
+// The admin shell is interactive immediately. Only member controls depend on member-links.
+function workspacePanelReady(id) { return id === "adminPanel" || preparedPanels.has(id); }
 function deferWorkspacePanel(id, request, owner) {
   const panel = $(id);
-  const message = el("p", "muted", "正在加载页面组件…");
+  const message = el("p", "muted panel-loading", "正在加载页面组件…");
   pendingPanelMessage = message;
   panelLoadTickets.set(panel, request);
   message.setAttribute("role", "status");
@@ -156,6 +183,7 @@ function deferWorkspacePanel(id, request, owner) {
     const retry=el("button", "btn re", "重试加载");
     retry.type="button";
     retry.onclick=()=>{message.remove();switchPanel(id);};
+    message.className = "muted";
     message.replaceChildren(document.createTextNode(error.message+" "),retry);
   }).finally(() => {
     if (panelLoadTickets.get(panel) === request) {
@@ -1046,6 +1074,7 @@ function enterWorkspace(user) {
   window.tpSubmissionUI?.reset();
   $("tp-case-panel")?.remove();
   $("loginCollege").value="";delete $("loginCollege").dataset.needed;$("loginCollegeField").hidden=true;$("loginCollege").disabled=true;
+  scheduleWorkspaceWarmup(currentUser);
   if(campusIdentity){universityWorkspace.enter(campusIdentity);return;}
   settingsRequest++; settingsReady = false;
   memberRequest++; memberSnapshot=null; $("memberOrg").textContent=""; $("userList").textContent="";
@@ -1114,6 +1143,15 @@ function enterWorkspace(user) {
 $("btnLogout").addEventListener("click", async () => {
   try { await logoutBrowser(); } catch (error) { showError(error.message); }
 });
+function warmNavigationTarget(event) {
+  const button = event.target.closest("button");
+  if (!button || button.hidden || button.style.display === "none") return;
+  const view = button.dataset.universityView;
+  const id = view === "knowledge" ? "knowledgePanel" : view === "tasks" ? "trainingPanel" : button.dataset.panel;
+  if (id) warmWorkspacePanel(id);
+}
+$("nav").addEventListener("pointerover", warmNavigationTarget);
+$("nav").addEventListener("focusin", warmNavigationTarget);
 document.querySelectorAll("#nav [data-panel]").forEach((b) => b.addEventListener("click", () => switchPanel(b.dataset.panel)));
 
 /* ---------- 用户设置：复用本人通知偏好与现有报告入口 ---------- */
@@ -1948,7 +1986,6 @@ function showOrgSettings(settings,message="") {
   $("orgSettingsStatus").textContent=message||(settings.has_logo?"已配置机构 Logo。":"当前使用无 Logo 的文字抬头。");
 }
 
-async function loadOrgSettings(){showOrgSettings(await api("/api/org/settings"));}
 
 function nextRuleVersion(version){const parts=version.split(".").map(Number);if(parts.some(n=>!Number.isInteger(n)))return version+".1";parts[parts.length-1]+=1;return parts.join(".");}
 async function loadGraphRules(){
@@ -2247,7 +2284,7 @@ async function loadMembers(refreshOrganizations=false){
   $("userList").textContent="";$("memberQuotaEditor").hidden=true;
   try{
     if(refreshOrganizations){
-      const organizations=await api("/api/members/organizations");
+      const [organizations]=await Promise.all([api("/api/members/organizations"),prepareWorkspacePanel("adminPanel")]);
       if(request!==memberRequest||currentUser?.id!==uid)return;
       const selected=$("memberOrg").value;$("memberOrg").textContent="";
       for(const org of organizations){const option=el("option",null,org.name+" · "+org.org_id);option.value=org.org_id;$("memberOrg").append(option);}
@@ -2256,7 +2293,10 @@ async function loadMembers(refreshOrganizations=false){
     }
     const org=$("memberOrg").value;
     if(!org){$("memberQuotaStatus").textContent="暂无已开户机构；请先签发创始码，由持码人完成邮箱验证与开户。";return;}
-    const [result,invites]=await Promise.all([api("/api/members/"+encodeURIComponent(org)),api("/api/members/"+encodeURIComponent(org)+"/invitations")]);
+    const [result,invites]=await Promise.all([
+      api("/api/members/"+encodeURIComponent(org)),api("/api/members/"+encodeURIComponent(org)+"/invitations"),
+      prepareWorkspacePanel("adminPanel")
+    ]);
     if(request!==memberRequest||!memberCurrent(uid,org))return;
     memberSnapshot={...result,invitations:invites};renderMemberInvitations(invites,uid,org);
     renderMemberQuota(result);
@@ -2359,39 +2399,55 @@ function renderAdminLogs(logs,current){
 async function loadAdmin() {
   const request=++adminRequest,owner=currentUser?.id;
   const current=()=>request===adminRequest&&currentUser?.id===owner&&$("adminPanel").classList.contains("active");
-  try {
-    if(isCampusUser()&&!campusStudent()){
-      if(currentUser.role==='org_admin'&&!currentUser.legacy_teaching)await loadOrgSettings();
-      if(current())loadCampusMembers();
-      return;
+  const role=currentUser.role;
+  const jobs=[];
+  // Render independent sections as they arrive. A failed section must not block its siblings.
+  function loadSection(path, render) {
+    jobs.push(api(path).then(data => { if(current()) render(data); }));
+  }
+  const campus=isCampusUser()&&!campusStudent();
+  if(role==="org_admin" && !(campus && currentUser.legacy_teaching)) {
+    loadSection("/api/org/settings", settings => showOrgSettings(settings));
+  }
+  if(campus) {
+    jobs.push(prepareWorkspacePanel("adminPanel").then(() => { if(current()) loadCampusMembers(); }));
+  } else {
+    if(["platform_admin","org_admin"].includes(role)) jobs.push(loadMembers(true));
+    if(role==="org_admin") {
+      loadSection("/api/users", users => {
+        const accountants=users.filter(u=>u.role==="accountant"&&u.active&&u.org_id===currentUser.org_id),assigned=$("clientAccountant").value;
+        $("clientAccountant").textContent="";const none=el("option",null,"暂不指派");none.value="";$("clientAccountant").append(none);
+        for(const u of accountants){const o=el("option",null,u.display_name+" · "+u.username);o.value=u.id;$("clientAccountant").append(o);}
+        if(accountants.some(u=>u.id===assigned))$("clientAccountant").value=assigned;
+      });
+      loadSection("/api/clients", clients => {
+        const cb=$("clientList");cb.textContent="";
+        for(const client of clients){const item=el("div","data-item"),text=el("div");text.append(el("div",null,client.name),el("p","muted",client.taxpayer_id+" · 负责会计："+(client.accountant_name||client.accountant_username||"未指派")));item.append(text,el("span","role-chip","客户档案"));cb.append(item);}
+        if(!clients.length)cb.append(el("div","data-item","暂无客户档案。"));
+      });
     }
-    let users=[];
-    if (["platform_admin","org_admin"].includes(currentUser.role)) {
-      if(currentUser.role==="org_admin") await loadOrgSettings();
-      users=await api("/api/users"); await loadMembers(true);
-      const accountants=users.filter(u=>u.role==="accountant"&&u.active&&u.org_id===currentUser.org_id),assigned=$("clientAccountant").value;
-      $("clientAccountant").textContent="";const none=el("option",null,"暂不指派");none.value="";$("clientAccountant").append(none);
-      for(const u of accountants){const o=el("option",null,u.display_name+" · "+u.username);o.value=u.id;$("clientAccountant").append(o);}
-      if(accountants.some(u=>u.id===assigned))$("clientAccountant").value=assigned;
-      const clients=currentUser.role==="org_admin"?await api("/api/clients"):[],cb=$("clientList");cb.textContent="";
-      for(const client of clients){const item=el("div","data-item"),text=el("div");text.append(el("div",null,client.name),el("p","muted",client.taxpayer_id+" · 负责会计："+(client.accountant_name||client.accountant_username||"未指派")));item.append(text,el("span","role-chip","客户档案"));cb.append(item);}
-      if(!clients.length)cb.append(el("div","data-item","暂无客户档案。"));
+    if(role==="platform_admin"){
+      loadSection("/api/invites", invites => {
+        const ib=$("inviteList");ib.textContent="";
+        const nowMs=Date.now();
+        for(const inv of invites){
+          const state=inv.revoked?"已吊销":inv.redeemed_by?"已注册":(new Date(inv.expires_at).getTime()<nowMs?"已过期":"未使用");
+          const item=el("div","data-item"),text=el("div");
+          const detail=["机构类别："+inviteOrgTypeLabel(inv.org_type),"机构总席位："+inv.seats,"签发："+(inv.created_at||"—"),"有效期至："+inv.expires_at];
+          if(inv.redeemed_email)detail.push("注册人："+inv.redeemed_email+(inv.redeemed_at?" · 注册时间："+inv.redeemed_at:""));
+          text.append(el("div",null,inv.org_name),el("p","muted",detail.join(" · ")));
+          item.append(text,el("span","role-chip",state));ib.append(item);
+        }
+        if(!invites.length)ib.append(el("div","data-item","暂无签发记录。"));
+      });
     }
-    if(currentUser.role==="platform_admin"){
-      const invites=await api("/api/invites"),ib=$("inviteList");ib.textContent="";
-      const nowMs=Date.now();
-      for(const inv of invites){
-        const state=inv.revoked?"已吊销":inv.redeemed_by?"已注册":(new Date(inv.expires_at).getTime()<nowMs?"已过期":"未使用");
-        const item=el("div","data-item"),text=el("div");
-        const detail=["机构类别："+inviteOrgTypeLabel(inv.org_type),"机构总席位："+inv.seats,"签发："+(inv.created_at||"—"),"有效期至："+inv.expires_at];
-        if(inv.redeemed_email)detail.push("注册人："+inv.redeemed_email+(inv.redeemed_at?" · 注册时间："+inv.redeemed_at:""));
-        text.append(el("div",null,inv.org_name),el("p","muted",detail.join(" · ")));
-        item.append(text,el("span","role-chip",state));ib.append(item);
-      }
-      if(!invites.length)ib.append(el("div","data-item","暂无签发记录。"));
+    if(["platform_admin","org_admin","teacher"].includes(role)) {
+      loadSection("/api/audit-log", logs => renderAdminLogs(logs,current));
     }
-    if(["platform_admin","org_admin","teacher"].includes(currentUser.role)){const logs=await api("/api/audit-log");if(current())renderAdminLogs(logs,current);}
-  } catch(err){if(current())showError(err.message);}
+  }
+  const results=await Promise.allSettled(jobs);
+  const failure=results.find(result=>result.status==="rejected");
+  if(failure && current()) showError(failure.reason.message);
 }
 
 function inviteOrgTypeLabel(value){return value==="enterprise"?"企业":value==="university"?"高校":"未标注";}
