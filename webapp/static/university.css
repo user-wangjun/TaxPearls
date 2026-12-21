@@ -171,7 +171,7 @@ html[data-theme=dark] #appMain #universityContent .practice-report-tabs button[a
 .university-workspace[data-view=practice] #pr-wrong-section { display:none; }
 .university-workspace[data-view=wrongs] #pr-card > :not(.row):not(#pr-wrong-section),
 .university-workspace[data-view=wrongs] #pr-card > .row > div:not(:first-child) { display:none; }
-.university-workspace #pass-modal > .card { width:min(440px,calc(100vw - 32px)) !important; padding:26px; border-radius:calc(14px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(14px); background:var(--bg); color:var(--ink); }
+.university-workspace #pass-modal > .card { width:min(440px,calc(100vw - 32px)) !important; padding:26px; --glass-corner-radius:14px; background:var(--bg); color:var(--ink); }
 html[data-theme=dark] .university-workspace .sheet { background:#1b2635; }
 html[data-theme=dark] .university-workspace .badge { background:#253c5b; color:#bdd5ff; }
 html[data-theme=dark] .university-workspace .badge.warn { background:#443b26; color:#f0d18e; }
