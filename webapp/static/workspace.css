@@ -1090,7 +1090,8 @@ html[data-theme=dark] body.workspace-ready {
 }
 html[data-theme] #appMain :is(.sheet, .stat, .card, .co-bar, .dropzone, .kpi, .graph-filterbar, .graph-stage, .graph-inspector, .material-review, .quota-confirm-dialog) {
   background: var(--glass-face);
-  border-color: transparent;
+  /* The glass rim starts at the padding edge. Keep it flush with the outer curve. */
+  border-width: 0;
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: blur(10px) saturate(105%);
   backdrop-filter: blur(10px) saturate(105%);
@@ -1627,7 +1628,7 @@ html[data-theme=dark] #appMain #aiKeysPanel .btn:not(:disabled):hover { filter:b
 .probe-help summary { cursor:pointer; white-space:nowrap; }
 .probe-help p { text-align:left; margin:12px 0 0; line-height:1.8; }
 .probe-grid { display:flex; flex-direction:column; gap:14px; }
-#aiKeysPanel .probe-card { display:grid; grid-template-columns:minmax(0,1fr) 135px 190px auto; align-items:center; gap:18px 26px; min-width:0; padding:26px 28px 18px; margin:0; border-radius:calc(18px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(18px); }
+#aiKeysPanel .probe-card { display:grid; grid-template-columns:minmax(0,1fr) 135px 190px auto; align-items:center; gap:18px 26px; min-width:0; padding:26px 28px 18px; margin:0; --glass-corner-radius:18px; }
 /* Lift the whole card above adjacent cards' transform/backdrop stacking contexts. */
 #appMain #aiKeysPanel .probe-card:has(.probe-purpose[open]) { position:relative; z-index:35; transform:none; }
 .probe-identity { display:flex; align-items:center; gap:16px; min-width:0; }
