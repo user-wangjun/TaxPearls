@@ -2618,3 +2618,22 @@ html[data-theme=light] #appMain .graph-slider{--line:#87abb9;--ink-2:#d6e5ec}
   #knowledgePanel #graphQuestionModes button svg{display:none}
   #knowledgePanel #graphQuestionForm{padding:10px 12px 12px}
 }
+
+/* Reserve space while a panel initializes. Delay placeholders to avoid flashing on cache hits. */
+#appMain .panel-loading::after {
+  content: "";
+  display: block;
+  margin-top: 12px;
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--line) 0 42%, transparent 42% 44%, var(--line) 44% 65%);
+  animation: panel-placeholder .15s ease .12s both;
+}
+#appMain .dashboard-loading::after {
+  height: 96px;
+  background: linear-gradient(90deg, var(--line) 0 94%, transparent 94%) 0 0 / 25% 100%;
+}
+@keyframes panel-placeholder { from { opacity: 0; } to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) {
+  #appMain .panel-loading::after { animation: none; opacity: .5; }
+}

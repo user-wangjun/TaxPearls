@@ -48,6 +48,11 @@ class StaticCompressionMiddleware:
                 outgoing = MutableHeaders(scope=message)
                 if graph_json:
                     outgoing['Cache-Control'] = 'private, no-store'
+                elif (message['status'] == 200 and path.count('/') == 1
+                      and path.endswith(('.js', '.css', '.mjs')) and scope.get('query_string', b'').startswith(b'v=')
+                      and 'cache-control' not in outgoing and 'set-cookie' not in outgoing):
+                    # Versioned UI scripts/styles only. Keep the lifetime bounded for legacy URLs.
+                    outgoing['Cache-Control'] = 'private, max-age=3600'
                 vary = {part.strip().lower() for part in outgoing.get('vary', '').split(',')}
                 if 'accept-encoding' not in vary and '*' not in vary:
                     outgoing.add_vary_header('Accept-Encoding')

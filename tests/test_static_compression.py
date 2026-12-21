@@ -70,6 +70,16 @@ class StaticCompressionTests(unittest.TestCase):
                 self.assertEqual(response.headers['Vary'], 'Origin')
                 self.assertEqual(response.content, BODY)
 
+    def test_only_versioned_public_scripts_get_browser_cache_lifetime(self):
+        for encoding in ('identity', 'gzip'):
+            headers = {'Accept-Encoding': encoding}
+            response = self.client.get('/bundle.js?v=release-1', headers=headers)
+            self.assertEqual(response.headers['Cache-Control'], 'private, max-age=3600')
+            for url in ('/bundle.js', '/api/private.js?v=1', '/missing.js?v=1'):
+                self.assertNotIn('Cache-Control', self.client.get(url, headers=headers).headers)
+            graph = self.client.get('/api/knowledge/graph?v=1', headers=headers)
+            self.assertEqual(graph.headers['Cache-Control'], 'private, no-store')
+
     def test_small_responses_are_not_compressed(self):
         response = self.client.get('/small.js', headers={'Accept-Encoding': 'gzip'})
         self.assertNotIn('Content-Encoding', response.headers)

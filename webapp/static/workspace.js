@@ -122,7 +122,7 @@ const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)").m
 function formatNumber(target,decimals){
   return Number(target).toLocaleString("zh-CN",{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
 }
-function countUpText(node,target,{decimals=0,duration=950}={}){
+function countUpText(node,target,{decimals=0,duration=380}={}){
   if(!Number.isFinite(target)){node.textContent=String(target);return;}
   const started=performance.now(),ease=t=>1-Math.pow(1-t,3);
   (function tick(now){
@@ -131,7 +131,7 @@ function countUpText(node,target,{decimals=0,duration=950}={}){
     if(p<1)requestAnimationFrame(tick);
   })();
 }
-function countUpWhenVisible(watch,node,target,{decimals=0,duration=950,delay=0}={}){
+function countUpWhenVisible(watch,node,target,{decimals=0,duration=380,delay=0}={}){
   if(REDUCED_MOTION||!("IntersectionObserver" in window)){
     node.textContent=formatNumber(Number.isFinite(target)?target:0,decimals);return;
   }
@@ -448,7 +448,7 @@ async function loadDashboard(append = false) {
   if(isCampusUser())return loadCampusDashboard();
   const ticket = ++dashboardRequest, userId = currentUser.id;
   const body=$("dashboardBody");
-  if (!append) body.replaceChildren(el("div","empty","正在读取企业业务数据……"));
+  if (!append) body.replaceChildren(el("div","empty panel-loading dashboard-loading","正在读取企业业务数据……"));
   try {
     const company = $("dashboardCompany").value;
     const page = append ? dashboardData.page + 1 : 1;
@@ -495,7 +495,7 @@ function renderDashboard(){
       const num=el("span",null,"0");num.style.fontVariantNumeric="tabular-nums";
       amountLength = Math.max(amountLength, formatNumber(Number(m.value), 2).length);
       v.append(num,el("span","unit","元"));
-      countUpWhenVisible(v,num,Number(m.value),{decimals:2,delay:i*90});
+      countUpWhenVisible(v,num,Number(m.value),{decimals:2,delay:i*30});
     } else v.textContent=r?amount(m):"暂无数据";
     c.append(v);kpis.append(c);
   });

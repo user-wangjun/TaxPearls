@@ -138,6 +138,19 @@ function loadClientScript(src) {
   clientScriptLoads.set(src, promise);
   return promise;
 }
+// Speculation must not run module initializers or issue authenticated API calls.
+const hintedScripts = new Set();
+function hintClientScript(src, rel = "prefetch") {
+  if (clientScriptLoads.has(src) || hintedScripts.has(src)) return;
+  const link = document.createElement("link");
+  link.rel = rel;
+  link.as = "script";
+  link.href = src;
+  if (rel === "prefetch") link.fetchPriority = "low";
+  link.onerror = () => { hintedScripts.delete(src); link.remove(); };
+  hintedScripts.add(src);
+  document.head.append(link);
+}
 function loadTrainingController(kind) {
   return loadClientScript(kind === "student"
     ? "/training-portal.js?v=20261203-browser-logout"
@@ -151,11 +164,14 @@ async function enterApp(user) {
   $("authSubmit").disabled = true;
   try {
     if (!workspaceScripts) {
+      // Fetch the shell alongside its dependencies but execute it only after them.
+      const shell = "/workspace.js?v=20261221-panel-speed";
+      hintClientScript(shell, "preload");
       workspaceScripts = Promise.all([
-        loadClientScript("/university-workspace.js?v=20261203-browser-logout"),
-        loadClientScript("/console.js?v=20261219-student-tasks"),
+        loadClientScript("/university-workspace.js?v=20261221-panel-speed"),
+        loadClientScript("/console.js?v=20261221-panel-speed"),
         loadClientScript("/vuelendar.bundle.js?v=20261115-3")
-      ]).then(() => loadClientScript("/workspace.js?v=20261218-review"))
+      ]).then(() => loadClientScript(shell))
         .catch(error => { workspaceScripts = null; throw error; });
     }
     await workspaceScripts;
