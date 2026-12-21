@@ -517,7 +517,7 @@ def vat_grid(rows, positions, meta, file_id, header_index, label_column, value_c
             printed_key = re.split(r"[=＝（(]",key or "")[0].strip()
             cell = cells.get((printed_key, column))
             if cell:
-                key, context = printed_key, cell[1]
+                key = printed_key  # 表头原样保留为 column_scope，仅打印布局匹配时归一「即征即退项目」。
             elif printed_key in keys and column in columns and text(raw).strip() in {"", "——"}:
                 continue  # This printed row has no such column. Keep actual blank fields missing.
             value, state = number(raw)
