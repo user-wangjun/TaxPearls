@@ -909,6 +909,13 @@ html[data-theme=dark] #appMain #auditPanel .finding-calculation-original pre { b
   border:1px solid #adbdcb; border-radius:999px; corner-shape:round; border-shape:none;
   transition:left .3s cubic-bezier(.22,1,.36,1), width .3s cubic-bezier(.22,1,.36,1);
 }
+/* Keep the live slider visible instead of cross-fading it with its old position. */
+#appMain #themeOptions { view-transition-name: theme-options; }
+::view-transition-old(theme-options) { display: none; }
+::view-transition-new(theme-options) { animation: none; mix-blend-mode: normal; }
+#appMain #themeOptions::before {
+  transition: left .42s cubic-bezier(.4,0,.2,1), width .42s cubic-bezier(.4,0,.2,1);
+}
 html[data-theme-preference=dark] #appMain #themeOptions { --theme-index: 1; }
 html[data-theme-preference=system] #appMain #themeOptions { --theme-index: 2; --theme-weight: 1.45; }
 #appMain #appHeader #themeOptions button,
