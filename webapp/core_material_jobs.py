@@ -143,6 +143,7 @@ def fingerprint(meta, options, snapshot):
         'sha256': meta['sha256'], 'name': options['original_name'],
         'kind': options['material_type'], 'ocr': options.get('ocr', False),
         'parser': core_materials.PARSER_VERSION, 'mapping': snapshot['mapping'],
+        'local_ocr': snapshot.get('local_ocr', False),
         'mode': snapshot['mode'], 'settings': snapshot['settings'],
     })).hexdigest()
 
@@ -166,7 +167,7 @@ def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=No
             'SELECT document_type,context,source_label,target_field FROM core_mapping_observations '
             'WHERE org_id=? GROUP BY document_type,context,source_label,target_field HAVING COUNT(*)>=5 '
             'ORDER BY document_type,context,source_label,target_field', (user['org_id'],))]
-    snapshot = {'kind': 'core', 'mode': 'ai' if ai else 'local', 'settings': settings, 'parser': core_materials.PARSER_VERSION,
+    snapshot = {'kind': 'core', 'local_ocr': bool(core_materials.local_ocr.interpreter()), 'mode': 'ai' if ai else 'local', 'settings': settings, 'parser': core_materials.PARSER_VERSION,
                 'mapping': hashlib.sha256(Path(core_mapping.__file__).read_bytes() + batches._json(mappings)).hexdigest()}
     legacy = {doc['id']: correction_fingerprint(doc) for doc in payload['documents']
               if doc.get('records') and not failed(doc) and correction_fingerprint(doc).startswith('legacy:')
@@ -409,6 +410,8 @@ def run(store, job, snapshot, config):
     if view['revision'] != job['input_revision']:
         raise AccessDenied('材料版本已变化。',409)
     payload = deepcopy(latest(view, writable=True))
+    if snapshot.get('local_ocr', False) != bool(core_materials.local_ocr.interpreter()):
+        raise InputError('本地 OCR 配置已变化，请重新整理资料。')
     if snapshot.get('parser') != core_materials.PARSER_VERSION:
         raise InputError('解析程序已变化，请重新整理资料。')
     configured = ai_keys.apply(AISettings.from_env(), store, usage='extraction')

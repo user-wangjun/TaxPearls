@@ -1,6 +1,12 @@
-# TaxPearls 本地 OCR 验证
+# TaxPearls 本地 OCR
 
-独立命令行实验，用于材料初筛、三件套清洗和交叉核对。正式应用不加载这里的模块，根目录依赖不变。现有 Docker 构建排除 prototype 目录。实验不调用云端 OCR 或 LLM。
+正式三件套上传开启 OCR 后，先尝试原生 PDF 提取。需要 OCR 时，应用通过标准输入调用 material_worker.py。扫描发票与科目余额表使用中文识别及 V5.2 复读金额，低清或勾稽异常时增加局部锐化，对仍有疑问的区域按需调用英文识别，每页最多重读 12 处。增值税申报表沿用专用网格解析。所有 OCR 候选仍需对照原件确认，空白不补零。清洗、脱敏、问答和银行流水仍为独立实验。
+
+## 正式材料服务配置
+
+在服务所在环境安装下述独立依赖，设置 TAXPEARLS_OCR_PYTHON 为该环境 Python 的绝对路径。也可使用本目录下的 .venv 自动发现。运行账号需要读取模型并能打开本目录下的 .lock。每次子进程只渲染请求页，60 秒超时，异常返回待核对，不转发至云端。未配置且未发现 .venv 时仍走既有视觉模型路径。此选项只影响三件套 PDF 的 OCR，其他佐证材料与 AI 字段映射未改动。
+
+当前默认 Docker 镜像不含 prototype。使用容器时需要将本目录的运行文件与权重提供到 /app/prototype/ocr，并在容器内提供独立 Linux Python 3.11 环境。部署后用合成扫描件确认解析结果 parts 中 ocr_engine 为 local。
 
 ## 本地运行
 
@@ -52,6 +58,11 @@ Linux 在生成样本后可运行 python auto_bench.py trial .，从 output/tria
 | ch_PP-OCRv4_det_infer.onnx | d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9 |
 | ch_PP-OCRv4_rec_infer.onnx | 48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b |
 | ch_ppocr_mobile_v2.0_cls_infer.onnx | e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c |
+| [en_PP-OCRv5_rec_mobile.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/en_PP-OCRv5_rec_mobile.onnx) | c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8 |
+| v52/amount.onnx（自训） | 5f9e27572ac6ba573c663612d50da312b479fd9c66d63e88fdf4038ab3b59f24 |
+
+英文识别权重来自 RapidAI 分发的 PaddleOCR，沿用 Apache 2.0 许可。v52 仅包含数字推理代码、权重和校准参数。执行 python -m unittest discover 验证。裁剪基准 blur_bench.py 和 joint_crops.py 使用 Windows 测试字体，输出文件名作为第一个参数。
+
 ## 三入口清洗验证
 
 在仓库的 prototype/ocr 内运行，保留根目录 src 和 samples。仅在原型内调用 src.workbooks 的受限工作簿读取与 src.financial_import 的数值、单位工具。安装本目录最新 requirements.txt 后可直接运行。
