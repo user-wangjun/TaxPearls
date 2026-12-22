@@ -32,7 +32,13 @@ def main() -> int:
     base_policies = base["tables"]["Policy"]
 
     exp = json.loads(EXP_MANIFEST.read_text(encoding="utf-8"))
-    exp_docs = exp["documents"]
+    overlay_path = ROOT / "docs" / "法规原文" / "政策字段与效力核验补全.json"
+    overlay = json.loads(overlay_path.read_text(encoding="utf-8")) if overlay_path.is_file() else {"policy_overrides": {}}
+    import sys
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from scripts.build_policy_expansion_package import _apply_overlay
+    exp_docs = [_apply_overlay(d, overlay.get("policy_overrides", {}).get(d["id"]))[0] for d in exp["documents"]]
 
     # ---------------- P0: 上海市财税政策采集清单 ----------------
     sh_docs = [d for d in exp_docs if d["source_metadata"]["batch"] == "shanghai"]

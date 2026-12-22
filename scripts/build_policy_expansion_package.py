@@ -33,8 +33,10 @@ from webapp import policy_graph as pg  # noqa: E402
 
 DOCS_DIR = ROOT / "docs" / "法规原文"
 MANIFEST_PATH = DOCS_DIR / "增量来源清单.json"
+OVERLAY_PATH = DOCS_DIR / "政策字段与效力核验补全.json"
 BASELINE_SNAPSHOT = ROOT / "data" / "public-policy" / "snapshot.json.gz"
 OUT_DIR = ROOT / "data" / "policy-expansion"
+CLAUSE_AUDIT_OUT = ROOT / "docs" / "政策条款与附件核验台账.json"
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -49,8 +51,48 @@ def _node_id(prefix: str, key: str) -> str:
     return f"exp:{prefix}:{sha256_bytes(key.encode('utf-8'))[:20]}"
 
 
-def safe_segments(text: str, *, amending: bool = False, prefix: str = "") -> list[dict]:
-    """Use `policy_corpus.segments`, falling back gracefully with explicit unresolved label."""
+def segment_cleanup_directory(text: str) -> list[dict] | None:
+    """Split SH-CLEANUP-2025-1 directory text cleanly by official catalog headings."""
+    markers = [
+        ("全文有效的税务规范性文件目录", "cleanup_active_dir"),
+        ("全文废止或失效的税务规范性文件目录", "cleanup_repealed_dir"),
+        ("部分条款废止或失效的税务规范性文件目录", "cleanup_partial_repealed_dir"),
+    ]
+    found = []
+    for label, kind in markers:
+        pos = text.find(label)
+        if pos != -1:
+            found.append((pos, label, kind))
+    if len(found) < 2:
+        return None
+    found.sort()
+    pieces = []
+    if found[0][0] > 0:
+        pieces.append({
+            "label": "前言与公告正文",
+            "kind": "preamble",
+            "start": 0,
+            "end": found[0][0],
+            "parent_label": None,
+        })
+    for idx, (pos, label, kind) in enumerate(found):
+        end = found[idx + 1][0] if idx + 1 < len(found) else len(text)
+        pieces.append({
+            "label": label,
+            "kind": kind,
+            "start": pos,
+            "end": end,
+            "parent_label": None,
+        })
+    return pieces
+
+
+def safe_segments(text: str, *, amending: bool = False, prefix: str = "", doc_id: str = "") -> list[dict]:
+    """Use `policy_corpus.segments`, with deterministic directory split for SH-CLEANUP-2025-1."""
+    if doc_id == "SH-CLEANUP-2025-1" and not prefix:
+        split = segment_cleanup_directory(text)
+        if split:
+            return split
     try:
         return policy_corpus.segments(text, amending=amending, prefix=prefix)
     except ValueError:
@@ -395,6 +437,193 @@ def build_candidate_facts(policies_by_doc: dict[str, dict], clauses_by_doc: dict
             "exc_name": "行政办公区及非农产品经营区除外",
             "exc_desc": "市场内非专门经营农产品部分及一般批发零售企业不适用。",
         },
+        {
+            "code": "EXP-CN-VAT-2026-13-PASSENGER",
+            "doc_id": "NAT-VAT-2026-13",
+            "needle": "票面金额÷（1＋3%）×3%",
+            "tax_type": "VAT",
+            "region": "CN",
+            "name": "一般纳税人国内公路/水路旅客运输进项抵扣计算率（3%）",
+            "metric_code": "exp_cn_vat_2026_13_road_water_rate",
+            "metric_name": "公路水路旅客运输抵扣计算率",
+            "operator": "=",
+            "literal": "0.03",
+            "unit": "ratio",
+            "entity_id": e_sh_general,
+            "outcome": "2026年1月1日起，一般纳税人购进公路、水路等其他旅客运输服务按票面金额÷（1＋3%）×3%计算抵扣进项税额（候选法定参数）。",
+            "exc_name": "非经营或非本单位员工旅客运输除外",
+            "exc_desc": "需取得注明旅客身份信息的合法有效票据，且不属于集体福利、个人消费。",
+        },
+        {
+            "code": "EXP-CN-VAT-2026-14-CONSTR-GEN",
+            "doc_id": "NAT-VAT-2026-14",
+            "needle": "计税的预征率为 2%",
+            "tax_type": "VAT",
+            "region": "CN",
+            "name": "跨地区提供建筑服务一般计税增值税预征率（2%）",
+            "metric_code": "exp_cn_vat_2026_14_constr_gen_prepay",
+            "metric_name": "建筑服务一般计税预征率",
+            "operator": "=",
+            "literal": "0.02",
+            "unit": "ratio",
+            "entity_id": e_sh_general,
+            "outcome": "2026年1月1日起，跨地级行政区提供建筑服务适用一般计税方法的预征率为2%（候选法定参数）。",
+            "exc_name": "简易计税适用3%预征率",
+            "exc_desc": "适用简易计税方法的建筑服务预征率为3%；直辖市下辖县区口径按附件规定核验。",
+        },
+        {
+            "code": "EXP-CN-VAT-2026-14-CONSTR-SIMP",
+            "doc_id": "NAT-VAT-2026-14",
+            "needle": "预征率为 3%",
+            "tax_type": "VAT",
+            "region": "CN",
+            "name": "跨地区提供建筑服务简易计税增值税预征率（3%）",
+            "metric_code": "exp_cn_vat_2026_14_constr_simp_prepay",
+            "metric_name": "建筑服务简易计税预征率",
+            "operator": "=",
+            "literal": "0.03",
+            "unit": "ratio",
+            "entity_id": e_sh_general,
+            "outcome": "2026年1月1日起，跨地级行政区提供建筑服务适用简易计税方法的预征率为3%（候选法定参数）。",
+            "exc_name": "一般计税适用2%预征率",
+            "exc_desc": "须按不含分包款余额计算应预缴增值税。",
+        },
+        {
+            "code": "EXP-CN-VAT-2026-14-RE-TRANSFER-GEN",
+            "doc_id": "NAT-VAT-2026-14",
+            "needle": "一般纳税人预征率为 5%",
+            "tax_type": "VAT",
+            "region": "CN",
+            "name": "一般纳税人跨县转让不动产预征率（5%）",
+            "metric_code": "exp_cn_vat_2026_14_re_gen_prepay",
+            "metric_name": "一般纳税人跨县转让不动产预征率",
+            "operator": "=",
+            "literal": "0.05",
+            "unit": "ratio",
+            "entity_id": e_sh_general,
+            "outcome": "一般纳税人转让与机构所在地不在同一县内的不动产，预征率为5%（候选法定参数）。",
+            "exc_name": "小规模纳税人及自建/住房例外",
+            "exc_desc": "小规模纳税人预征率为3%；不含自建不动产及符合条件的个人销售住房。",
+        },
+        {
+            "code": "EXP-CN-VAT-2026-15-THRESHOLD",
+            "doc_id": "NAT-VAT-2026-15",
+            "needle": "原值超过 500 万元",
+            "tax_type": "VAT",
+            "region": "CN",
+            "name": "长期资产进项税额混合用途调整门槛（500万元）",
+            "metric_code": "exp_cn_vat_2026_15_lta_threshold",
+            "metric_name": "单项长期资产调整原值门槛",
+            "operator": ">",
+            "literal": "5000000",
+            "unit": "CNY",
+            "entity_id": e_sh_general,
+            "outcome": "2026年1月1日起，单项长期资产原值超过500万元且用于混合用途的，须按《长期资产进项税额抵扣暂行办法》逐年调整并建立台账。",
+            "exc_name": "原值不超过500万元的长期资产",
+            "exc_desc": "未超过500万元的单项长期资产以及2025年12月31日前取得且未触发资本化改造的资产按过渡规则处理。",
+        },
+        {
+            "code": "EXP-CN-OFFSHORE-STAMP-2025-10",
+            "doc_id": "NAT-OFFSHORE-STAMP-2025-10",
+            "needle": "免征印花税",
+            "tax_type": "STAMP",
+            "region": "CN-31-FTZ",
+            "name": "离岸转手买卖合同免征印花税（2025-04-01至2027-12-31）",
+            "metric_code": "exp_cn_ftz_offshore_stamp_exempt",
+            "metric_name": "自贸区离岸转手买卖合同免征印花税标识",
+            "operator": "=",
+            "literal": "true",
+            "unit": "boolean",
+            "entity_id": e_sh_ftz,
+            "outcome": "注册在上海自贸试验区及临港新片区等试点地区的企业开展离岸转手买卖业务书立的买卖合同免征印花税（2025-04-01至2027-12-31，覆盖2026年1月所属期）。",
+            "exc_name": "普通上海企业及货物实际进出关境交易除外",
+            "exc_desc": "货物必须始终未实际进出我国关境；非试点区域及一般国内购销合同不适用。",
+        },
+        {
+            "code": "EXP-SH-STAMP-DEADLINE-DAYS",
+            "doc_id": "SH-STAMP-2022-3",
+            "needle": "十五日内",
+            "tax_type": "STAMP",
+            "region": "CN-31",
+            "name": "上海市印花税申报缴纳期限（15日内）",
+            "metric_code": "exp_sh_stamp_filing_days",
+            "metric_name": "上海市印花税申报期限天数",
+            "operator": "<=",
+            "literal": "15",
+            "unit": "days",
+            "entity_id": e_sh_all,
+            "outcome": "实行按季、按年计征的印花税自季度、年度终了之日起15日内申报缴纳；按次计征的自纳税义务发生之日起15日内申报缴纳。",
+            "exc_name": "纳税期限选择规则",
+            "exc_desc": "不经常书立应税合同可选择按次；经常书立产权转移书据可选择按季；营业账簿按年。",
+        },
+        {
+            "code": "EXP-SH-EDU-RATE",
+            "doc_id": "SH-EDU-1993-79",
+            "needle": "提高为3%",
+            "tax_type": "URBAN_MAINTENANCE",
+            "region": "CN-31",
+            "name": "上海市城市教育费附加计征率（3%）",
+            "metric_code": "exp_sh_edu_surcharge_rate",
+            "metric_name": "上海教育费附加计征率",
+            "operator": "=",
+            "literal": "0.03",
+            "unit": "ratio",
+            "entity_id": e_sh_all,
+            "outcome": "上海市城市教育费附加计征率为3%（经沪税公告2025年第1号《全文有效的税务规范性文件目录》第3项确认有效，候选法定参数）。",
+            "exc_name": "国家规定减免优惠",
+            "exc_desc": "符合国家六税两费减半或免征规定的从其规定；营业税/产品税已历史废止。",
+        },
+        {
+            "code": "EXP-SH-PIT-DISAB-CAP-2026",
+            "doc_id": "SH-PIT-DISAB-2025",
+            "needle": "10500元",
+            "tax_type": "PIT",
+            "region": "CN-31",
+            "name": "上海市残孤烈人员个人所得税年度减征限额（10500元）",
+            "metric_code": "exp_sh_pit_disab_cap",
+            "metric_name": "上海残孤烈个税年度减征限额",
+            "operator": "<=",
+            "literal": "10500",
+            "unit": "CNY/year",
+            "entity_id": e_sh_all,
+            "outcome": "2026年1月1日至2028年12月31日，上海残孤烈人员综合所得和经营所得全年减征个税以10500元为限额，不足据实减征。",
+            "exc_name": "禁止重复享受身份与所得类别优惠",
+            "exc_desc": "同时符合两种以上身份或同时取得两类所得的，仅择一享受。",
+        },
+        {
+            "code": "EXP-CN-CREDIT-A-SCORE",
+            "doc_id": "NAT-CREDIT-2025-12",
+            "needle": "90分以上的",
+            "tax_type": "TAX_ADMIN",
+            "region": "CN",
+            "name": "纳税缴费信用A级年度评价得分下限（90分）",
+            "metric_code": "exp_cn_credit_a_min_score",
+            "metric_name": "纳税缴费信用A级得分下限",
+            "operator": ">=",
+            "literal": "90",
+            "unit": "score",
+            "entity_id": e_sh_all,
+            "outcome": "2025年7月1日起，年度评价指标得分90分以上的纳税缴费信用级别评为A级（仍须结合直接判级负面清单核验）。",
+            "exc_name": "直接判D及新设M级规则",
+            "exc_desc": "新设立经营主体或年度无生产经营业务收入且70分以上的评为M级；存在严重失信行为的直接判为D级。",
+        },
+        {
+            "code": "EXP-GD-DG-PROPLAND-RENTAL-DAYS",
+            "doc_id": "GD-DG-PROPLAND-2024",
+            "needle": "15日内",
+            "tax_type": "PROPERTY",
+            "region": "CN-44-DG",
+            "name": "东莞市从租房产税按月/按季申报期限（15日内）",
+            "metric_code": "exp_gd_dg_rental_prop_days",
+            "metric_name": "东莞从租房产税申报期限天数",
+            "operator": "<=",
+            "literal": "15",
+            "unit": "days",
+            "entity_id": add_entity("subject_concept", "东莞市房产税及城镇土地使用税纳税人", "GD-DG-PROPLAND", "仅限广东省东莞市范围内的房产税和城镇土地使用税纳税人"),
+            "outcome": "东莞市从租计征房产税按月申报的月度终了15日内、按季申报的季度终了15日内缴纳（按年为次年1月15日前）。",
+            "exc_name": "仅限东莞市且分期方式年度内不得随意变更",
+            "exc_desc": "不适用于上海市或广东省其他地市；从价房产税与城镇土地使用税为10月1日至12月31日一次申报。",
+        },
     ]
 
     for sp in specs:
@@ -406,7 +635,13 @@ def build_candidate_facts(policies_by_doc: dict[str, dict], clauses_by_doc: dict
             continue
         policy = policies_by_doc[doc_id]
         rid = _node_id("rule", sp["code"])
-        mid = add_metric(sp["metric_code"], sp["metric_name"], "decimal" if sp["unit"] in {"ratio", "CNY/month", "person"} else "boolean", sp["unit"], sp["outcome"])
+        mid = add_metric(
+            sp["metric_code"],
+            sp["metric_name"],
+            "decimal" if sp["unit"] in {"ratio", "CNY/month", "CNY/year", "CNY", "days", "score", "person"} else "boolean",
+            sp["unit"],
+            sp["outcome"],
+        )
         cid = _node_id("cond", sp["code"])
         exc_id = _node_id("exc", sp["code"])
 
@@ -470,13 +705,99 @@ def build_candidate_facts(policies_by_doc: dict[str, dict], clauses_by_doc: dict
     }
 
 
+def _apply_overlay(doc: dict, overlay_row: dict | None) -> tuple[dict, str, str | None]:
+    """Return enriched shallow copy of doc plus (verification_method, pending_reason)."""
+    out = json.loads(json.dumps(doc))
+    meta = out.setdefault("source_metadata", {})
+    date_ev = out.setdefault("date_evidence", {})
+    scope = out.setdefault("scope", {})
+
+    if overlay_row:
+        if overlay_row.get("document_no") is not None:
+            meta["document_no"] = overlay_row["document_no"]
+        if "effective_from" in overlay_row and overlay_row["effective_from"] is not None:
+            out["version_effective_from"] = overlay_row["effective_from"]
+            date_ev["effective_from"] = overlay_row["effective_from"]
+        if "effective_to" in overlay_row and overlay_row["effective_to"] is not None:
+            eff_to = overlay_row["effective_to"]
+            out["version_effective_to_exclusive"] = (date.fromisoformat(eff_to) + timedelta(days=1)).isoformat()
+            date_ev["effective_to"] = eff_to
+        if overlay_row.get("observed_validity_status"):
+            date_ev["observed_validity_status"] = overlay_row["observed_validity_status"]
+        if overlay_row.get("evidence_quote"):
+            date_ev["verification_evidence_quote"] = overlay_row["evidence_quote"]
+        if overlay_row.get("taxpayer_types"):
+            meta["applicable_taxpayers_codes"] = overlay_row["taxpayer_types"]
+        if overlay_row.get("pending_reason"):
+            meta["verification_pending_reason"] = overlay_row["pending_reason"]
+        method = overlay_row.get("verification_method", "auto_official_page")
+        pending_reason = overlay_row.get("pending_reason")
+    else:
+        hdr = date_ev.get("page_header_observed") or {}
+        if hdr.get("validity_observed"):
+            method = "auto_official_page"
+        else:
+            method = "auto_text_evidence"
+        pending_reason = "已完成自动化官方来源核验，待人工复核后写入 PolicyReview 表。"
+
+    meta["verification_method"] = method
+    date_ev["verification_method"] = method
+    date_ev["auto_verified_not_human_approved"] = True
+    # Ensure scope remains compatible with policy_metadata.validate()
+    allowed_scope = {"included_regions", "excluded_regions", "conditions", "evidence"}
+    for extra in set(scope) - allowed_scope:
+        scope.pop(extra, None)
+    return out, method, pending_reason
+
+
+def _classify_clause(doc_id: str, part: dict, content: str, *, is_attachment: bool, att_ext: str) -> tuple[str, str]:
+    """Return (extraction_status, audit_reason) without blind bulk-approval."""
+    kind = part["kind"]
+    if doc_id == "GD-YJ-DBF-GUIDE-2025":
+        return "needs_review", "infographic_image_placeholder_pending_ocr"
+    if kind == "preamble":
+        return "needs_review", "document_preamble_or_salutation"
+    if kind == "amendment_item":
+        return "needs_review", "amendment_fragment_needs_target_check"
+    if kind in {"cleanup_active_dir", "cleanup_repealed_dir", "cleanup_partial_repealed_dir"}:
+        return "needs_review", "directory_table_extracted_from_pdf_verify_rows"
+    if is_attachment:
+        if att_ext in {".xls", ".xlsx"}:
+            return "needs_review", "excel_table_extracted_verify_columns"
+        if doc_id in {"NAT-VAT-2026-14", "NAT-VAT-2026-15"} and kind in {"article", "chapter", "section", "clause"} and len(content.strip()) >= 8:
+            return "parsed", "official_pdf_statutory_article_clean_segment"
+        return "needs_review", "pdf_attachment_layout_or_table_verify"
+    if part["label"] == "未分条正文":
+        if len(content.strip()) >= 40:
+            return "parsed", "complete_short_official_notice_no_subnumbering"
+        return "needs_review", "very_short_unnumbered_text"
+    if kind == "unresolved":
+        return "needs_review", "unstructured_text_needs_manual_split"
+    return "parsed", "structured_clause_exact_slice"
+
+
 def main() -> int:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    docs = manifest["documents"]
+    overlay = json.loads(OVERLAY_PATH.read_text(encoding="utf-8")) if OVERLAY_PATH.is_file() else {"policy_overrides": {}, "cleanup_cross_checks": {}}
+    overrides = overlay.get("policy_overrides", {})
 
-    # Check duplicates against baseline snapshot
+    docs: list[dict] = []
+    verif_methods: Counter[str] = Counter()
+    policy_verif_notes: dict[str, dict] = {}
+    for raw_doc in manifest["documents"]:
+        enriched, method, pending_reason = _apply_overlay(raw_doc, overrides.get(raw_doc["id"]))
+        docs.append(enriched)
+        verif_methods[method] += 1
+        policy_verif_notes[enriched["id"]] = {
+            "verification_method": method,
+            "observed_validity_status": enriched["date_evidence"]["observed_validity_status"],
+            "effective_from": enriched.get("version_effective_from"),
+            "effective_to": enriched["date_evidence"].get("effective_to"),
+            "pending_reason": pending_reason,
+        }
+
+    # Check duplicates against baseline snapshot & internally AFTER verified docno backfills
     dup_check = check_baseline_duplicates(docs)
-    # Also check internal duplicates by document_no / source_url / raw_sha256
     internal_url_dup = {k: v for k, v in Counter(d["source_url"] for d in docs).items() if v > 1}
     internal_sha_dup = {k: v for k, v in Counter(d["raw_sha256"] for d in docs).items() if v > 1}
     internal_docno_dup = {
@@ -492,6 +813,11 @@ def main() -> int:
     policies_by_doc: dict[str, dict] = {}
     clauses_by_doc: dict[str, list[dict]] = {}
     seen_rel: set[tuple] = set()
+    clause_audit_rows: list[dict] = []
+    clause_reason_counts: Counter[str] = Counter()
+    unextracted_attachments: list[dict] = []
+    total_attachments = 0
+    extracted_attachments = 0
 
     def register_original(rel_under_docs: str, expected_sha: str) -> str:
         full_path = (DOCS_DIR / rel_under_docs).resolve()
@@ -556,7 +882,7 @@ def main() -> int:
         policy_row = {
             "policy_id": pid,
             "title": d["title"],
-            "document_no": ann.get("document_no") or d["source_metadata"].get("document_no"),
+            "document_no": d["source_metadata"].get("document_no") or ann.get("document_no"),
             "issuer": ann.get("issuer") or d["source_metadata"].get("issuer") or "发布机关待核实",
             "tax_type": policy_metadata.TAX_TYPES[d["classification"]],
             "publish_date": ann.get("publish_date") or d.get("legal_document_date"),
@@ -578,7 +904,7 @@ def main() -> int:
         policies_by_doc[doc_id] = policy_row
 
         # Segment clauses with exact character-slice provenance
-        pieces = safe_segments(text, amending=False, prefix="")
+        pieces = safe_segments(text, amending=False, prefix="", doc_id=doc_id)
         ids_by_label = {p["label"]: f"{pid}:{p['label']}" for p in pieces}
         doc_clauses: list[dict] = []
         for sort_idx, part in enumerate(pieces, 1):
@@ -597,7 +923,8 @@ def main() -> int:
                 "end_line": text[:stop].rstrip("\n").count("\n") + 1,
             }
             check_text_location(loc, text_data, content)
-            status = "needs_review" if part["kind"] in {"preamble", "unresolved", "amendment_item"} else "parsed"
+            status, reason = _classify_clause(doc_id, part, content, is_attachment=False, att_ext="")
+            clause_reason_counts[f"{status}:{reason}"] += 1
             cid = ids_by_label[part["label"]]
             parent_cid = ids_by_label.get(part["parent_label"])
             clause_row = {
@@ -616,18 +943,23 @@ def main() -> int:
             }
             tables["Clause"].append(clause_row)
             doc_clauses.append(clause_row)
+            if status == "needs_review":
+                clause_audit_rows.append({"doc_id": doc_id, "clause_label": part["label"], "chars": len(content), "extraction_status": status, "reason": reason, "source_path": d["text_path"]})
             add_rel("Policy", pid, "HAS_CLAUSE", "Clause", cid, ev=cid)
             if parent_cid:
                 add_rel("Clause", parent_cid, "HAS_SUBCLAUSE", "Clause", cid, ev=cid)
 
-        # Register attachments & extracted attachment clauses if available
+        # Register attachments & extracted attachment clauses (PDF + XLS + XLSX)
         for att_idx, att in enumerate(d.get("attachments", []), 1):
+            total_attachments += 1
             att_raw_ret = register_original(att["path"], att["sha256"])
+            att_ext = Path(att["path"]).suffix.lower()
             if att.get("text_path") and att.get("text_sha256"):
+                extracted_attachments += 1
                 att_txt_ret = register_original(att["text_path"], att["text_sha256"])
                 att_bytes = (DOCS_DIR / att["text_path"]).read_bytes()
                 att_text = att_bytes.decode("utf-8-sig")
-                att_pieces = safe_segments(att_text, prefix=f"附件{att_idx}/")
+                att_pieces = safe_segments(att_text, prefix=f"附件{att_idx}/", doc_id=doc_id)
                 att_ids = {p["label"]: f"{pid}:{p['label']}" for p in att_pieces}
                 for off, part in enumerate(att_pieces, len(doc_clauses) + 1):
                     start, stop = part["start"], part["end"]
@@ -645,6 +977,8 @@ def main() -> int:
                         "end_line": att_text[:stop].rstrip("\n").count("\n") + 1,
                     }
                     check_text_location(loc, att_bytes, content)
+                    status, reason = _classify_clause(doc_id, part, content, is_attachment=True, att_ext=att_ext)
+                    clause_reason_counts[f"{status}:{reason}"] += 1
                     cid = att_ids[part["label"]]
                     parent_cid = att_ids.get(part["parent_label"])
                     clause_row = {
@@ -657,24 +991,27 @@ def main() -> int:
                         "source_location": canonical(loc),
                         "effective_from": None,
                         "effective_to": None,
-                        "extraction_status": "needs_review",
+                        "extraction_status": status,
                         "version": att["text_sha256"],
                         "supersedes_id": None,
                     }
                     tables["Clause"].append(clause_row)
                     doc_clauses.append(clause_row)
+                    if status == "needs_review":
+                        clause_audit_rows.append({"doc_id": doc_id, "clause_label": part["label"], "chars": len(content), "extraction_status": status, "reason": reason, "source_path": att["text_path"]})
                     add_rel("Policy", pid, "HAS_CLAUSE", "Clause", cid, ev=cid)
                     if parent_cid:
                         add_rel("Clause", parent_cid, "HAS_SUBCLAUSE", "Clause", cid, ev=cid)
+            else:
+                unextracted_attachments.append({"doc_id": doc_id, "path": att["path"], "ext": att_ext, "reason": "binary_format_no_local_converter"})
 
         clauses_by_doc[doc_id] = doc_clauses
 
-    # Attach policy-to-policy candidate relationships (using exact first clause as evidence anchor)
+    # Attach policy-to-policy candidate relationships (using exact verified evidence clause)
     for rel in manifest["graph_preparation"].get("candidate_policy_relationships", []):
         f_doc, t_doc, e_doc = rel["from_document_id"], rel["to_document_id"], rel["evidence_document_id"]
         if f_doc in policies_by_doc and t_doc in policies_by_doc and e_doc in clauses_by_doc and clauses_by_doc[e_doc]:
             ev_clause = clauses_by_doc[e_doc][0]["clause_id"]
-            # For repeal/amend evidence, prefer the clause mentioning 废止/延长/修改/自…起施行 if present
             for c in clauses_by_doc[e_doc]:
                 if any(k in c["content"] for k in ("废止", "延长", "自2025年", "自2026年", "不一致")):
                     ev_clause = c["clause_id"]
@@ -688,6 +1025,43 @@ def main() -> int:
                 ev=ev_clause,
                 eff=rel.get("effective_from"),
             )
+
+    # Auto-extract verbatim cross-reference citations; only emit schema-allowed SUPPLEMENTS
+    # edges for substantive non-directory policies not already linked by REPEALS/AMENDS.
+    cite_keys: list[tuple[str, str]] = []
+    for doc_id, prow in policies_by_doc.items():
+        dn = (prow.get("document_no") or "").strip()
+        if not dn or len(dn) < 7 or len(dn) > 40:
+            continue
+        if any(tok in dn for tok in ("〔", "主席令", "国务院令", "总局令", "市政府令", "沪府", "财税", "国税", "总局公告")):
+            cite_keys.append((dn, doc_id))
+    verified_citations: list[dict] = []
+    linked_pairs = {
+        (r["from_id"], r["to_id"])
+        for r in tables["Relationship"]
+        if r["from_type"] == "Policy" and r["to_type"] == "Policy"
+    }
+    for src_doc, clist in clauses_by_doc.items():
+        src_pid = policies_by_doc[src_doc]["policy_id"]
+        is_dir = src_doc in {"SH-CLEANUP-2025-1", "NAT-DOC-CLEANUP-2026-18"}
+        for c in clist:
+            ct = c["content"]
+            for dn, tgt_doc in cite_keys:
+                if tgt_doc == src_doc:
+                    continue
+                if dn in ct:
+                    tgt_pid = policies_by_doc[tgt_doc]["policy_id"]
+                    verified_citations.append({
+                        "from_doc_id": src_doc,
+                        "to_doc_id": tgt_doc,
+                        "matched_document_no": dn,
+                        "evidence_clause_id": c["clause_id"],
+                        "context": "cleanup_directory" if is_dir else "substantive_reference",
+                    })
+                    src_eff = policies_by_doc[src_doc].get("effective_from")
+                    if not is_dir and src_eff and (src_pid, tgt_pid) not in linked_pairs:
+                        add_rel("Policy", src_pid, "SUPPLEMENTS", "Policy", tgt_pid, ev=c["clause_id"], eff=src_eff)
+                        linked_pairs.add((src_pid, tgt_pid))
 
     # Attach evidence-bound candidate TaxRule / Entity / Metric / Condition / Exception
     facts = build_candidate_facts(policies_by_doc, clauses_by_doc)
@@ -726,9 +1100,38 @@ def main() -> int:
     }
     (OUT_DIR / "manifest.json").write_text(json.dumps(manifest_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    # Write detailed clause & attachment audit ledger
+    clause_audit = {
+        "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+        "total_clauses": len(tables["Clause"]),
+        "parsed_clauses": sum(1 for c in tables["Clause"] if c["extraction_status"] == "parsed"),
+        "needs_review_clauses": len(clause_audit_rows),
+        "status_reason_breakdown": dict(sorted(clause_reason_counts.items())),
+        "attachment_extraction_coverage": {
+            "total_attachments": total_attachments,
+            "extracted_to_text": extracted_attachments,
+            "unextracted": len(unextracted_attachments),
+            "unextracted_items": unextracted_attachments,
+        },
+        "cross_references_verified_count": len(verified_citations),
+        "cross_references_verified": verified_citations,
+        "needs_review_items": clause_audit_rows,
+    }
+    CLAUSE_AUDIT_OUT.write_text(json.dumps(clause_audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    n_docs = len(docs)
+    n_docno = sum(1 for p in tables["Policy"] if p.get("document_no"))
+    n_issuer = sum(1 for p in tables["Policy"] if p.get("issuer") and p.get("issuer") != "发布机关待核实")
+    n_pub = sum(1 for p in tables["Policy"] if p.get("publish_date"))
+    n_eff = sum(1 for p in tables["Policy"] if p.get("effective_from"))
+    n_region = sum(1 for p in tables["Policy"] if p.get("region_code"))
+    n_tax = sum(1 for p in tables["Policy"] if p.get("tax_type"))
+    n_tp = sum(1 for d in docs if d["source_metadata"].get("applicable_taxpayers") or d["source_metadata"].get("applicable_taxpayers_codes"))
+    n_cond = sum(1 for d in docs if d.get("scope", {}).get("conditions"))
+
     stats = {
         "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
-        "source_manifest_doc_count": len(docs),
+        "source_manifest_doc_count": n_docs,
         "fetch_failure_count": len(manifest.get("fetch_failures", [])),
         "fetch_failures": manifest.get("fetch_failures", []),
         "dedup_vs_baseline": dup_check,
@@ -737,6 +1140,21 @@ def main() -> int:
             "raw_sha256": internal_sha_dup,
             "document_no": internal_docno_dup,
         },
+        "field_completeness": {
+            "total_policies": n_docs,
+            "document_no": {"filled": n_docno, "rate": round(n_docno / n_docs, 4)},
+            "issuer": {"filled": n_issuer, "rate": round(n_issuer / n_docs, 4)},
+            "publish_date": {"filled": n_pub, "rate": round(n_pub / n_docs, 4)},
+            "effective_from": {"filled": n_eff, "rate": round(n_eff / n_docs, 4)},
+            "region_code": {"filled": n_region, "rate": round(n_region / n_docs, 4)},
+            "tax_type": {"filled": n_tax, "rate": round(n_tax / n_docs, 4)},
+            "applicable_taxpayers": {"filled": n_tp, "rate": round(n_tp / n_docs, 4)},
+            "applicable_conditions": {"filled": n_cond, "rate": round(n_cond / n_docs, 4)},
+        },
+        "validity_verification_methods": dict(verif_methods),
+        "cleanup_cross_checks": overlay.get("cleanup_cross_checks", {}),
+        "attachment_extraction_coverage": clause_audit["attachment_extraction_coverage"],
+        "clause_status_reason_breakdown": dict(sorted(clause_reason_counts.items())),
         "table_counts": manifest_out["table_counts"],
         "original_file_count": len(originals),
         "by_batch": dict(Counter(d["source_metadata"]["batch"] for d in docs)),
@@ -760,8 +1178,13 @@ def main() -> int:
     print(json.dumps({
         "table_counts": manifest_out["table_counts"],
         "original_file_count": manifest_out["original_file_count"],
-        "by_region_code": stats["by_region_code"],
+        "field_completeness": stats["field_completeness"],
+        "clause_extraction_status": stats["clause_extraction_status"],
         "by_observed_validity": stats["by_observed_validity"],
+        "relationship_types": stats["relationship_types"],
+        "missing_document_no": stats["missing_document_no"],
+        "missing_effective_from": stats["missing_effective_from"],
+        "attachment_extraction_coverage": {k: v for k, v in stats["attachment_extraction_coverage"].items() if k != "unextracted_items"},
         "baseline_overlaps": len(dup_check["overlaps"]),
     }, ensure_ascii=False, indent=2))
     return 0
