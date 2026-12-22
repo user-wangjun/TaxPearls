@@ -235,5 +235,32 @@
       }
     }
   }
-  window.KnowledgeRetrieval={activate,reset,openTask,mode,attach,syncFiles,rows:()=>tasks};
+  async function review(item,change){
+    if(busy||reviewDirty)throw new Error("请先完成当前核对，再复检原件。");
+    if(!taskMode||companions.length||detail?.completion||detail?.id!==item.task||detail.revision!==item.revision)
+      throw new Error("任务已变化，请重新引用。");
+    const ticket=generation,identity=currentUser.id;
+    busy=true;$kg("kgEvidenceFields").disabled=true;
+    try{
+      const saved=await coreInputs.prepareReview(detail,change);
+      if(!current(ticket,identity)||!taskMode||$kg("kgTask").value!==saved.id)return;
+      detail=saved;
+      coreInputs.applyChatTask(saved);
+      const listed=tasks.find(t=>t.id===saved.id);
+      if(listed)listed.revision=saved.revision;
+      savedChecks();restore();reportList();
+      await window.RuleBindings?.render(saved,()=>activate());
+    }finally{
+      if(ticket===generation){busy=false;$kg("kgEvidenceFields").disabled=false;buttons();}
+    }
+  }
+  function reviewResult(root,item,rows){
+    const r=detail?.reinspection;
+    if(!r?.dialog_id||item.archived||item.attachments.length||detail.id!==item.task||
+       rows.findLast(row=>row.question)?.dialog_id!==r.dialog_id)return;
+    const card=coreInputs.reviewCard(detail,r,()=>review(item,{confirm_review:r.id}).catch(error=>showError(error.message)));
+    if(detail.reviewMessage)card.append(el("p","muted",detail.reviewMessage));
+    root.append(card);
+  }
+  window.KnowledgeRetrieval={activate,reset,openTask,mode,attach,syncFiles,review,reviewResult,rows:()=>tasks};
 })();

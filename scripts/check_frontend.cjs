@@ -95,6 +95,24 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     assert.equal(test.get("graphQuestion").value,"追问草稿");
     assert.equal(vm.runInContext("chatFiles.length",test.ctx),0);
   }
+  {
+    const {ctx,get}=setup("enterprise"),turn=get("graphMessages"),calls=[];
+    ctx.window={KnowledgeRetrieval:{review:async(item,body)=>calls.push(body)}};
+    ctx.action=(label,click)=>({label,click});
+    const item={task:"task-A",revision:7,attachments:[]};
+    const target={file_id:"file",record_id:"row",field:"declared_value",position:"表!C6",candidate:95};
+    const row={question:"申报金额不对",dialog_id:"dialog",review_choices:[target]};
+    await ctx.reviewAnswer(turn,item,row);
+    assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{reinspection:{
+      file_id:"file",record_id:"row",field:"declared_value",reason:row.question,dialog_id:"dialog"
+    }}],"only a review request can be emitted by the answer");
+    await ctx.reviewAnswer(turn,{...item,archived:true},row);
+    await ctx.reviewAnswer(turn,{...item,attachments:[{}]},row);
+    await ctx.reviewAnswer(turn,item,{...row,review_choices:[target,{...target,record_id:"second"}]});
+    assert.equal(calls.length,1,"archive, comparison and ambiguous results cannot auto-run");
+    await turn.children.at(-1).click();
+    assert.equal(calls[1].reinspection.record_id,"second");
+  }
   for(const mode of ["rag","node","enterprise"]){
     const test=setup(mode),pending=test.submit();
     assert.equal(test.get("graphQuestion").value,"",mode+": clear as soon as the question is sent");
