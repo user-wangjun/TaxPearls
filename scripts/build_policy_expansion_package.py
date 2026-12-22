@@ -1014,15 +1014,42 @@ def main() -> int:
 
         clauses_by_doc[doc_id] = doc_clauses
 
-    # Attach policy-to-policy candidate relationships (using exact verified evidence clause)
+    # Attach policy-to-policy candidate relationships (prefer operative non-preamble clause)
     for rel in manifest["graph_preparation"].get("candidate_policy_relationships", []):
         f_doc, t_doc, e_doc = rel["from_document_id"], rel["to_document_id"], rel["evidence_document_id"]
         if f_doc in policies_by_doc and t_doc in policies_by_doc and e_doc in clauses_by_doc and clauses_by_doc[e_doc]:
-            ev_clause = clauses_by_doc[e_doc][0]["clause_id"]
-            for c in clauses_by_doc[e_doc]:
-                if any(k in c["content"] for k in ("废止", "延长", "自2025年", "自2026年", "不一致")):
-                    ev_clause = c["clause_id"]
-                    break
+            cand_clauses = clauses_by_doc[e_doc]
+            operative = [c for c in cand_clauses if c["clause_label"] != "前言与版本说明" and not c["clause_label"].startswith("附件")]
+            pool = operative or cand_clauses
+            t_dn = (policies_by_doc[t_doc].get("document_no") or "").strip()
+            ev_clause = None
+            if rel["relation_type"] == "REPEALS":
+                for c in pool:
+                    if ("废止" in c["content"] and t_dn and t_dn in c["content"]) or "同时废止" in c["content"]:
+                        ev_clause = c["clause_id"]
+                        break
+                if ev_clause is None:
+                    for c in pool:
+                        if "废止" in c["content"]:
+                            ev_clause = c["clause_id"]
+                            break
+            elif rel["relation_type"] == "AMENDS":
+                for c in pool:
+                    if "各区域" in c["content"] and "不一致" in c["content"]:
+                        ev_clause = c["clause_id"]
+                        break
+                if ev_clause is None:
+                    for c in pool:
+                        if "不一致" in c["content"] or "修改" in c["content"]:
+                            ev_clause = c["clause_id"]
+                            break
+            if ev_clause is None:
+                for c in pool:
+                    if any(k in c["content"] for k in ("废止", "延长", "自2025年", "自2026年", "不一致")):
+                        ev_clause = c["clause_id"]
+                        break
+            if ev_clause is None:
+                ev_clause = pool[0]["clause_id"]
             add_rel(
                 "Policy",
                 policies_by_doc[f_doc]["policy_id"],
@@ -1051,7 +1078,8 @@ def main() -> int:
     for src_doc, clist in clauses_by_doc.items():
         src_pid = policies_by_doc[src_doc]["policy_id"]
         is_dir = src_doc in {"SH-CLEANUP-2025-1", "NAT-DOC-CLEANUP-2026-18"}
-        for c in clist:
+        ordered = sorted(clist, key=lambda c: (c["clause_label"] == "前言与版本说明", c["sort_index"]))
+        for c in ordered:
             ct = c["content"]
             for dn, tgt_doc in cite_keys:
                 if tgt_doc == src_doc:
