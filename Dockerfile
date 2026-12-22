@@ -25,6 +25,7 @@ COPY tests/fixtures/kg_retrieval/gold_cases.json ./tests/fixtures/kg_retrieval/g
 COPY webapp ./webapp
 COPY rules ./rules
 COPY data/public-policy ./data/public-policy
+COPY data/policy-expansion ./data/policy-expansion
 COPY ["docs/法规原文", "./docs/法规原文"]
 COPY ["docs/国家级税费政策.yaml", "docs/广东省地方政策.yaml", "./docs/"]
 COPY ["docs/企业政策适用目录.yaml", "./docs/企业政策适用目录.yaml"]

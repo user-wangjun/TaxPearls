@@ -677,25 +677,33 @@ class PresentationTests(unittest.TestCase):
                 client.post("/api/login", json={"username": "platform", "password": "policy-test-2026"})
                 bundle = demonstration(original)
                 bundle["Policy"][0]["document_no"] = "虚构文号〔2026〕1号"
+                # A form row in the law is public, while the extraction location is private.
+                bundle["Clause"][0]["content"] = "第 1 行第 2 列填写本期金额。"
+                bundle["Clause"][0]["source_location"] = "内部定位标记第 1 行"
                 self.assertEqual(client.post("/api/knowledge/candidates", json={"bundle": bundle}).status_code, 200)
                 graph = client.get("/api/knowledge/graph").json()
                 clause = next(n for n in graph["nodes"] if n["id"] == pg.public_id("Clause", "CL1"))
                 self.assertEqual(clause["policy_title"], "虚构工程测试背景")
                 self.assertEqual(clause["document_no"], "虚构文号〔2026〕1号")
+                self.assertEqual(clause["content"], bundle["Clause"][0]["content"])
                 for node in graph["nodes"]:
                     for leaked in (":converted:", ":organized:", ":CALC", "TAX-COLLECTION-LAW", "migration:"):
                         self.assertNotIn(leaked, node["id"], f'{node["id"]} 仍暴露内部标识')
                 hidden = (":converted:", ":CALC", "布尔数值", "子条件", "internal_screening",
                           "source_filter_json", "left_metric_id", "raw_file_path", "file_sha256",
-                          ".txt", "第 1 行")
+                          ".txt", "source_location", "内部定位标记")
                 for node in graph["nodes"]:
-                    text = json.dumps({k: v for k, v in node.items() if k != "id"}, ensure_ascii=False)
+                    public = {k: v for k, v in node.items() if k != "id"}
+                    text = json.dumps(public, ensure_ascii=False)
+                    if node.get("schema_type") == "Clause":
+                        public.pop("content", None)
+                    self.assertNotIn("第 1 行", json.dumps(public, ensure_ascii=False))
                     for item in hidden:
                         self.assertNotIn(item, text, f'{node["id"]} 仍包含内部内容：{item}')
                 for edge in graph["edges"]:
                     text = json.dumps({k: v for k, v in edge.items() if k not in {"source", "target"}},
                                       ensure_ascii=False)
-                    for item in hidden:
+                    for item in (*hidden, "第 1 行"):
                         self.assertNotIn(item, text, f'{edge.get("label")} 仍包含内部内容：{item}')
 
 

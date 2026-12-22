@@ -233,7 +233,7 @@ def metadata(rows, kind):
     if kind == "vat_declaration":
         from prototype.ocr.vat_layouts import LAYOUTS
         title = label(content[:220])
-        for key in ("G2", "G"):
+        for key in ("G1", "G2", "G"):
             printed = LAYOUTS[key]["title"]
             if label(printed) in title:
                 form_name = printed
@@ -337,9 +337,29 @@ def table_records(rows, positions, meta, kind, file_id, mapper, issues, sheet_na
         if header_index is None:
             return []
     headers = list(rows[header_index])
+    if kind == "vat_declaration" and header_index + 2 < len(rows):
+        from prototype.ocr.vat_layouts import LAYOUTS
+
+        # The printed sales appendix merges 项目及栏次 across four columns.
+        # Check both parent labels and the numbered calculation row before
+        # binding the printed columns. Do not assume order on custom exports.
+        layout = LAYOUTS["G1"]
+        if meta.get("form_name") == layout["title"] and len(headers) == 18:
+            parents = [label(headers[i]) for i in (0, 4, 6, 8, 10, 12, 16)]
+            numbers = [re.split(r"[=＝]", text(v).strip())[0].removesuffix(".0")
+                       for v in rows[header_index + 2][4:]]
+            if (parents == ["项目及栏次", "开具增值税专用发票", "开具其他发票", "未开具发票",
+                            "纳税检查调整", "合计", "扣除后"]
+                    and numbers == [str(i) for i in range(1, 15)]):
+                for _, _, scope, (col, _, _, _) in layout["cells"]:
+                    headers[col] = scope
+                return vat_grid(rows, positions, meta, file_id, header_index + 2, 0,
+                                range(4, 18), sheet_name, issues, headers, key_column=3, label_end=3)
     if header_index + 1 < len(rows):
         child = rows[header_index + 1]
         child_pattern = VAT_CHILD_HEADER if kind == "vat_declaration" else r"借方|贷方|本期数|本月数|本年累计|本年累计数"
+        if kind == "account_balance":
+            child_pattern = r"(?:借方|贷方)(?:余额|发生额?)?"
         if sum(bool(re.fullmatch(child_pattern, label(v))) for v in child) >= 2:
             parent = ""
             combined = []
@@ -348,6 +368,13 @@ def table_records(rows, positions, meta, kind, file_id, mapper, issues, sheet_na
                 bottom = re.sub(r"\s+", "", text(child[c])) if c < len(child) else ""
                 if top:
                     parent = top
+                if kind == "account_balance":
+                    group = label(top or parent)
+                    if group in {"期初余额", "期末余额"} and label(bottom) in {"借方余额", "贷方余额"}:
+                        bottom = label(bottom)[:2]
+                    if group in {"本期发生", "本期发生额"} and re.fullmatch(r"[借贷]方(?:发生额?)?", label(bottom)):
+                        combined.append("本期发生额" + label(bottom)[:2])
+                        continue
                 combined.append((top or parent) + bottom if bottom else top)
             headers = combined
             header_index += 1
@@ -515,6 +542,10 @@ def vat_grid(rows, positions, meta, file_id, header_index, label_column, value_c
             context = text(headers[c])
             column = label(context).replace("即征即退项目","即征即退")
             printed_key = re.split(r"[=＝（(]",key or "")[0].strip()
+            if (layout is LAYOUTS["G2"] and printed_key == "24"
+                    and label(name) == label("（一）认证相符的增值税专用发票")
+                    and text(raw).strip() == "——"):
+                continue  # Section heading above pending input deductions, all cells barred.
             cell = cells.get((printed_key, column))
             if cell:
                 key = printed_key  # 表头原样保留为 column_scope，仅打印布局匹配时归一「即征即退项目」。
@@ -742,7 +773,10 @@ def parse(raw, name, kind, file_id, mapper, *, ocr=False):
                         result["issues"].append(issue("pdf_source_review", "发票提取须核对票号、购销方、金额及状态。", file_id, f"PDF第{n}页"))
                         for record in found:
                             record["requires_source_review"] = True
-                            if not all(record.get(k) for k in ["red_letter_status", "void_status"]):
+                            if not all(record.get(k) for k in ["red_letter_status", "void_status"]) and not any(
+                                i["code"] == "invoice_status_missing" and i["source_position"] == record["source_position"]
+                                for i in page_issues
+                            ):
                                 result["issues"].append(issue("invoice_status_missing", "票面未证明红蓝字或作废状态，请逐票核实。", file_id, record["source_position"]))
                     result["parts"].append({"name": meta["form_name"] or f"第{n}页", **meta})
                     result["records"].extend(found)
@@ -881,6 +915,18 @@ def invoice_pdf_records(page, page_number, meta, file_id, mapper, issues):
         for bounds in [(x0, top, (x0+x1)/2, bottom), ((x0+x1)/2, top, x1, bottom),
                        (x0, top, x1, (top+bottom)/2), (x0, (top+bottom)/2, x1, bottom)]:
             half = re.sub(r"\s+", "", page.crop(bounds).extract_text() or "")
+            # A vertical role label is interleaved with the name and ID in reading order.
+            # Only accept a complete aligned label within this panel.
+            if role not in half and bounds[1] == top and bounds[3] == bottom:
+                columns = {}
+                for char in page.crop(bounds).chars:
+                    columns.setdefault(round(char["x0"]), []).append(char)
+                for column in columns.values():
+                    ordered = sorted(column, key=lambda c: c["top"])
+                    labels = "".join(c["text"] for c in ordered)
+                    for party in ("购买方", "销售方"):
+                        if party + "信息" in labels:
+                            half = party + half
             if role in half and ("销售方" if role == "购买方" else "购买方") not in half:
                 matches.extend(re.finditer(r"(?:纳税人识别号|统一社会信用代码)[:：]?([A-Z0-9]{8,20})(?![A-Z0-9])", half))
         if matches and len({m[1] for m in matches}) == 1:

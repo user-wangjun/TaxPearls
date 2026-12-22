@@ -3,6 +3,7 @@ import base64
 import hashlib
 from io import BytesIO
 import json
+import re
 
 import pdfplumber
 import pypdfium2
@@ -100,10 +101,26 @@ def parse(raw, name, file_id, mapper, *, ocr=False):
         book = open_workbook(raw, read_only=True)
         try:
             for sheet in book:
+                # Keep large ledgers within the excerpt budget, with traceable row ranges.
+                grouped = (sheet.max_row or 0) > 10000
+                block = []
+                start = 0
                 for number, row in enumerate(sheet.iter_rows(values_only=True), 1):
                     values = ["" if value is None else str(value) for value in row]
                     if any(value.strip() for value in values):
-                        append("\t".join(values), f"{sheet.title}!第{number}行")
+                        line = "\t".join(values)
+                        if not grouped:
+                            append(line, f"{sheet.title}!第{number}行")
+                            continue
+                        if not block:
+                            start = number
+                        block.append(line)
+                        last = number
+                        if len(block) == 20:
+                            append("\n".join(block), f"{sheet.title}!第{start}-{last}行")
+                            block = []
+                if block:
+                    append("\n".join(block), f"{sheet.title}!第{start}-{last}行")
         finally:
             book.close()
     if not result["excerpts"] and not result["issues"]:
@@ -112,7 +129,24 @@ def parse(raw, name, file_id, mapper, *, ocr=False):
 
 
 def evidence(payload):
-    """Only active extra documents; task scope and numeric facts stay independent."""
+    """Minimize identifiers before batching or generating agent excerpts.
+
+    Only alias identifiers already established by this task. The original
+    excerpts remain available locally by source_id. Unrecognized identifiers
+    and credentials are still subject to the independent outbound gate.
+    """
+    identifiers = {payload.get("task", {}).get("tax_no")}
+    for record in payload.get("processing", {}).get("records", []):
+        if record.get("material_type") == "invoice_detail":
+            identifiers.update(record.get(k) for k in ("invoice_no", "buyer_tax_no", "seller_tax_no"))
+    aliases = {}
+
+    def minimize(match):
+        token = match.group()
+        if token not in identifiers:
+            return token
+        return aliases.setdefault(token, f"【编号代称{len(aliases) + 1}】")
+
     rows = []
     for doc in payload.get("documents", []):
         if doc.get("material_type") != KIND or payload.get("source_options", {}).get(doc["id"], {}).get("excluded"):
@@ -121,7 +155,11 @@ def evidence(payload):
         common = {"file_id": doc["id"], "file_sha256": doc["sha256"], "source_reviewed": reviewed,
                   "scope_status": "user_linked_supporting_material", "validity": "requires_human_review"}
         for excerpt in doc.get("excerpts", []):
-            rows.append({**common, **excerpt})
+            row = {**common, **excerpt}
+            if identifiers and row.get("text"):
+                row["text"] = re.sub(r"(?<![A-Za-z0-9])(?:\d{20}|[0-9A-Z]{18}|\d{15})(?![A-Za-z0-9])",
+                                     minimize, row["text"])
+            rows.append(row)
         if not doc.get("excerpts") or doc.get("issues"):
             rows.append({**common, "source_id": "file:" + doc["id"], "source_position": "文件整体",
                          "text": "", "extraction_status": "incomplete", "origin": "unreadable"})

@@ -267,6 +267,48 @@ class CoreParserTests(unittest.TestCase):
             self.parse("invoice_detail", direction="进项"),
         ]
 
+    def test_exported_balance_child_labels_preserve_both_sides(self):
+        wb = Workbook()
+        sheet = wb.active
+        sheet.append(["科目代码", "科目名称", "期初余额", None, "本期发生", None, "期末余额", None])
+        sheet.append([None, None, "借方余额", "贷方余额", "借方发生", "贷方发生", "借方余额", "贷方余额"])
+        sheet.append(["1002", "银行存款", 45, 0, 13, 8, 50, 0])
+        sheet.append(["2121", "应付账款", None, 12, 3, 6, 0, 15])
+        out = BytesIO()
+        wb.save(out)
+        doc = core_materials.parse(out.getvalue(), "余额.xlsx", "account_balance", "native", self.mapper)
+        first, second = doc["records"]
+        self.assertEqual(first["opening_balance"], {"debit": "45", "credit": "0"})
+        self.assertEqual((first["current_debit"], first["current_credit"]), ("13", "8"))
+        self.assertEqual(first["field_sources"]["current_credit"]["position"], "Sheet!F3")
+        self.assertEqual(second["closing_balance"], {"debit": "0", "credit": "15"})
+        self.assertEqual(second["value_states"]["opening_balance"], "missing")
+
+    def test_vertical_party_labels_on_two_panel_invoice(self):
+        lines = [(40, 700, "电子发票（普通发票）"), (40, 680, "发票号码：12345678901234567890"),
+                 (330, 680, "开票日期：2026年01月15日"), (40, 500, "合计 ￥100.00 ￥13.00")]
+        for x, role, tax in [(20, "购买方信息", OTHER), (340, "销售方信息", TAX)]:
+            lines.extend((x, 650 - i * 13, char) for i, char in enumerate(role))
+            lines.append((x + 20, 637, "名称：测试公司"))
+            lines.append((x + 20, 611, "纳税人识别号：" + tax))
+        doc = core_materials.parse(chinese_pdf(lines), "票.pdf", "invoice_detail", "v", self.mapper)
+        row = doc["records"][0]
+        self.assertEqual((row["buyer_tax_no"], row["seller_tax_no"]), (OTHER, TAX))
+        self.assertTrue(row["requires_source_review"])
+        self.assertEqual(sum(i["code"] == "invoice_status_missing" for i in doc["issues"]), 1)
+
+    def test_long_journal_keeps_first_and_last_row_sources(self):
+        book_data = Workbook()
+        for n in range(10001):
+            book_data.active.append([f"凭证{n}"])
+        out = BytesIO()
+        book_data.save(out)
+        doc = core_materials.parse(out.getvalue(), "序时账.xlsx", "supporting_material", "long", self.mapper)
+        parts = doc["excerpts"]
+        self.assertEqual(parts[0]["source_position"], "Sheet!第1-20行")
+        self.assertEqual(parts[-1]["text"], "凭证10000")
+        self.assertEqual(sum(len(p["text"].splitlines()) for p in parts), 10001)
+
     def test_three_materials_ready_and_precision_sources(self):
         result = core_materials.prepare(self.task, self.complete())
         self.assertEqual(result["issues"], [])
@@ -609,6 +651,42 @@ class CoreParserTests(unittest.TestCase):
         self.assertEqual(call.call_count, 1)
         self.assertNotIn(TAX, json.dumps(call.call_args.args[1]))
         self.assertEqual(doc["records"][0]["field_sources"]["current_debit"]["origin"], "ai_candidate")
+
+    def test_printed_vat_sales_grid_keeps_item_and_numbered_columns(self):
+        wb = Workbook()
+        sheet = wb.active
+        sheet.title = "附列资料一"
+        sheet.append(["增值税及附加税费申报表附列资料（一）"])
+        sheet.append(["（本期销售情况明细）"])
+        sheet.append(["项目及栏次", None, None, None, "开具增值税专用发票", None, "开具其他发票", None,
+                      "未开具发票", None, "纳税检查调整", None, "合计", None, None, "本期实际扣除金额", "扣除后"])
+        sheet.append([None] * 4 + ["销售额", "销项(应纳)税额"] * 5 +
+                     ["价税合计", None, "含税(免税)销售额", "销项(应纳)税额"])
+        sheet.append([None] * 4 + list(range(1, 9)) + ["9=1+3+5+7", "10=2+4+6+8", "11=9+10", 12, 13, 14])
+        sheet.append(["一般计税", "全部征税项目", "13%税率的货物及加工修理修配劳务", 1,
+                      0, 0, 100, 13, 0, 0, 0, 0, 100, 13, "——", "——", "——", "——"])
+        buf = BytesIO()
+        wb.save(buf)
+        doc = core_materials.parse(buf.getvalue(), "销售.xlsx", "vat_declaration", "sales", self.mapper)
+        self.assertEqual(doc["issues"], [])
+        self.assertEqual(len(doc["records"]), 10)
+        sale = next(r for r in doc["records"] if r["column_scope"] == "其他发票销售额")
+        self.assertEqual((sale["item_key"], sale["item_label"], sale["declared_value"]),
+                         ("1", sheet["C6"].value, "100"))
+        self.assertEqual(sale["source_position"], "附列资料一!G6")
+
+    def test_pending_invoice_section_heading_is_not_an_amount(self):
+        wb = Workbook()
+        sheet = wb.active
+        sheet.append(["增值税及附加税费申报表附列资料（二）（本期进项税额明细）"])
+        sheet.append(["项目", "栏次", "份数", "金额", "税额"])
+        sheet.append(["（一）认证相符的增值税专用发票", 24, "——", "——", "——"])
+        sheet.append(["期初已认证相符但未申报抵扣", 25, 1, 100, None])
+        buf = BytesIO()
+        wb.save(buf)
+        doc = core_materials.parse(buf.getvalue(), "进项.xlsx", "vat_declaration", "pending", self.mapper)
+        self.assertEqual([r["item_key"] for r in doc["records"]], ["25"] * 3)
+        self.assertEqual([i["source_position"] for i in doc["issues"]], ["Sheet!E4"])
 
     def test_native_grouped_headers_keep_balance_sides_and_vat_scopes(self):
         wb = Workbook()

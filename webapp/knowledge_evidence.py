@@ -39,6 +39,7 @@ ANALYSIS_PROMPT = (
     "规则门槛也属于金额，禁止在text中写数字金额或数字阈值，具体比较值保留在程序条件中。"
     "仅程序明确标为内部筛查参数的门槛可称内部筛查阈值；法定免税标准等仍称法定标准，不得改称内部筛查阈值。来源性质未明确时只称规则所列门槛。"
     "fact_assessment为程序已保存事实，不能改写；风险待核查不能否定已确认差额。"
+    "开票与申报比较的合计、差额（含零差额）由程序展示，不能把它们当作单条原始指标。该项只写定性描述，amounts返回空数组。"
     "每项type必须严格使用response_constraints.required_type，不得因事实差额为零或已知而改成其他类型。"
     "所有引用必须来自本包，缺少企业事实时source_ids和amounts可为空。政策条款存在时必须引用；没有政策不得编造引用。列出需补材料。"
     "优先合并同类缺口，最多返回三项简洁分析，不重复长段原文。严格逐字使用response_constraints中的允许ID，不补造来源。"
@@ -337,8 +338,13 @@ def validate_saved_analysis(analysis, package):
         if analysis['assessments'] != list(claims.values()):
             raise ValueError('汇总分析与已校验的分批记录不一致。')
         combined_results = [*results, *delta_results]
-        if analysis.get('batch_summary') != knowledge_batches.summarize(package, combined_results, fact_only_review=limited):
-            raise ValueError('跨批汇总与已校验的证据记录不一致。')
+        summary = knowledge_batches.summarize(package, combined_results, fact_only_review=limited)
+        if analysis.get('batch_summary') != summary:
+            # Historical receipts included search scores. Recompute their exact
+            # digest from the frozen package, never trust a stored digest alone.
+            legacy = {**summary, 'evidence_hash': bundle.content_hash(package, legacy_scores=True)}
+            if analysis.get('batch_summary') != legacy:
+                raise ValueError('跨批汇总与已校验的证据记录不一致。')
         if not limited:
             summary_package = {**package, 'policy_leads': [*package['policy_leads'], *supplemental]}
             validate_answer({'assessments': analysis['batch_summary']['assessments']}, summary_package)
@@ -504,6 +510,14 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
         # validation scope, whose allowed dates have always used this same set.
         clauses = payload['policy_evidence'] + payload['policy_leads']
         wire_payload['response_constraints']['allowed_dates'] = sorted(_allowed_dates(payload['task'], clauses))
+        if part.get('batch_category') == 'supporting_materials' and payload['bundle_status'] != 'ready':
+            # A fragment of a ledger cannot establish a legal conclusion. Keep
+            # the same evidence scope and validate the reply against it as usual.
+            wire_payload['response_constraints']['supporting_scope'] = (
+                '本批只核对佐证材料。仅返回一条 insufficient_evidence，说明本批提供了哪些凭证、'
+                '还缺哪些资料。无关时仅写“本批佐证与本项指标未建立直接对应关系，需核对原始凭证”。'
+                'dates 与 amounts 必须为空数组。不复述整体结论、日期、数字、金额、法条、风险或免责措辞，不评价企业是否合规。')
+
         meta['context_bytes'] = {'original': batching.encoded_size(payload),
                                  'sent': batching.encoded_size(wire_payload)}
 

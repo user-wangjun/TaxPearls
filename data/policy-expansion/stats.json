@@ -1,0 +1,211 @@
+{
+  "generated_at": "2026-12-23T00:14:53+08:00",
+  "source_manifest_doc_count": 96,
+  "fetch_failure_count": 0,
+  "fetch_failures": [],
+  "dedup_vs_baseline": {
+    "checked": true,
+    "baseline_policy_count": 155,
+    "overlaps": []
+  },
+  "internal_duplicates": {
+    "source_url": {},
+    "raw_sha256": {},
+    "document_no": {}
+  },
+  "field_completeness": {
+    "total_policies": 96,
+    "document_no": {
+      "filled": 92,
+      "rate": 0.9583
+    },
+    "issuer": {
+      "filled": 96,
+      "rate": 1.0
+    },
+    "publish_date": {
+      "filled": 96,
+      "rate": 1.0
+    },
+    "effective_from": {
+      "filled": 94,
+      "rate": 0.9792
+    },
+    "region_code": {
+      "filled": 96,
+      "rate": 1.0
+    },
+    "tax_type": {
+      "filled": 96,
+      "rate": 1.0
+    },
+    "applicable_taxpayers": {
+      "filled": 96,
+      "rate": 1.0
+    },
+    "applicable_conditions": {
+      "filled": 77,
+      "rate": 0.8021
+    }
+  },
+  "validity_verification_methods": {
+    "auto_text_evidence": 35,
+    "auto_official_page": 54,
+    "auto_cleanup_pdf": 4,
+    "manual_pending": 3
+  },
+  "cleanup_cross_checks": {
+    "SH-CLEANUP-2025-1": {
+      "official_doc": "国家税务总局上海市税务局公告2025年第1号",
+      "verified_active_ids": [
+        "SH-EDU-1993-79",
+        "SH-FTZ-STAMP-2024",
+        "SH-INTEGRATED-FILING-2020-3",
+        "SH-LAT-2024-SETTLE",
+        "SH-LINGANG-SUBST-2023",
+        "SH-PENALTY-EC-2024-3",
+        "SH-STAMP-2022-3"
+      ],
+      "verified_repealed_ids": [],
+      "note": "SH-FTZ-STAMP-2024虽在2025-01-01清理时尚在全文有效目录内，但依自身第六条已于2025-03-31到期，后续由财税〔2025〕10号继续实施至2027-12-31；SH-PENALTY-EC-2024-3自2026-11-01起与全国裁量基准2026年第20号不一致部分以其为准。"
+    },
+    "NAT-DOC-CLEANUP-2026-18": {
+      "official_doc": "国家税务总局公告2026年第18号（附件1.xls，共144条失效废止目录）",
+      "verified_repealed_baseline_ids": [],
+      "verified_repealed_expansion_ids": [],
+      "note": "已完成对基线155份及增量95份政策文号与标题的自动交叉比对，未命中全文废止清单；附件Excel已提取为可检索TXT。"
+    }
+  },
+  "attachment_extraction_coverage": {
+    "total_attachments": 21,
+    "extracted_to_text": 21,
+    "unextracted": 0,
+    "unextracted_items": []
+  },
+  "clause_status_reason_breakdown": {
+    "needs_review:directory_table_extracted_from_pdf_verify_rows": 3,
+    "needs_review:document_preamble_or_salutation": 77,
+    "needs_review:excel_table_extracted_verify_columns": 3,
+    "needs_review:infographic_guidance_only": 2,
+    "needs_review:pdf_attachment_layout_or_table_verify": 46,
+    "parsed:complete_short_official_notice_no_subnumbering": 22,
+    "parsed:official_pdf_statutory_article_clean_segment": 54,
+    "parsed:structured_clause_exact_slice": 742,
+    "parsed:word_article_extracted": 16
+  },
+  "table_counts": {
+    "Policy": 96,
+    "Clause": 965,
+    "TaxRule": 24,
+    "Entity": 9,
+    "Metric": 24,
+    "Condition": 24,
+    "Exception": 24,
+    "Relationship": 1477
+  },
+  "original_file_count": 234,
+  "by_batch": {
+    "shanghai": 52,
+    "national": 37,
+    "guangdong": 7
+  },
+  "by_priority": {
+    "P0": 52,
+    "P1": 37,
+    "P2": 7
+  },
+  "by_region_code": {
+    "CN-31": 47,
+    "CN-31-FTZ": 2,
+    "CN-31-LINGANG": 2,
+    "CN-31-PD": 1,
+    "CN": 37,
+    "CN-44-DG": 2,
+    "CN-44-FS": 1,
+    "CN-44-GZ": 2,
+    "CN-44": 1,
+    "CN-44-SZ": 1
+  },
+  "by_tax_type": {
+    "TAX_ADMIN": 19,
+    "MIXED": 8,
+    "SOCIAL_INSURANCE": 9,
+    "DEED": 6,
+    "URBAN_MAINTENANCE": 8,
+    "STAMP": 10,
+    "URBAN_LAND_USE": 5,
+    "LAT": 3,
+    "EIT": 4,
+    "PIT": 3,
+    "PROPERTY": 9,
+    "VAT": 12
+  },
+  "by_legal_level": {
+    "规范性文件": 74,
+    "公告及通知": 7,
+    "地方政府规章": 1,
+    "行政处罚裁量基准": 2,
+    "行政法规": 4,
+    "官方统计数据": 2,
+    "部门规章": 3,
+    "法律": 2,
+    "官方办税指南": 1
+  },
+  "by_document_type": {
+    "公告及通知": 55,
+    "规范性文件": 23,
+    "历史失效文件": 6,
+    "行政处罚裁量基准": 2,
+    "官方统计数据": 2,
+    "部门规章": 3,
+    "法律": 2,
+    "行政法规": 2,
+    "官方办税指南": 1
+  },
+  "by_observed_validity": {
+    "已失效": 5,
+    "全文有效": 68,
+    "历史期间有效": 5,
+    "阶段性优惠": 11,
+    "部分有效": 2,
+    "已废止": 3,
+    "尚未生效": 1,
+    "待核验": 1
+  },
+  "sqlite_validity_status": {
+    "unverified": 96
+  },
+  "clause_extraction_status": {
+    "needs_review": 131,
+    "parsed": 834
+  },
+  "relationship_types": {
+    "HAS_CLAUSE": 965,
+    "HAS_SUBCLAUSE": 350,
+    "SUPPLEMENTS": 15,
+    "REPEALS": 2,
+    "AMENDS": 1,
+    "DERIVES_RULE": 24,
+    "APPLIES_TO": 24,
+    "USES_METRIC": 48,
+    "HAS_CONDITION": 24,
+    "HAS_EXCEPTION": 24
+  },
+  "special_zone_only_count": 12,
+  "missing_document_no": [
+    "SH-SI-BASE-2025",
+    "SH-SI-BASE-2026",
+    "GD-DG-DBF-2025",
+    "GD-YJ-DBF-GUIDE-2025"
+  ],
+  "missing_publish_date": [],
+  "missing_effective_from": [
+    "SH-SI-MERGE-2022",
+    "GD-YJ-DBF-GUIDE-2025"
+  ],
+  "content_gaps": {
+    "GD-YJ-DBF-GUIDE-2025": [
+      "已归档图解并核对主要文字，插画、界面截图及对话未逐字收录。仅作办税参考。"
+    ]
+  }
+}

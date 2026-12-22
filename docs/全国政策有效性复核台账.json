@@ -1,0 +1,1474 @@
+{
+  "generated_at": "2026-12-23T00:14:54+08:00",
+  "scope": "P1 全国性政策有效性复核（60份基线CN政策）及本次新增全国补充政策清单",
+  "baseline_cn_count": 60,
+  "baseline_missing_publish_date": 44,
+  "baseline_missing_effective_from": 16,
+  "baseline_tax_type_distribution": {
+    "ACCOUNTING": 8,
+    "TAX_ADMIN": 6,
+    "URBAN_MAINTENANCE": 4,
+    "EIT": 2,
+    "PIT": 5,
+    "SOCIAL_INSURANCE": 1,
+    "VAT": 27,
+    "MIXED": 1,
+    "企业所得税": 5,
+    "增值税": 1
+  },
+  "new_national_supplements_count": 37,
+  "new_national_by_classification": {
+    "征管通用": 10,
+    "房产税": 2,
+    "跨税种": 3,
+    "社保依据": 1,
+    "契税": 1,
+    "企业所得税": 2,
+    "城镇土地使用税": 1,
+    "土地增值税": 1,
+    "印花税": 6,
+    "增值税": 10
+  },
+  "new_national_by_observed_validity": {
+    "全文有效": 27,
+    "阶段性优惠": 6,
+    "已废止": 2,
+    "尚未生效": 1,
+    "部分有效": 1
+  },
+  "key_2025_vs_2026_transitions": [
+    {
+      "topic": "增值税主体法律",
+      "period_2025": "《中华人民共和国增值税暂行条例》（2017修订，2025-12-31废止）",
+      "period_2026": "《中华人民共和国增值税法》及国务院令第826号实施条例（2026-01-01施行）"
+    },
+    {
+      "topic": "增值税进项抵扣与长期资产",
+      "period_2025": "财税〔2016〕36号及原配套规定",
+      "period_2026": "财政部 税务总局公告2026年第13号、第15号（2026-01-01起）"
+    },
+    {
+      "topic": "增值税及附加税费申报表",
+      "period_2025": "国家税务总局公告2025年第2号等旧表",
+      "period_2026_jan": "国家税务总局公告2026年第6号（2026-02-01起调整填报口径，覆盖2026年1月所属期）",
+      "period_2026_sh_pilot": "国家税务总局上海市税务局公告2026年第1号（2026-06-05起上海部分试点纳税人）",
+      "period_2027_plus": "国家税务总局公告2026年第24号（2027-01-01施行，当前尚未生效，将废止2025年第2号与2026年第6号）"
+    },
+    {
+      "topic": "一般纳税人登记管理",
+      "period_2025": "国家税务总局令第43号及公告2018年第6号（2025-12-31止）",
+      "period_2026": "国家税务总局公告2026年第2号（令第62号废止令第43号）"
+    },
+    {
+      "topic": "纳税/缴费信用评价",
+      "period_2025_h1": "国家税务总局公告2014年第40号（2025-07-01全文废止）",
+      "period_2025_h2_and_2026": "国家税务总局公告2025年第12号《纳税缴费信用管理办法》（2025-07-01施行）"
+    },
+    {
+      "topic": "税务行政处罚裁量基准（上海）",
+      "period_2025_01_to_2026_10": "《华东区域税务行政处罚裁量基准》（2024年第3号，2025-01-01施行）",
+      "period_2026_11_plus": "《全国税务行政处罚裁量基准（2026年版）》（国家税务总局公告2026年第20号，2026-11-01施行）"
+    }
+  ],
+  "remaining_national_gaps": [
+    "《小企业会计准则》（财会〔2011〕17号）财政部官网稳定直链本次搜索未命中，暂未入库（待后续人工补采）",
+    "《中华人民共和国土地增值税暂行条例》及实施细则完整原文待后续补采",
+    "《业务招待费/广告费/福利费》单项专项通知（如国税函〔2009〕3号、财税〔2020〕43号）待下一批补充",
+    "《固定资产加速折旧》系列公告（如财税〔2014〕75号、2023年第37号）及《特别纳税调整》（国税发〔2009〕2号、2016年第42号）待下一批补充",
+    "《红字发票》数电时代细化操作口径（以2024年第11号附件为基线，尚待核验附件DOC内嵌表格）",
+    "44份基线CN政策仍缺 publish_date，16份缺 effective_from，需逐件核验官方印发日"
+  ],
+  "baseline_cn_review": [
+    {
+      "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+      "title": "中华人民共和国会计法（2024年）",
+      "document_no": null,
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2024-07-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjfxcgc/kjfqw/202408/t20240814_3941788.htm"
+    },
+    {
+      "policy_id": "CAS-INCOME-TAX-2006:organized:160e82dc10789598e1b8",
+      "title": "企业会计准则第18号——所得税",
+      "document_no": "财会〔2006〕3号",
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2007-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "shared_container_doc_no"
+      ],
+      "period_2025_2026_note": "多项具体准则共用财会〔2006〕3号文号，需按具体准则名称区分；不构成重复收录。",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46230.htm"
+    },
+    {
+      "policy_id": "CAS-INVENTORY-2006:organized:3ed6292b33b9677f706b",
+      "title": "企业会计准则第1号——存货",
+      "document_no": "财会〔2006〕3号",
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2007-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "shared_container_doc_no"
+      ],
+      "period_2025_2026_note": "多项具体准则共用财会〔2006〕3号文号，需按具体准则名称区分；不构成重复收录。",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46216.htm"
+    },
+    {
+      "policy_id": "CAS-PRESENTATION-2014:organized:728727cc06f09712f02b",
+      "title": "企业会计准则第30号——财务报表列报（2014年版本）",
+      "document_no": "财会〔2014〕7号",
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2014-07-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46218.htm"
+    },
+    {
+      "policy_id": "CAS-CASH-FLOW-2006:organized:f2eaf66bd495177b594e",
+      "title": "企业会计准则第31号——现金流量表",
+      "document_no": "财会〔2006〕3号",
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2007-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "shared_container_doc_no"
+      ],
+      "period_2025_2026_note": "多项具体准则共用财会〔2006〕3号文号，需按具体准则名称区分；不构成重复收录。",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46250.htm"
+    },
+    {
+      "policy_id": "ACCOUNTING-AMENDMENT-2024:organized:d47e90e18d7d1f2e3b98",
+      "title": "全国人民代表大会常务委员会关于修改《中华人民共和国会计法》的决定",
+      "document_no": null,
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2024-07-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/202406/t20240629_3938355.htm"
+    },
+    {
+      "policy_id": "CAS-PRESENTATION-2026:organized:f9938ba18f40b2f49489",
+      "title": "关于印发《企业会计准则第30号——财务报表列报》的通知（含2026年准则全文）",
+      "document_no": "财会〔2026〕11号",
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "post_jan_2026_effective"
+      ],
+      "period_2025_2026_note": "施行晚于2026年1月，不得直接用于2026年1月所属期常规检查。",
+      "source_url": "https://kjs.mof.gov.cn/zhengcefabu/202608/t20260805_3994927.htm"
+    },
+    {
+      "policy_id": "CAS-BASIC-2014:organized:5f934070a8e13e72aa9e",
+      "title": "财政部关于修改《企业会计准则——基本准则》的决定（含基本准则全文）",
+      "document_no": "财政部令第76号",
+      "tax_type": "ACCOUNTING",
+      "publish_date": null,
+      "effective_from": "2014-07-23",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.mof.gov.cn/zcsjtsgb/gztsgb/201407/t20140723_3578373.htm"
+    },
+    {
+      "policy_id": "EIT-LAW-2018:organized:f056e0c6adae62b30ced",
+      "title": "中华人民共和国企业所得税法",
+      "document_no": null,
+      "tax_type": "EIT",
+      "publish_date": null,
+      "effective_from": "2018-12-29",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193018/content.html"
+    },
+    {
+      "policy_id": "EIT-REG-2024:organized:32f50fb28016bc01aff8",
+      "title": "中华人民共和国企业所得税法实施条例",
+      "document_no": null,
+      "tax_type": "EIT",
+      "publish_date": null,
+      "effective_from": "2025-01-20",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5194417/content.html"
+    },
+    {
+      "policy_id": "migration:policy:0e6903ab49e65e284d9a8b2aa294fba6",
+      "title": "关于进一步支持小微企业和个体工商户发展有关税费政策的公告",
+      "document_no": "财政部 税务总局公告2023年第12号",
+      "tax_type": "MIXED",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "temporary_incentive_until_2027_12_31",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "阶段性优惠至2027-12-31；注意2023年第12号为六税两费与小型微利企业所得税核心依据。",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5210453/content.html"
+    },
+    {
+      "policy_id": "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee",
+      "title": "中华人民共和国个人所得税法",
+      "document_no": null,
+      "tax_type": "PIT",
+      "publish_date": null,
+      "effective_from": "2019-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/n810219/n810744/n3752930/n3752974/c3970366/content.html"
+    },
+    {
+      "policy_id": "PIT-REG-2018:organized:14d77038bd0f2a529fdd",
+      "title": "中华人民共和国个人所得税法实施条例",
+      "document_no": "国务院令第707号",
+      "tax_type": "PIT",
+      "publish_date": null,
+      "effective_from": "2019-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810219/n810744/n3752930/n3752974/c3963364/content.html"
+    },
+    {
+      "policy_id": "PIT-AMENDMENT-2018:organized:43149f288a7212a49f0c",
+      "title": "全国人民代表大会常务委员会关于修改《中华人民共和国个人所得税法》的决定",
+      "document_no": "中华人民共和国主席令第九号",
+      "tax_type": "PIT",
+      "publish_date": null,
+      "effective_from": "2019-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://shanghai.chinatax.gov.cn/yptax/ztzl/xgrsdszc/201809/t441739.html"
+    },
+    {
+      "policy_id": "PIT-WITHHOLDING-2018-61:organized:a42bbbc9a52d84761039",
+      "title": "关于发布《个人所得税扣缴申报管理办法（试行）》的公告",
+      "document_no": "国家税务总局公告2018年第61号",
+      "tax_type": "PIT",
+      "publish_date": null,
+      "effective_from": "2019-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194838/content.html"
+    },
+    {
+      "policy_id": "PIT-ADDITIONAL-2018:organized:9e876ec45f582cd63d1f",
+      "title": "国务院关于印发个人所得税专项附加扣除暂行办法的通知",
+      "document_no": "国发〔2018〕41号",
+      "tax_type": "PIT",
+      "publish_date": "2018-12-13",
+      "effective_from": "2019-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810219/n810744/n3752930/n3752974/c3963375/content.html"
+    },
+    {
+      "policy_id": "SOCIAL-INSURANCE-LAW-2018:organized:ca4ccaac87d689ea78dd",
+      "title": "中华人民共和国社会保险法",
+      "document_no": null,
+      "tax_type": "SOCIAL_INSURANCE",
+      "publish_date": null,
+      "effective_from": "2018-12-29",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5192937/content.html"
+    },
+    {
+      "policy_id": "INVOICE-MEASURES-2023:organized:1c64e32ad29c6816b761",
+      "title": "中华人民共和国发票管理办法",
+      "document_no": null,
+      "tax_type": "TAX_ADMIN",
+      "publish_date": null,
+      "effective_from": "2023-07-20",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5195084/content.html"
+    },
+    {
+      "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+      "title": "中华人民共和国税收征收管理法",
+      "document_no": null,
+      "tax_type": "TAX_ADMIN",
+      "publish_date": null,
+      "effective_from": "2015-04-24",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5195081/content.html"
+    },
+    {
+      "policy_id": "TAX-COLLECTION-REG-2016:organized:16a24101e3d65237bbcc",
+      "title": "中华人民共和国税收征收管理法实施细则",
+      "document_no": null,
+      "tax_type": "TAX_ADMIN",
+      "publish_date": null,
+      "effective_from": "2016-02-06",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810214/c102374/c102377/c102378/c3575330/content.html"
+    },
+    {
+      "policy_id": "LAND-SALT-1989-141:organized:58679e65874bcfe213e2",
+      "title": "国家税务局关于对盐场、盐矿征免城镇土地使用税问题的通知",
+      "document_no": "国税地字〔1989〕第141号",
+      "tax_type": "TAX_ADMIN",
+      "publish_date": "1989-12-22",
+      "effective_from": "1989-12-22",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/200402/t287101.html"
+    },
+    {
+      "policy_id": "INVOICE-DETAILS-2024:organized:7e1d3332f382284542c9",
+      "title": "国家税务总局关于修改《中华人民共和国发票管理办法实施细则》的决定（含重新公布的细则全文）",
+      "document_no": "国家税务总局令第56号",
+      "tax_type": "TAX_ADMIN",
+      "publish_date": null,
+      "effective_from": "2024-03-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100011/c5221006/content.html"
+    },
+    {
+      "policy_id": "E-INVOICE-2024-11:organized:9e11c03067914c9c93d4",
+      "title": "国家税务总局关于推广应用全面数字化电子发票的公告",
+      "document_no": "国家税务总局公告2024年第11号",
+      "tax_type": "TAX_ADMIN",
+      "publish_date": null,
+      "effective_from": "2024-12-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5236067/content.html"
+    },
+    {
+      "policy_id": "UMCT-LAW-2020:organized:ff902d411415f6fd846a",
+      "title": "中华人民共和国城市维护建设税法",
+      "document_no": "中华人民共和国主席令第五十一号",
+      "tax_type": "URBAN_MAINTENANCE",
+      "publish_date": "2020-08-11",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html"
+    },
+    {
+      "policy_id": "UMCT-2021-26:organized:641a1902fe696b51702a",
+      "title": "国家税务总局关于城市维护建设税征收管理有关事项的公告",
+      "document_no": "国家税务总局公告2021年第26号",
+      "tax_type": "URBAN_MAINTENANCE",
+      "publish_date": "2021-08-31",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194992/content.html"
+    },
+    {
+      "policy_id": "EDU-SURCHARGE-2011:organized:0cbcd0957721b2b633a3",
+      "title": "征收教育费附加的暂行规定",
+      "document_no": "国务院令第588号第三次修订",
+      "tax_type": "URBAN_MAINTENANCE",
+      "publish_date": "2011-01-08",
+      "effective_from": "2011-01-08",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://xzfg.moj.gov.cn/law/download?LawID=102&type=pdf"
+    },
+    {
+      "policy_id": "UMCT-2021-28:organized:dce8fa3602e285564773",
+      "title": "财政部 税务总局关于城市维护建设税计税依据确定办法等事项的公告",
+      "document_no": "财政部 税务总局公告2021年第28号",
+      "tax_type": "URBAN_MAINTENANCE",
+      "publish_date": "2021-08-24",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5194989/content.html"
+    },
+    {
+      "policy_id": "VAT-TEMP-2017:organized:e9a0c2f373ac79c89ec0",
+      "title": "中华人民共和国增值税暂行条例",
+      "document_no": null,
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2017-11-19",
+      "effective_to": "2025-12-31",
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "repealed_2026_01_01"
+      ],
+      "period_2025_2026_note": "2026-01-01起被《中华人民共和国增值税法》废止；仅适用于2025年及以前历史所属期。",
+      "source_url": "https://12366.chinatax.gov.cn/bzds/010/010-5-7.html"
+    },
+    {
+      "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+      "title": "中华人民共和国增值税法",
+      "document_no": null,
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html"
+    },
+    {
+      "policy_id": "VAT-REG-2025:organized:db32eac8b14f42bc26c5",
+      "title": "中华人民共和国增值税法实施条例",
+      "document_no": "国务院令第826号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5246349/content.html"
+    },
+    {
+      "policy_id": "VAT-REGISTER-INTERPRETATION-2026:organized:aea7b8b0d3e62f63a7ff",
+      "title": "关于《国家税务总局关于增值税一般纳税人登记管理有关事项的公告》的解读",
+      "document_no": "2026年第2号公告官方解读",
+      "tax_type": "VAT",
+      "publish_date": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://liaoning.chinatax.gov.cn/art/2026/1/1/art_1190_158611.html"
+    },
+    {
+      "policy_id": "VAT-SCOPE-2026-9:organized:e1a1500bd8bf8e4c98b0",
+      "title": "关于增值税征税具体范围有关事项的公告",
+      "document_no": "财政部 税务总局公告2026年第9号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.mof.gov.cn/jrttts/202602/t20260203_3983174.htm"
+    },
+    {
+      "policy_id": "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6",
+      "title": "关于增值税法施行后增值税优惠政策衔接事项的公告",
+      "document_no": "财政部 税务总局公告2026年第10号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.mof.gov.cn/jrttts/202602/t20260203_3983175.htm"
+    },
+    {
+      "policy_id": "VAT-REFORM-2019-39:organized:b11204154a81bd6f464d",
+      "title": "关于深化增值税改革有关政策的公告",
+      "document_no": "财政部 税务总局 海关总署公告2019年第39号",
+      "tax_type": "VAT",
+      "publish_date": "2019-03-20",
+      "effective_from": "2019-04-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://szs.mof.gov.cn/zhengcefabu/201903/t20190320_3200168.htm"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-51d8b6fc613f60bebcd9db56:organized:0a0ec046dba49fff4a09",
+      "title": "国家税务总局关于做好增值税普通发票一窗式票表比对准备工作的通知",
+      "document_no": "国税发〔2005〕141号",
+      "tax_type": "VAT",
+      "publish_date": "2005-09-08",
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810341/n810765/n812188/200509/c1199345/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-3f884105543aac296276def8:organized:fd8786fb33ac7ebe1823",
+      "title": "国家税务总局关于办理增值税期末留抵退税有关征管事项的公告",
+      "document_no": "国家税务总局公告2025年第20号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2025-09-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5242455/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-c22382d11d6794d1b2170ded:organized:ee4d7a63f3fa6cf25618",
+      "title": "国家税务总局关于在部分行业试行农产品增值税进项税额核定扣除办法有关问题的公告",
+      "document_no": "国家税务总局公告2012年第35号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2012-07-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810341/n810765/n812151/201207/c1083018/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-f364230bfee2e68d40271c96:organized:8cdc1ceed70ffd059e82",
+      "title": "国家税务总局关于境内单位代扣代缴自然人增值税有关申报事项的公告",
+      "document_no": "国家税务总局公告2026年第19号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-11-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "post_jan_2026_effective"
+      ],
+      "period_2025_2026_note": "施行晚于2026年1月，不得直接用于2026年1月所属期常规检查。",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5252176/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-f6fd68d3b400dc94223fbcae:organized:65948d22346c76b606bb",
+      "title": "国家税务总局关于增值税一般纳税人用进项留抵税额抵减增值税欠税问题的通知",
+      "document_no": "国税发〔2004〕112号",
+      "tax_type": "VAT",
+      "publish_date": "2004-08-30",
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810341/n810765/n812193/200409/c1202303/content.html"
+    },
+    {
+      "policy_id": "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da",
+      "title": "国家税务总局关于增值税一般纳税人登记管理有关事项的公告",
+      "document_no": "国家税务总局公告2026年第2号",
+      "tax_type": "VAT",
+      "publish_date": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html"
+    },
+    {
+      "policy_id": "VAT-REGISTER-2018-6:organized:7e37636daa50e91605b3",
+      "title": "国家税务总局关于增值税一般纳税人登记管理若干事项的公告",
+      "document_no": "国家税务总局公告2018年第6号",
+      "tax_type": "VAT",
+      "publish_date": "2018-01-29",
+      "effective_from": "2018-02-01",
+      "effective_to": "2025-12-31",
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "repealed_2026_01_01"
+      ],
+      "period_2025_2026_note": "2026-01-01起被国家税务总局令第62号/公告2026年第2号替代废止；仅适用于2025年及以前。",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194779/content.html"
+    },
+    {
+      "policy_id": "VAT-REGISTER-REPEAL-2026-62:organized:789c49e7fdb57fd51fd1",
+      "title": "国家税务总局关于废止《增值税一般纳税人登记管理办法》的决定",
+      "document_no": "国家税务总局令第62号",
+      "tax_type": "VAT",
+      "publish_date": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100011/c5246528/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-551d4d0f11af352317dfd1a1:organized:e5d880a0f79cb758e82c",
+      "title": "国家税务总局关于明确《增值税一般纳税人资格认定管理办法》若干条款处理意见的通知",
+      "document_no": "国税函〔2010〕139号",
+      "tax_type": "VAT",
+      "publish_date": "2010-04-07",
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194153/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-be2ca4a1c787024d86c58d6e:organized:3ade5778ed226416c055",
+      "title": "国家税务总局关于调整增值税纳税申报有关事项的公告",
+      "document_no": "国家税务总局公告2026年第6号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-02-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "will_be_repealed_2027_01_01"
+      ],
+      "period_2025_2026_note": "2026-02-01起适用（覆盖2026年1月所属期2月申报），但已被国家税务总局公告2026年第24号明确于2027-01-01起废止。",
+      "source_url": "https://liaoning.chinatax.gov.cn/art/2026/2/1/art_5869_7757.html"
+    },
+    {
+      "policy_id": "VAT-REGISTER-2018-43:organized:3f5f4dcf14bc4236358e",
+      "title": "增值税一般纳税人登记管理办法",
+      "document_no": "国家税务总局令第43号",
+      "tax_type": "VAT",
+      "publish_date": "2017-12-29",
+      "effective_from": "2018-02-01",
+      "effective_to": "2025-12-31",
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "repealed_2026_01_01"
+      ],
+      "period_2025_2026_note": "2026-01-01起被国家税务总局令第62号/公告2026年第2号替代废止；仅适用于2025年及以前。",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810341/n810765/n3359382/201801/c3401564/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-7a5842cc40e61f31461bbd45:organized:24f1b7976c975073c7eb",
+      "title": "财政部 国家税务总局关于全面推开营业税改征增值税试点的通知",
+      "document_no": "财税〔2016〕36号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2016-03/25/content_771a90dc4f0c4eecbec3e3475c2a71b9.shtml"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-61a0b19cdd97d4fa4906ee42:organized:a6fd1a7ec132ce3ac407",
+      "title": "财政部 国家税务总局关于在部分行业试行农产品增值税进项税额核定扣除办法的通知",
+      "document_no": "财税〔2012〕38号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://zhejiang.chinatax.gov.cn/art/2012/4/6/art_8409_14270.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-8ac2ec6ee19a19596f7461a4:organized:c40c80003f949010e345",
+      "title": "财政部 国家税务总局关于扩大农产品增值税进项税额核定扣除试点行业范围的通知",
+      "document_no": "财税〔2013〕57号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://www.chinatax.gov.cn/chinatax/n810341/n810765/n812146/201309/c1080763/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-18bc4e0b533737e220b26d2b:organized:cc0d575fe3dff317ff54",
+      "title": "财政部 税务总局关于发布《境内单位代扣代缴自然人增值税管理办法》的公告",
+      "document_no": "财政部 税务总局公告2026年第28号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5252181/content.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-243a587a822d426463d902e3:organized:9e3292a94b0431f87623",
+      "title": "财政部 税务总局关于增值税小规模纳税人减免增值税政策的公告",
+      "document_no": "财政部 税务总局公告2023年第19号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": "2027-12-31",
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "temporary_incentive_until_2027_12_31"
+      ],
+      "period_2025_2026_note": "阶段性优惠至2027-12-31；注意2023年第12号为六税两费与小型微利企业所得税核心依据。",
+      "source_url": "https://www.mof.gov.cn/jrttts/202308/t20230802_3899934.htm"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-b917e5777fbf7bd1c263b9a8:organized:f61050104ee8afdc99d4",
+      "title": "财政部 税务总局关于完善增值税期末留抵退税政策的公告",
+      "document_no": "财政部 税务总局公告2025年第7号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2025-09-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202508/t477459.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-61b4e77b80c383a881cd0cf0:organized:bb0a44ef2ee2ee71db7c",
+      "title": "财政部 税务总局关于明确增值税应税交易销售额计算口径的公告",
+      "document_no": "财政部 税务总局公告2026年第12号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://zhejiang.chinatax.gov.cn/art/2026/2/2/art_8409_84407.html"
+    },
+    {
+      "policy_id": "VAT-COVERAGE-c766e47d0c99c36038e36a56:organized:5efa9322594fb13f4034",
+      "title": "财政部 税务总局关于明确非应税交易等增值税有关事项的公告",
+      "document_no": "财政部 税务总局公告2026年第25号",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": "2026-09-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5252024/content.html"
+    },
+    {
+      "policy_id": "VAT-RATE-2018-32:organized:27d2de1daa2af8f3d86a",
+      "title": "财政部 税务总局关于调整增值税税率的通知",
+      "document_no": "财税〔2018〕32号",
+      "tax_type": "VAT",
+      "publish_date": "2018-04-04",
+      "effective_from": "2018-05-01",
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202464/content.html"
+    },
+    {
+      "policy_id": "migration:policy:af1cdfe931728c118156b7fa3a27ca76",
+      "title": "关于企业委托境外研究开发费用税前加计扣除有关政策问题的通知",
+      "document_no": "财税〔2018〕64号",
+      "tax_type": "企业所得税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202434/content.html"
+    },
+    {
+      "policy_id": "migration:policy:a1a640a66550c923accdf35cee457426",
+      "title": "关于完善研究开发费用税前加计扣除政策的通知",
+      "document_no": "财税〔2015〕119号",
+      "tax_type": "企业所得税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203882/content.html"
+    },
+    {
+      "policy_id": "migration:policy:8bcc23e9e59ace09c8155b7eada705c4",
+      "title": "关于小微企业和个体工商户所得税优惠政策的公告",
+      "document_no": "财政部 税务总局公告2023年第6号",
+      "tax_type": "企业所得税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5201976/content.html"
+    },
+    {
+      "policy_id": "migration:policy:d9063ae5316c61814565d3be896c3c18",
+      "title": "关于进一步完善研发费用税前加计扣除政策的公告",
+      "document_no": "财政部 税务总局公告2023年第7号",
+      "tax_type": "企业所得税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5201978/content.html"
+    },
+    {
+      "policy_id": "migration:policy:303567d4ca60fc9a424ee971e4d20bfe",
+      "title": "关于进一步实施小微企业所得税优惠政策的公告",
+      "document_no": "财政部 税务总局公告2022年第13号",
+      "tax_type": "企业所得税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "historical_period_check_needed",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "2022年阶段性政策，需结合2023年第6号及2023年第12号核对2025/2026年适用条款。",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202032/content.html"
+    },
+    {
+      "policy_id": "migration:policy:ca519f406b5801391684b0db13e223c1",
+      "title": "国家税务总局关于起征点标准等增值税征管事项的公告",
+      "document_no": "国家税务总局公告2026年第4号",
+      "tax_type": "增值税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "sqlite_validity_status": "unverified",
+      "review_flags": [
+        "missing_publish_date",
+        "missing_effective_from",
+        "shared_yaml_snapshot_file"
+      ],
+      "period_2025_2026_note": "",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5247426/content.html"
+    }
+  ],
+  "new_national_supplements": [
+    {
+      "id": "NAT-AGENCY-CREDIT-2026-1",
+      "title": "国家税务总局关于发布《涉税专业服务信用评价管理办法》的公告",
+      "document_no": "国家税务总局公告2026年第1号",
+      "classification": "征管通用",
+      "publish_date": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202601/t478911.html",
+      "raw_sha256": "c9eb65e015c10d05e586f69507b2c5e51924835a3eeaf03278689df74a1e9b43"
+    },
+    {
+      "id": "NAT-AGENCY-ORDER-58",
+      "title": "涉税专业服务管理办法（试行）",
+      "document_no": "国家税务总局令第58号",
+      "classification": "征管通用",
+      "publish_date": "2025-03-17",
+      "effective_from": "2025-05-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202503/t475779.html",
+      "raw_sha256": "621de454c8a344d470de97ee4c699def94f010394879ef917c582260a99086ef"
+    },
+    {
+      "id": "NAT-AGRI-MKT-2023-50",
+      "title": "财政部 税务总局关于继续实施农产品批发市场和农贸市场房产税、城镇土地使用税优惠政策的公告",
+      "document_no": "财政部 税务总局公告2023年第50号",
+      "classification": "房产税",
+      "publish_date": "2023-09-22",
+      "effective_from": "2024-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/dcs/202309/t468819.html",
+      "raw_sha256": "1fce5c03b685b85a86fbb20eefa6377808d265399e703a4bc6f7116c167cbf69"
+    },
+    {
+      "id": "NAT-ARREARS-ORDER-61",
+      "title": "欠税公告办法",
+      "document_no": "国家税务总局令第61号",
+      "classification": "征管通用",
+      "publish_date": "2025-11-26",
+      "effective_from": "2026-03-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202512/t478467.html",
+      "raw_sha256": "2c2cd7f0b43e41d360326128f7be9b37037654c409bb28d4ae07ec0a0a67fca7"
+    },
+    {
+      "id": "NAT-CLEANUP-ORDER-59",
+      "title": "国家税务总局关于公布废止和修改的部分税务部门规章及规范性文件目录的决定",
+      "document_no": "国家税务总局令第59号",
+      "classification": "征管通用",
+      "publish_date": "2025-03-24",
+      "effective_from": "2025-03-24",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202503/t475881.html",
+      "raw_sha256": "dd07f9061151b86e9c76b605177e8957b275a9e8e61af890c1557495c16f9381"
+    },
+    {
+      "id": "NAT-CREDIT-2014-40",
+      "title": "国家税务总局关于发布《纳税信用管理办法（试行）》的公告（已废止）",
+      "document_no": "国家税务总局公告2014年第40号",
+      "classification": "征管通用",
+      "publish_date": "2014-07-04",
+      "effective_from": "2014-10-01",
+      "effective_to": "2025-06-30",
+      "observed_validity_status": "已废止",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194948/content.html",
+      "raw_sha256": "070b28d5a8d6a951acebfe026aeb79c61913edd7ecb75ec5b4873948edaf1658"
+    },
+    {
+      "id": "NAT-CREDIT-2025-12",
+      "title": "国家税务总局关于发布《纳税缴费信用管理办法》的公告",
+      "document_no": "国家税务总局公告2025年第12号",
+      "classification": "征管通用",
+      "publish_date": "2025-05-16",
+      "effective_from": "2025-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5240851/content.html",
+      "raw_sha256": "5bda7922a676cb3e32c3b126f664d0e7fb631461ee44bed29ff1e55c1da65d77"
+    },
+    {
+      "id": "NAT-CULTURE-FEE-2025-7",
+      "title": "财政部关于延续实施文化事业建设费优惠政策的通知",
+      "document_no": "财税〔2025〕7号",
+      "classification": "跨税种",
+      "publish_date": "2025-01-26",
+      "effective_from": "2025-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202503/t475748.html",
+      "raw_sha256": "36165cff42ba7c5e35b56bc7e089af40b59d30b730bd4178777deafeeac7d25a"
+    },
+    {
+      "id": "NAT-DBF-2023-8",
+      "title": "财政部关于延续实施残疾人就业保障金优惠政策的公告",
+      "document_no": "财政部公告2023年第8号",
+      "classification": "社保依据",
+      "publish_date": "2023-03-26",
+      "effective_from": "2023-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202304/t466873.html",
+      "raw_sha256": "fca8b99025842e303ebbf565f04b12bbc1df83bc8f1aa09b6cdfb391fac4ef0f"
+    },
+    {
+      "id": "NAT-DEADLINE-2026",
+      "title": "国家税务总局办公厅关于明确2026年度申报纳税期限的通知",
+      "document_no": "税总办征科函〔2025〕64号",
+      "classification": "征管通用",
+      "publish_date": "2025-12-10",
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202512/t478680.html",
+      "raw_sha256": "18696c6a8825653937c63808c8adca7718d46e991489b6e4ead68c8f084e1d4c"
+    },
+    {
+      "id": "NAT-DEED-LAW-2020",
+      "title": "中华人民共和国契税法",
+      "document_no": "中华人民共和国主席令第五十二号",
+      "classification": "契税",
+      "publish_date": "2020-08-11",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193053/content.html",
+      "raw_sha256": "dbb685fc548c2d948bad764fa4df8e20ac811f18732b891e6c7b1d9bc9dd2d60"
+    },
+    {
+      "id": "NAT-DOC-CLEANUP-2026-18",
+      "title": "国家税务总局关于公布失效废止的部分税务规范性文件目录的公告",
+      "document_no": "国家税务总局公告2026年第18号",
+      "classification": "征管通用",
+      "publish_date": "2026-08-10",
+      "effective_from": "2026-08-10",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202608/t481352.html",
+      "raw_sha256": "4eac4dd721307ed248147787d717f7761d30d4fbc87751379a3f048311ccedba"
+    },
+    {
+      "id": "NAT-EIT-REORG-2026-13",
+      "title": "国家税务总局关于企业重组业务所得税处理有关征管问题的公告",
+      "document_no": "国家税务总局公告2026年第13号",
+      "classification": "企业所得税",
+      "publish_date": "2026-07-08",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qysds/202607/t480970.html",
+      "raw_sha256": "e656a09cf0ceea3e8e7aadeea243570903b61e5a39b445ef4be77882e4f250a7"
+    },
+    {
+      "id": "NAT-EIT-VOUCHER-2018-28",
+      "title": "国家税务总局关于发布《企业所得税税前扣除凭证管理办法》的公告",
+      "document_no": "国家税务总局公告2018年第28号",
+      "classification": "企业所得税",
+      "publish_date": "2018-06-06",
+      "effective_from": "2018-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194804/content.html",
+      "raw_sha256": "7960762326b5587e69c56a9aeb43bac42a73e4a862b315e68699c4ea71ff1f40"
+    },
+    {
+      "id": "NAT-LANDUSE-REG-2019",
+      "title": "中华人民共和国城镇土地使用税暂行条例",
+      "document_no": "国务院令第709号修订",
+      "classification": "城镇土地使用税",
+      "publish_date": "2019-03-02",
+      "effective_from": "2019-03-02",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5194445/content.html",
+      "raw_sha256": "f294b4ed36eb6c9d3247c5ccd5e2b699241f6cc5c40e05c15c45d736f7ba8eef"
+    },
+    {
+      "id": "NAT-LAT-2026-3",
+      "title": "国家税务总局关于土地增值税若干征管口径的公告",
+      "document_no": "国家税务总局公告2026年第3号",
+      "classification": "土地增值税",
+      "publish_date": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/tdzzs/202601/t478915.html",
+      "raw_sha256": "5306efcec86aa9bb1af59d5fe07375359da22063802038ae170ad1d1dbbfaa8b"
+    },
+    {
+      "id": "NAT-OFFSHORE-STAMP-2025-10",
+      "title": "财政部 税务总局关于继续实施离岸贸易印花税优惠政策的通知",
+      "document_no": "财税〔2025〕10号",
+      "classification": "印花税",
+      "publish_date": "2025-03-24",
+      "effective_from": "2025-04-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "special_zone_only": true,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202503/t475883.html",
+      "raw_sha256": "680941bf19ea1d45cc0fbbc8efda2bc20a0e52a6129db1f0e2ec74d0840c4084"
+    },
+    {
+      "id": "NAT-PENALTY-2026-20",
+      "title": "国家税务总局关于发布《全国税务行政处罚裁量基准（2026年版）》的公告",
+      "document_no": "国家税务总局公告2026年第20号",
+      "classification": "征管通用",
+      "publish_date": "2026-09-28",
+      "effective_from": "2026-11-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202610/t481674.html",
+      "raw_sha256": "a7258647aaf18d92d388d3f888ef6e363d910be9b10061efc48e1fe20dd374f8"
+    },
+    {
+      "id": "NAT-PROP-REG-1986",
+      "title": "中华人民共和国房产税暂行条例",
+      "document_no": "国发〔1986〕90号",
+      "classification": "房产税",
+      "publish_date": "1986-09-15",
+      "effective_from": "1986-10-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5196866/content.html",
+      "raw_sha256": "8bb95ebaeb47d3bf7c87fae0f553eecbd3bf441f8c0505f2c94c10e204f729b9"
+    },
+    {
+      "id": "NAT-PUBRENT-2026-4",
+      "title": "财政部 税务总局关于延续实施公共租赁住房税收优惠政策的公告",
+      "document_no": "财政部 税务总局公告2026年第4号",
+      "classification": "跨税种",
+      "publish_date": "2026-01-12",
+      "effective_from": "2026-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/202601/t479072.html",
+      "raw_sha256": "8f2abf04d7ed206a12da884a90fa679591f78d11d2d21856a602c5fc636c6842"
+    },
+    {
+      "id": "NAT-RET-OIL-2026-11",
+      "title": "国家税务总局关于在成品油零售领域全面推广“交易即开票”有关事项的公告",
+      "document_no": "国家税务总局公告2026年第11号",
+      "classification": "征管通用",
+      "publish_date": "2026-06-08",
+      "effective_from": "2026-11-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202606/t480585.html",
+      "raw_sha256": "63731a889391d0785f43b3cd8bf3ce6224af3bd8a86dbc3a4bb1707a4392912f"
+    },
+    {
+      "id": "NAT-SME-FIN-2023-13",
+      "title": "财政部 税务总局关于支持小微企业融资有关税收政策的公告",
+      "document_no": "财政部 税务总局公告2023年第13号",
+      "classification": "跨税种",
+      "publish_date": "2023-08-02",
+      "effective_from": "2023-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202308/t468161.html",
+      "raw_sha256": "c49ca46c6a16f43d1de75c7cd034a2c233f3b6dc3278878da101fcdf291921ca"
+    },
+    {
+      "id": "NAT-STAMP-CAL-2022-22",
+      "title": "财政部 税务总局关于印花税若干事项政策执行口径的公告",
+      "document_no": "财政部 税务总局公告2022年第22号",
+      "classification": "印花税",
+      "publish_date": "2022-06-12",
+      "effective_from": "2022-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202206/t463167.html",
+      "raw_sha256": "3e0a7595f56c45ee3fb999973f304bbc400c4bfc24a6bcd2f2750b3ea6b637e6"
+    },
+    {
+      "id": "NAT-STAMP-IMPL-2022-14",
+      "title": "国家税务总局关于实施《中华人民共和国印花税法》等有关事项的公告",
+      "document_no": "国家税务总局公告2022年第14号",
+      "classification": "印花税",
+      "publish_date": "2022-06-28",
+      "effective_from": "2022-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202206/t463170.html",
+      "raw_sha256": "6720affb61dfc9fe28c74edf2186fe8d8d56cd7a48a73cca24bd28a6f61316e5"
+    },
+    {
+      "id": "NAT-STAMP-LAW-2021",
+      "title": "中华人民共和国印花税法",
+      "document_no": "中华人民共和国主席令第八十九号",
+      "classification": "印花税",
+      "publish_date": "2021-06-10",
+      "effective_from": "2022-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202106/t458595.html",
+      "raw_sha256": "d652677c4fe3bd554c1bd58c2752c9cad7d6d2fc19dd566f47e52ceae02edfb8"
+    },
+    {
+      "id": "NAT-STAMP-RELIEF-2022-23",
+      "title": "财政部 税务总局关于印花税法实施后有关优惠政策衔接问题的公告",
+      "document_no": "财政部 税务总局公告2022年第23号",
+      "classification": "印花税",
+      "publish_date": "2022-06-27",
+      "effective_from": "2022-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202206/t463168.html",
+      "raw_sha256": "93812f75bae9b34b805156a6f204bf87d0b1628cc8c6b585a57d7419ef01d191"
+    },
+    {
+      "id": "NAT-STAMP-TEMP-1988",
+      "title": "中华人民共和国印花税暂行条例（已废止）",
+      "document_no": "国务院令第11号",
+      "classification": "印花税",
+      "publish_date": "1988-08-06",
+      "effective_from": "1988-10-01",
+      "effective_to": "2022-06-30",
+      "observed_validity_status": "已废止",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5194429/content.html",
+      "raw_sha256": "c2b586cc8d6882cc474040ba935fe69f3c872d24da6b162111c4f4ed14cc1ad6"
+    },
+    {
+      "id": "NAT-VAT-2025-17",
+      "title": "财政部 税务总局关于个人销售住房增值税政策的公告",
+      "document_no": "财政部 税务总局公告2025年第17号",
+      "classification": "增值税",
+      "publish_date": "2025-12-29",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202601/t478899.html",
+      "raw_sha256": "37337754402acafd5681b49a6bb6ac5a5f6e5aeb793f1ad9618af3575eb6f3f5"
+    },
+    {
+      "id": "NAT-VAT-2026-11",
+      "title": "财政部 税务总局关于出口业务增值税和消费税政策的公告",
+      "document_no": "财政部 税务总局公告2026年第11号",
+      "classification": "增值税",
+      "publish_date": "2026-01-30",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479284.html",
+      "raw_sha256": "99864b7e8af385954bf202f7af7425753e04dfbfe81010a3142584027b68cd56"
+    },
+    {
+      "id": "NAT-VAT-2026-13",
+      "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+      "document_no": "财政部 税务总局公告2026年第13号",
+      "classification": "增值税",
+      "publish_date": "2026-01-30",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247494/content.html",
+      "raw_sha256": "3ee226144664402bbb7e08e4576b0fa0eb289418b8dace22fae912c750b7e220"
+    },
+    {
+      "id": "NAT-VAT-2026-14",
+      "title": "财政部 税务总局关于发布《增值税预缴税款管理办法》的公告",
+      "document_no": "财政部 税务总局公告2026年第14号",
+      "classification": "增值税",
+      "publish_date": "2026-01-30",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479293.html",
+      "raw_sha256": "cb7b9172b94a41b9cab0318f1ab7c5fcac7a1d87e32507152c4fe2e5470d8c42"
+    },
+    {
+      "id": "NAT-VAT-2026-15",
+      "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+      "document_no": "财政部 税务总局公告2026年第15号",
+      "classification": "增值税",
+      "publish_date": "2026-01-30",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479294.html",
+      "raw_sha256": "8f8f3d60d1201ae7b9509c53e46c073d66484c5be88c64ffb9ee6f9502f1a584"
+    },
+    {
+      "id": "NAT-VAT-2026-17",
+      "title": "财政部 海关总署 税务总局关于增值税法施行后进口环节增值税优惠政策衔接事项的公告",
+      "document_no": "财政部 海关总署 税务总局公告2026年第17号",
+      "classification": "增值税",
+      "publish_date": "2026-02-10",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479437.html",
+      "raw_sha256": "91efcee34e1cfef0529f9d0a4dec4ddf3917bf6fe01d7bb799b2ee7abc8b8f98"
+    },
+    {
+      "id": "NAT-VAT-2026-5",
+      "title": "国家税务总局关于发布《出口业务增值税和消费税退（免）税管理办法》的公告",
+      "document_no": "国家税务总局公告2026年第5号",
+      "classification": "增值税",
+      "publish_date": "2026-01-30",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479288.html",
+      "raw_sha256": "c935156c033cba39cd3601749389bc13197c9f481bf24746df1521664b9ba753"
+    },
+    {
+      "id": "NAT-VAT-ABNORMAL-2019-38",
+      "title": "国家税务总局关于异常增值税扣税凭证管理等有关事项的公告",
+      "document_no": "国家税务总局公告2019年第38号",
+      "classification": "增值税",
+      "publish_date": "2019-11-12",
+      "effective_from": "2020-02-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194894/content.html",
+      "raw_sha256": "205a00bbcfec1a402ce7f1fd1396bd13198490b451eb6c3c1c5b40e548363b7b"
+    },
+    {
+      "id": "NAT-VAT-RETURN-2026-24",
+      "title": "国家税务总局关于发布《增值税及附加税费申报表》及有关征管事项的公告",
+      "document_no": "国家税务总局公告2026年第24号",
+      "classification": "增值税",
+      "publish_date": "2026-12-01",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "observed_validity_status": "尚未生效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5254020/content.html",
+      "raw_sha256": "13607b58e03ff9cf89ef20e63a3bd56e1edd20af1c90482d0e4758a69945ada1"
+    },
+    {
+      "id": "NAT-VAT-SMALL-2022-5",
+      "title": "国家税务总局关于小规模纳税人免征增值税等征收管理事项的公告",
+      "document_no": "国家税务总局公告2022年第5号",
+      "classification": "增值税",
+      "publish_date": "2022-03-24",
+      "effective_from": "2022-04-01",
+      "effective_to": null,
+      "observed_validity_status": "部分有效",
+      "special_zone_only": false,
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5196777/content.html",
+      "raw_sha256": "8cdaefe74b777d992fe41f34af8d609f3569988401024898262cb6e1f519f5ac"
+    }
+  ]
+}

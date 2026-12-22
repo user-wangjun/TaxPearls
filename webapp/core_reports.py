@@ -32,7 +32,13 @@ def report_evidence(slot):
     cited={cid for claim in ai.get('assessments',[]) for cid in claim.get('clause_ids',[])}
     supplemental=(ai.get('agent_loop') or {}).get('supplemental_clauses',[])
     items=list({item['clause_id']:item for item in [*package['policy_evidence'],*package['policy_leads'],*supplemental] if item.get('clause_id')}.values())
-    return [item for item in items if item.get('required') or item['clause_id'] in cited]
+    # Preserve the screen-specific leads recorded with this check, not today's
+    # links or generic keyword hits. The template labels them as unverified.
+    def linked(item):
+        return any(m.get('route') == 'relation' and m.get('reason') == '规则关联政策线索，待审核'
+                   for m in item.get('retrieval_matches', []))
+
+    return [item for item in items if item.get('required') or item['clause_id'] in cited or linked(item)]
 
 
 def report_analysis(slot):
