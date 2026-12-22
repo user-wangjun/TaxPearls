@@ -1,0 +1,18 @@
+{
+  "format": "taxpearls-public-policy-v1",
+  "schema_version": 1,
+  "snapshot": "snapshot.json.gz",
+  "compressed_sha256": "d8f1ee55e39d8d9d9fa801c2a5068ec621ce8d4b851cc3471d7901138b8f2492",
+  "content_sha256": "728da84c208c4b689e791094750a83827da5fa5aa6d8b3f3cc32263f92ba0dbc",
+  "table_counts": {
+    "Policy": 95,
+    "Clause": 932,
+    "TaxRule": 13,
+    "Entity": 8,
+    "Metric": 13,
+    "Condition": 13,
+    "Exception": 13,
+    "Relationship": 1371
+  },
+  "original_file_count": 226
+}

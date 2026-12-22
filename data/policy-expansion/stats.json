@@ -1,0 +1,163 @@
+{
+  "generated_at": "2026-12-22T16:32:05+08:00",
+  "source_manifest_doc_count": 95,
+  "fetch_failure_count": 1,
+  "fetch_failures": [
+    {
+      "id": "GD-SZ-DEED-2004",
+      "url": "https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html",
+      "error": "<urlopen error [Errno 104] Connection reset by peer>",
+      "fetched_at": "2026-12-22T16:29:55+08:00"
+    }
+  ],
+  "dedup_vs_baseline": {
+    "checked": true,
+    "baseline_policy_count": 155,
+    "overlaps": []
+  },
+  "internal_duplicates": {
+    "source_url": {},
+    "raw_sha256": {},
+    "document_no": {}
+  },
+  "table_counts": {
+    "Policy": 95,
+    "Clause": 932,
+    "TaxRule": 13,
+    "Entity": 8,
+    "Metric": 13,
+    "Condition": 13,
+    "Exception": 13,
+    "Relationship": 1371
+  },
+  "original_file_count": 226,
+  "by_batch": {
+    "shanghai": 52,
+    "national": 37,
+    "guangdong": 6
+  },
+  "by_priority": {
+    "P0": 52,
+    "P1": 37,
+    "P2": 6
+  },
+  "by_region_code": {
+    "CN-31": 47,
+    "CN-31-FTZ": 2,
+    "CN-31-LINGANG": 2,
+    "CN-31-PD": 1,
+    "CN": 37,
+    "CN-44-DG": 2,
+    "CN-44-FS": 1,
+    "CN-44-GZ": 2,
+    "CN-44": 1
+  },
+  "by_tax_type": {
+    "TAX_ADMIN": 19,
+    "MIXED": 8,
+    "SOCIAL_INSURANCE": 9,
+    "DEED": 5,
+    "URBAN_MAINTENANCE": 8,
+    "STAMP": 10,
+    "URBAN_LAND_USE": 5,
+    "LAT": 3,
+    "EIT": 4,
+    "PIT": 3,
+    "PROPERTY": 9,
+    "VAT": 12
+  },
+  "by_legal_level": {
+    "规范性文件": 73,
+    "公告及通知": 7,
+    "地方政府规章": 1,
+    "行政处罚裁量基准": 2,
+    "行政法规": 4,
+    "官方统计数据": 2,
+    "部门规章": 3,
+    "法律": 2,
+    "官方办税指南": 1
+  },
+  "by_document_type": {
+    "公告及通知": 55,
+    "规范性文件": 23,
+    "历史失效文件": 5,
+    "行政处罚裁量基准": 2,
+    "官方统计数据": 2,
+    "部门规章": 3,
+    "法律": 2,
+    "行政法规": 2,
+    "官方办税指南": 1
+  },
+  "by_observed_validity": {
+    "全文有效": 67,
+    "历史期间有效": 5,
+    "待核验": 4,
+    "阶段性优惠": 12,
+    "部分有效": 2,
+    "已失效": 2,
+    "已废止": 2,
+    "尚未生效": 1
+  },
+  "sqlite_validity_status": {
+    "unverified": 95
+  },
+  "clause_extraction_status": {
+    "needs_review": 198,
+    "parsed": 734
+  },
+  "relationship_types": {
+    "HAS_CLAUSE": 932,
+    "HAS_SUBCLAUSE": 350,
+    "SUPPLEMENTS": 8,
+    "REPEALS": 2,
+    "AMENDS": 1,
+    "DERIVES_RULE": 13,
+    "APPLIES_TO": 13,
+    "USES_METRIC": 26,
+    "HAS_CONDITION": 13,
+    "HAS_EXCEPTION": 13
+  },
+  "special_zone_only_count": 11,
+  "missing_document_no": [
+    "SH-COLLECTION-SAFEGUARD-2024",
+    "SH-SI-BASE-2025",
+    "SH-SI-BASE-2026",
+    "GD-DG-DBF-2025",
+    "GD-DG-PROPLAND-2024",
+    "GD-FS-PROPLAND-2018",
+    "GD-GZ-LAT-2025",
+    "GD-GZ-PROPLAND-2018",
+    "GD-YJ-DBF-GUIDE-2025"
+  ],
+  "missing_publish_date": [],
+  "missing_effective_from": [
+    "SH-AGENCY-2022-73",
+    "SH-COLLECTION-SAFEGUARD-2024",
+    "SH-CULTURE-FEE-2021-18",
+    "SH-DBF-2023-6",
+    "SH-EDU-1993-79",
+    "SH-EDU-CREDIT-2020-27",
+    "SH-EINVOICE-2023-1",
+    "SH-INTEGRATED-FILING-2020-3",
+    "SH-LANDUSE-DISAB-2025",
+    "SH-LINGANG-SUBST-2023",
+    "SH-PIT-DISAB-2025",
+    "SH-PIT-EQUITY-2022-3",
+    "SH-PIT-MAIL-2025-1",
+    "SH-PROP-1986-129",
+    "SH-PROP-INDIV-2025-5",
+    "SH-PROP-INDIV-2026-1",
+    "SH-RULING-2025-13",
+    "SH-SI-MERGE-2022",
+    "SH-SME-2024-4",
+    "SH-VAT-AGRI-2025-165",
+    "NAT-AGENCY-CREDIT-2026-1",
+    "NAT-ARREARS-ORDER-61",
+    "NAT-EIT-REORG-2026-13",
+    "NAT-LANDUSE-REG-2019",
+    "GD-DG-PROPLAND-2024",
+    "GD-GZ-PROPLAND-2018",
+    "GD-YJ-DBF-GUIDE-2025"
+  ],
+  "content_gaps": {}
+}

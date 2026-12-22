@@ -1,0 +1,258 @@
+"""Verification tests for the incremental policy-expansion package.
+
+Validates official source provenance, SHA-256 integrity, deduplication, date and
+region compatibility, exact clause offsets, isolated SQLite import on top of the
+existing `data/public-policy/` snapshot, idempotency, review boundaries, and all
+8 required Shanghai/National/Guangdong period & scope retrieval scenarios.
+"""
+from __future__ import annotations
+
+from datetime import date
+import hashlib
+import json
+from pathlib import Path
+import re
+import sqlite3
+import tempfile
+import unittest
+from urllib.parse import urlparse
+
+from src import policy_metadata
+from src.kg_retrieval import applicability, keyword_search
+from src.policy_paths import check_text_location
+from src.public_policy_package import import_package, load_package
+from webapp import policy_graph as pg
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_PKG = ROOT / "data" / "public-policy" / "snapshot.json.gz"
+EXP_PKG = ROOT / "data" / "policy-expansion" / "snapshot.json.gz"
+EXP_MANIFEST = ROOT / "data" / "policy-expansion" / "manifest.json"
+EXP_STATS = ROOT / "data" / "policy-expansion" / "stats.json"
+DOCS_MANIFEST = ROOT / "docs" / "法规原文" / "增量来源清单.json"
+
+ALLOWED_OFFICIAL_SUFFIXES = (".gov.cn",)
+
+
+class PolicyExpansionPackageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.exp_payload = load_package(EXP_PKG, ROOT)
+        cls.base_payload = load_package(BASE_PKG, ROOT)
+        cls.exp_manifest = json.loads(EXP_MANIFEST.read_text(encoding="utf-8"))
+        cls.docs_manifest = json.loads(DOCS_MANIFEST.read_text(encoding="utf-8"))
+        cls.stats = json.loads(EXP_STATS.read_text(encoding="utf-8"))
+
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.db_path = Path(cls.tmp.name) / "isolated_kg.sqlite"
+        cls.db = sqlite3.connect(cls.db_path)
+        cls.db.row_factory = sqlite3.Row
+        cls.addClassCleanup(cls.db.close)
+        pg.migrate(cls.db)
+        cls.db.execute("PRAGMA foreign_keys=ON")
+        with cls.db:
+            cls.base_import = import_package(cls.db, cls.base_payload, ROOT)
+        with cls.db:
+            cls.exp_import = import_package(cls.db, cls.exp_payload, ROOT)
+
+    def test_01_official_https_sources_and_no_secrets(self):
+        secret_patterns = (
+            re.compile(r"sk-[A-Za-z0-9]{20,}"),
+            re.compile(r"AIza[0-9A-Za-z\-_]{30,}"),
+            re.compile(r"AKIA[0-9A-Z]{16}"),
+            re.compile(r"BEGIN [A-Z ]*PRIVATE KEY"),
+        )
+        for p in self.exp_payload["tables"]["Policy"]:
+            parsed = urlparse(p["source_url"])
+            self.assertEqual(parsed.scheme, "https", p["policy_id"])
+            self.assertTrue(
+                parsed.hostname and parsed.hostname.endswith(ALLOWED_OFFICIAL_SUFFIXES),
+                f"Non-.gov.cn host: {p['source_url']}",
+            )
+            policy_metadata.validate(p)
+        manifest_text = DOCS_MANIFEST.read_text(encoding="utf-8")
+        for pat in secret_patterns:
+            self.assertIsNone(pat.search(manifest_text))
+
+    def test_02_manifest_counts_and_hashes_match(self):
+        for table, expected in self.exp_manifest["table_counts"].items():
+            self.assertEqual(len(self.exp_payload["tables"][table]), expected)
+        self.assertEqual(len(self.exp_payload["originals"]), self.exp_manifest["original_file_count"])
+        for orig in self.exp_payload["originals"]:
+            path = ROOT / orig["repository_path"]
+            self.assertTrue(path.is_file(), orig["repository_path"])
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), orig["sha256"])
+
+    def test_03_no_absolute_paths_or_overlaps_with_baseline(self):
+        for doc in self.docs_manifest["documents"]:
+            self.assertFalse(Path(doc["raw_path"]).is_absolute())
+            self.assertFalse(Path(doc["text_path"]).is_absolute())
+            for att in doc.get("attachments", []):
+                self.assertFalse(Path(att["path"]).is_absolute())
+        self.assertEqual(self.stats["dedup_vs_baseline"]["overlaps"], [])
+        self.assertEqual(self.stats["internal_duplicates"]["source_url"], {})
+
+    def test_04_date_logic_and_review_boundaries(self):
+        for p in self.exp_payload["tables"]["Policy"]:
+            self.assertEqual(p["validity_status"], "unverified", p["policy_id"])
+            a, b = p.get("effective_from"), p.get("effective_to")
+            if a:
+                self.assertEqual(date.fromisoformat(a).isoformat(), a)
+            if b:
+                self.assertEqual(date.fromisoformat(b).isoformat(), b)
+            if a and b:
+                self.assertLessEqual(a, b, p["policy_id"])
+        for r in self.exp_payload["tables"]["TaxRule"]:
+            self.assertEqual(r["review_status"], "candidate")
+            self.assertEqual(r["rule_type"], "policy_rule")
+        for c in self.exp_payload["tables"]["Condition"]:
+            self.assertEqual(c["condition_source"], "pending")
+            self.assertIsNotNone(c["source_clause_id"])
+        for rel in self.exp_payload["tables"]["Relationship"]:
+            self.assertEqual(rel["review_status"], "candidate")
+
+    def test_05_all_clause_text_locations_exact(self):
+        orig_map = {o["path"]: ROOT / o["repository_path"] for o in self.exp_payload["originals"]}
+        docs_cache = {}
+        for c in self.exp_payload["tables"]["Clause"]:
+            loc = json.loads(c["source_location"])
+            text_file = orig_map[loc["retained_text_path"]]
+            data = text_file.read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), loc["text_sha256"])
+            check_text_location(loc, data, c["content"], documents=docs_cache)
+
+    def test_06_isolated_import_integrity_and_idempotency(self):
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        base_n = len(self.base_payload["tables"]["Policy"])
+        exp_n = len(self.exp_payload["tables"]["Policy"])
+        total_n = self.db.execute("SELECT count(*) FROM Policy").fetchone()[0]
+        self.assertEqual(total_n, base_n + exp_n)
+        # Re-import must be strictly idempotent
+        with self.db:
+            second = import_package(self.db, self.exp_payload, ROOT)
+        for table, count in second["inserted"].items():
+            self.assertEqual(count, 0, f"Expected 0 new {table} rows on re-import")
+        self.assertEqual(second["preserved"]["Policy"], exp_n)
+        # Ensure local review status is never overwritten on re-import
+        one_pid = self.exp_payload["tables"]["Policy"][0]["policy_id"]
+        with self.db:
+            self.db.execute("UPDATE Policy SET validity_status='in_force' WHERE policy_id=?", (one_pid,))
+        with self.db:
+            import_package(self.db, self.exp_payload, ROOT)
+        kept_status = self.db.execute("SELECT validity_status FROM Policy WHERE policy_id=?", (one_pid,)).fetchone()[0]
+        self.assertEqual(kept_status, "in_force")
+        with self.db:
+            self.db.execute("UPDATE Policy SET validity_status='unverified' WHERE policy_id=?", (one_pid,))
+
+    def _find_policy(self, prefix: str) -> dict:
+        row = self.db.execute(
+            "SELECT * FROM Policy WHERE policy_id LIKE ? LIMIT 1", (prefix + ":organized:%",)
+        ).fetchone()
+        self.assertIsNotNone(row, f"Missing policy with prefix {prefix}")
+        return dict(row)
+
+    def _first_clause(self, policy_id: str) -> dict:
+        row = self.db.execute("SELECT * FROM Clause WHERE policy_id=? ORDER BY sort_index LIMIT 1", (policy_id,)).fetchone()
+        return dict(row)
+
+    def test_07_shanghai_vs_national_vs_guangdong_region_isolation(self):
+        sh_umt = self._find_policy("SH-UMT-2021-5")
+        nat_vat_13 = self._find_policy("NAT-VAT-2026-13")
+        lingang = self._find_policy("SH-LINGANG-EIT-2025")
+        ftz = self._find_policy("SH-FTZ-STAMP-2024")
+        gd_gz = self._find_policy("GD-GZ-LAT-2025")
+        gd_dbf_guide = self._find_policy("GD-YJ-DBF-GUIDE-2025")
+        gd_base = dict(self.db.execute("SELECT * FROM Policy WHERE region_code='CN-GD' LIMIT 1").fetchone())
+
+        # Ordinary Shanghai enterprise CN-31
+        self.assertIs(applicability.region_matches(sh_umt["region_code"], "CN-31"), True)
+        self.assertIs(applicability.region_matches(nat_vat_13["region_code"], "CN-31"), True)
+        self.assertIs(applicability.region_matches(gd_base["region_code"], "CN-31"), False)
+        self.assertIs(applicability.region_matches(gd_gz["region_code"], "CN-31"), False)
+        # Special zones must NOT directly match ordinary Shanghai CN-31
+        self.assertIs(applicability.region_matches(lingang["region_code"], "CN-31"), False)
+        self.assertIs(applicability.region_matches(ftz["region_code"], "CN-31"), False)
+        # Special zones DO match their own zone code
+        self.assertIs(applicability.region_matches(lingang["region_code"], "CN-31-LINGANG"), True)
+        self.assertIs(applicability.region_matches(ftz["region_code"], "CN-31-FTZ"), True)
+        # Guangdong province guide excludes Shenzhen (CN-44-SZ) via scope_json
+        res_sz = applicability.check(
+            self._first_clause(gd_dbf_guide["policy_id"]),
+            gd_dbf_guide,
+            {"tax_type": "SOCIAL_INSURANCE", "region_code": "CN-44-SZ", "period_start": "2025-08-01", "period_end": "2025-08-31", "data_scope": "synthetic"},
+            [],
+        )
+        self.assertEqual(res_sz["status"], "excluded")
+
+    def test_08_period_applicability_2025_vs_2026_jan_vs_2027(self):
+        vat_temp = self._find_policy("VAT-TEMP-2017")
+        vat_2026_13 = self._find_policy("NAT-VAT-2026-13")
+        vat_2026_24 = self._find_policy("NAT-VAT-RETURN-2026-24")
+        sh_si_2025 = self._find_policy("SH-SI-BASE-2025")
+        sh_si_2026 = self._find_policy("SH-SI-BASE-2026")
+        stamp_1988 = self._find_policy("NAT-STAMP-TEMP-1988")
+        credit_2014 = self._find_policy("NAT-CREDIT-2014-40")
+
+        def eval_period(policy, tax_type, start, end, region="CN-31"):
+            return applicability.check(
+                self._first_clause(policy["policy_id"]),
+                policy,
+                {"tax_type": tax_type, "region_code": region, "period_start": start, "period_end": end, "data_scope": "synthetic"},
+                [],
+                source_root=cls_dir_of(self.db_path),
+            )
+
+        # 2025-01: old VAT reg overlaps; 2026-13 excluded
+        self.assertNotEqual(eval_period(vat_temp, "VAT", "2025-01-01", "2025-01-31")["status"], "excluded")
+        self.assertEqual(eval_period(vat_2026_13, "VAT", "2025-01-01", "2025-01-31")["status"], "excluded")
+        # 2026-01: old VAT reg excluded; 2026-13 overlaps; 2026-24 (2027-01-01) excluded
+        self.assertEqual(eval_period(vat_temp, "VAT", "2026-01-01", "2026-01-31")["status"], "excluded")
+        self.assertNotEqual(eval_period(vat_2026_13, "VAT", "2026-01-01", "2026-01-31")["status"], "excluded")
+        self.assertEqual(eval_period(vat_2026_24, "VAT", "2026-01-01", "2026-01-31")["status"], "excluded")
+        # 2026-01 Shanghai social insurance base: 2025 base applies (2025-07 to 2026-06), 2026 base excluded
+        self.assertNotEqual(eval_period(sh_si_2025, "SOCIAL_INSURANCE", "2026-01-01", "2026-01-31")["status"], "excluded")
+        self.assertEqual(eval_period(sh_si_2026, "SOCIAL_INSURANCE", "2026-01-01", "2026-01-31")["status"], "excluded")
+        # Expired historical policies excluded in 2026-01
+        sh_sixtwo = self._find_policy("SH-SIXTWO-2019-10")
+        self.assertEqual(eval_period(sh_sixtwo, "URBAN_MAINTENANCE", "2026-01-01", "2026-01-31")["status"], "excluded")
+        self.assertEqual(eval_period(stamp_1988, "STAMP", "2026-01-01", "2026-01-31")["status"], "excluded")
+        self.assertEqual(eval_period(credit_2014, "TAX_ADMIN", "2026-01-01", "2026-01-31")["status"], "excluded")
+
+    def test_09_fts_keyword_retrieval_smoke_for_shanghai_scenarios(self):
+        # Verify FTS covers every Clause (base + expansion)
+        fts_n = self.db.execute("SELECT count(*) FROM kg_clause_fts").fetchone()[0]
+        clause_n = self.db.execute("SELECT count(*) FROM Clause").fetchone()[0]
+        self.assertEqual(fts_n, clause_n)
+
+        for term, expected_prefix, limit in [
+            ("地方教育附加", "SH-LEDU", 10),
+            ("城市维护建设税", "SH-UMT", 10),
+            ("印花税纳税期限", "SH-STAMP", 10),
+            ("临港新片区", "SH-LINGANG", 10),
+            ("农产品批发市场", "NAT-AGRI-MKT", 10),
+            ("国内旅客运输服务", "NAT-VAT-2026-13", 10),
+            ("长期资产进项税额", "NAT-VAT-2026-15", 10),
+            ("机动车销售统一发票", "NAT-VAT-2026-13", 50),
+        ]:
+            hits = keyword_search.search(self.db, term, keywords=[term], limit=limit)["hits"]
+            self.assertTrue(hits, f"No FTS hits for {term}")
+            self.assertTrue(
+                any(h["policy_id"].startswith(expected_prefix) for h in hits),
+                f"Expected prefix {expected_prefix} in FTS hits for {term}: {[h['policy_id'] for h in hits[:15]]}",
+            )
+
+        # Ensure applying region_matches for Shanghai CN-31 removes all Guangdong hits
+        raw_hits = keyword_search.search(self.db, "机动车销售统一发票", keywords=["机动车销售统一发票"], limit=50)["hits"]
+        pid_region = dict(self.db.execute("SELECT policy_id, region_code FROM Policy").fetchall())
+        sh_hits = [h for h in raw_hits if applicability.region_matches(pid_region[h["policy_id"]], "CN-31")]
+        self.assertTrue(any(h["policy_id"].startswith("NAT-VAT-2026-13") for h in sh_hits))
+        self.assertFalse(any(pid_region[h["policy_id"]].startswith(("CN-GD", "CN-44")) for h in sh_hits))
+
+
+def cls_dir_of(path: Path) -> Path:
+    return path.resolve().parent
+
+
+if __name__ == "__main__":
+    unittest.main()
