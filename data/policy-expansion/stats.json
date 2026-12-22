@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:14:53+08:00",
+  "generated_at": "2026-12-23T00:51:01+08:00",
   "source_manifest_doc_count": 96,
   "fetch_failure_count": 0,
   "fetch_failures": [],
@@ -49,8 +49,8 @@
     }
   },
   "validity_verification_methods": {
-    "auto_text_evidence": 35,
-    "auto_official_page": 54,
+    "auto_text_evidence": 34,
+    "auto_official_page": 55,
     "auto_cleanup_pdf": 4,
     "manual_pending": 3
   },
@@ -73,7 +73,7 @@
       "official_doc": "国家税务总局公告2026年第18号（附件1.xls，共144条失效废止目录）",
       "verified_repealed_baseline_ids": [],
       "verified_repealed_expansion_ids": [],
-      "note": "已完成对基线155份及增量95份政策文号与标题的自动交叉比对，未命中全文废止清单；附件Excel已提取为可检索TXT。"
+      "note": "已完成对基线155份及增量96份政策文号与标题的自动交叉比对，未命中全文废止清单；附件Excel已提取为可检索TXT。"
     }
   },
   "attachment_extraction_coverage": {
