@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T16:32:06+08:00",
+  "generated_at": "2026-12-22T23:15:42+08:00",
   "scope": "P0 上海市地方财税政策采集清单（含临港新片区/上海自贸区/浦东引领区特殊区域隔离标注）",
   "total_collected": 52,
   "general_shanghai_count": 47,
@@ -25,12 +25,11 @@
     "CN-31-PD": 1
   },
   "by_observed_validity": {
-    "全文有效": 37,
+    "已失效": 4,
+    "全文有效": 38,
     "历史期间有效": 4,
-    "待核验": 3,
-    "阶段性优惠": 6,
-    "部分有效": 1,
-    "已失效": 1
+    "阶段性优惠": 5,
+    "部分有效": 1
   },
   "review_boundary": "SQLite 入库保持 validity_status='unverified'；特殊区域政策不得直接推广至普通 CN-31 企业。",
   "documents": [
@@ -47,9 +46,9 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2022-08-04",
-      "effective_from": null,
-      "effective_to": null,
-      "observed_validity_status": "全文有效",
+      "effective_from": "2022-08-04",
+      "effective_to": "2022-09-30",
+      "observed_validity_status": "已失效",
       "applicable_period": "上海市涉税专业服务机构及代理记账监管参考",
       "applicable_taxpayers": [
         "涉税专业服务机构",
@@ -135,7 +134,7 @@
     {
       "id": "SH-COLLECTION-SAFEGUARD-2024",
       "title": "上海市税费征收服务和保障办法",
-      "document_no": null,
+      "document_no": "上海市人民政府令第10号（根据上海市人民政府令第14号修正）",
       "issuer": "上海市人民政府",
       "region_code": "CN-31",
       "special_zone_only": false,
@@ -146,7 +145,7 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "2024-02-23",
-      "effective_from": null,
+      "effective_from": "2024-04-01",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "2024年上海市政府规章施行后",
@@ -178,9 +177,9 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "2021-05-18",
-      "effective_from": null,
-      "effective_to": null,
-      "observed_validity_status": "历史期间有效",
+      "effective_from": "2021-01-01",
+      "effective_to": "2021-12-31",
+      "observed_validity_status": "已失效",
       "applicable_period": "仅适用于娱乐业、广告业文化事业建设费缴费人（后续延续见财税〔2025〕7号）",
       "applicable_taxpayers": [
         "上海市文化事业建设费缴费人"
@@ -404,9 +403,9 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "1993-06-26",
-      "effective_from": null,
+      "effective_from": "1993-04-01",
       "effective_to": null,
-      "observed_validity_status": "待核验",
+      "observed_validity_status": "全文有效",
       "applicable_period": "上海市教育费附加3%征收率历史来源，现行须结合国务院令第588号核验",
       "applicable_taxpayers": [
         "上海市内缴纳增值税、消费税的单位和个人"
@@ -436,7 +435,7 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "2020-10-15",
-      "effective_from": null,
+      "effective_from": "2019-01-01",
       "effective_to": null,
       "observed_validity_status": "阶段性优惠",
       "applicable_period": "仅适用于纳入建设培育试点名单的产教融合型企业",
@@ -469,7 +468,7 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2023-01-20",
-      "effective_from": null,
+      "effective_from": "2023-01-20",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "上海市数电发票试点扩围安排（全国推广衔接见国家税务总局公告2024年第11号）",
@@ -502,8 +501,8 @@
       "document_type": "公告及通知",
       "publish_date": "2024-03-26",
       "effective_from": "2024-04-01",
-      "effective_to": null,
-      "observed_validity_status": "阶段性优惠",
+      "effective_to": "2025-03-31",
+      "observed_validity_status": "历史期间有效",
       "applicable_period": "2024-04-01起（配合财税〔2024〕8号及财税〔2025〕10号延续）",
       "applicable_taxpayers": [
         "注册在上海自贸试验区及临港新片区开展离岸转手买卖业务的企业"
@@ -604,7 +603,7 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2020-05-28",
-      "effective_from": null,
+      "effective_from": "2020-07-01",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "上海市财产和行为税等税种综合申报",
@@ -739,7 +738,7 @@
       "document_type": "公告及通知",
       "publish_date": "2025-12-01",
       "effective_from": null,
-      "effective_to": null,
+      "effective_to": "2030-12-31",
       "observed_validity_status": "全文有效",
       "applicable_period": "延长安置残疾人就业单位减免城镇土地使用税政策有效期",
       "applicable_taxpayers": [
@@ -997,7 +996,7 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "2023-06-13",
-      "effective_from": null,
+      "effective_from": "2023-01-01",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "临港新片区重点产业15%优惠认定配套口径",
@@ -1098,9 +1097,9 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2025-12-30",
-      "effective_from": null,
-      "effective_to": null,
-      "observed_validity_status": "全文有效",
+      "effective_from": "2026-01-01",
+      "effective_to": "2028-12-31",
+      "observed_validity_status": "阶段性优惠",
       "applicable_period": "按通知正文规定执行期间",
       "applicable_taxpayers": [
         "残疾人",
@@ -1133,7 +1132,7 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2022-12-01",
-      "effective_from": null,
+      "effective_from": "2022-12-20",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "个人股东股权变更登记前个税完税凭证查验",
@@ -1165,7 +1164,7 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2025-03-01",
-      "effective_from": null,
+      "effective_from": "2025-03-01",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "上海市个税综合所得年度汇算清缴邮寄申报",
@@ -1197,9 +1196,9 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "1986-12-23",
-      "effective_from": null,
+      "effective_from": "1987-01-01",
       "effective_to": null,
-      "observed_validity_status": "待核验",
+      "observed_validity_status": "全文有效",
       "applicable_period": "1986年发布，经后续修订沿用（具体减除比例及效力请结合最新修正核验）",
       "applicable_taxpayers": [
         "上海市应税房产纳税义务人"
@@ -1229,7 +1228,7 @@
       ],
       "document_type": "公告及通知",
       "publish_date": "2025-09-16",
-      "effective_from": null,
+      "effective_from": "2025-01-01",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "applicable_period": "2025年优化调整个人住房房产税试点政策",
@@ -1262,7 +1261,7 @@
       "document_type": "公告及通知",
       "publish_date": "2026-01-20",
       "effective_from": null,
-      "effective_to": null,
+      "effective_to": "2031-01-27",
       "observed_validity_status": "全文有效",
       "applicable_period": "延长上海市个人住房房产税试点配套通知有效期",
       "applicable_taxpayers": [
@@ -1531,9 +1530,9 @@
       ],
       "document_type": "规范性文件",
       "publish_date": "2024-03-23",
-      "effective_from": null,
-      "effective_to": null,
-      "observed_validity_status": "阶段性优惠",
+      "effective_from": "2024-03-23",
+      "effective_to": "2024-12-31",
+      "observed_validity_status": "已失效",
       "applicable_period": "2024年发布，各条款适用期限须按具体条目核验",
       "applicable_taxpayers": [
         "上海市中小企业",
@@ -1698,7 +1697,7 @@
       "publish_date": "2025-12-08",
       "effective_from": null,
       "effective_to": null,
-      "observed_validity_status": "待核验",
+      "observed_validity_status": "全文有效",
       "applicable_period": "以通知具体执行口径为准",
       "applicable_taxpayers": [
         "特定农产品加工及试点一般纳税人"

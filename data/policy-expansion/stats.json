@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T16:32:05+08:00",
+  "generated_at": "2026-12-22T23:17:26+08:00",
   "source_manifest_doc_count": 95,
   "fetch_failure_count": 1,
   "fetch_failures": [
@@ -20,17 +20,103 @@
     "raw_sha256": {},
     "document_no": {}
   },
+  "field_completeness": {
+    "total_policies": 95,
+    "document_no": {
+      "filled": 91,
+      "rate": 0.9579
+    },
+    "issuer": {
+      "filled": 95,
+      "rate": 1.0
+    },
+    "publish_date": {
+      "filled": 95,
+      "rate": 1.0
+    },
+    "effective_from": {
+      "filled": 88,
+      "rate": 0.9263
+    },
+    "region_code": {
+      "filled": 95,
+      "rate": 1.0
+    },
+    "tax_type": {
+      "filled": 95,
+      "rate": 1.0
+    },
+    "applicable_taxpayers": {
+      "filled": 95,
+      "rate": 1.0
+    },
+    "applicable_conditions": {
+      "filled": 76,
+      "rate": 0.8
+    }
+  },
+  "validity_verification_methods": {
+    "auto_text_evidence": 34,
+    "auto_official_page": 54,
+    "auto_cleanup_pdf": 4,
+    "manual_pending": 3
+  },
+  "cleanup_cross_checks": {
+    "SH-CLEANUP-2025-1": {
+      "official_doc": "国家税务总局上海市税务局公告2025年第1号",
+      "verified_active_ids": [
+        "SH-EDU-1993-79",
+        "SH-FTZ-STAMP-2024",
+        "SH-INTEGRATED-FILING-2020-3",
+        "SH-LAT-2024-SETTLE",
+        "SH-LINGANG-SUBST-2023",
+        "SH-PENALTY-EC-2024-3",
+        "SH-STAMP-2022-3"
+      ],
+      "verified_repealed_ids": [],
+      "note": "SH-FTZ-STAMP-2024虽在2025-01-01清理时尚在全文有效目录内，但依自身第六条已于2025-03-31到期，后续由财税〔2025〕10号继续实施至2027-12-31；SH-PENALTY-EC-2024-3自2026-11-01起与全国裁量基准2026年第20号不一致部分以其为准。"
+    },
+    "NAT-DOC-CLEANUP-2026-18": {
+      "official_doc": "国家税务总局公告2026年第18号（附件1.xls，共144条失效废止目录）",
+      "verified_repealed_baseline_ids": [],
+      "verified_repealed_expansion_ids": [],
+      "note": "已完成对基线155份及增量95份政策文号与标题的自动交叉比对，未命中全文废止清单；附件Excel已提取为可检索TXT。"
+    }
+  },
+  "attachment_extraction_coverage": {
+    "total_attachments": 20,
+    "extracted_to_text": 19,
+    "unextracted": 1,
+    "unextracted_items": [
+      {
+        "doc_id": "SH-LINGANG-EIT-2025",
+        "path": "上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定_附件1.doc",
+        "ext": ".doc",
+        "reason": "binary_format_no_local_converter"
+      }
+    ]
+  },
+  "clause_status_reason_breakdown": {
+    "needs_review:directory_table_extracted_from_pdf_verify_rows": 3,
+    "needs_review:document_preamble_or_salutation": 75,
+    "needs_review:excel_table_extracted_verify_columns": 3,
+    "needs_review:infographic_image_placeholder_pending_ocr": 1,
+    "needs_review:pdf_attachment_layout_or_table_verify": 46,
+    "parsed:complete_short_official_notice_no_subnumbering": 22,
+    "parsed:official_pdf_statutory_article_clean_segment": 54,
+    "parsed:structured_clause_exact_slice": 734
+  },
   "table_counts": {
     "Policy": 95,
-    "Clause": 932,
-    "TaxRule": 13,
-    "Entity": 8,
-    "Metric": 13,
-    "Condition": 13,
-    "Exception": 13,
-    "Relationship": 1371
+    "Clause": 938,
+    "TaxRule": 24,
+    "Entity": 9,
+    "Metric": 24,
+    "Condition": 24,
+    "Exception": 24,
+    "Relationship": 1450
   },
-  "original_file_count": 226,
+  "original_file_count": 229,
   "by_batch": {
     "shanghai": 52,
     "national": 37,
@@ -89,75 +175,53 @@
     "官方办税指南": 1
   },
   "by_observed_validity": {
-    "全文有效": 67,
+    "已失效": 5,
+    "全文有效": 68,
     "历史期间有效": 5,
-    "待核验": 4,
-    "阶段性优惠": 12,
+    "阶段性优惠": 11,
     "部分有效": 2,
-    "已失效": 2,
-    "已废止": 2,
+    "已废止": 3,
     "尚未生效": 1
   },
   "sqlite_validity_status": {
     "unverified": 95
   },
   "clause_extraction_status": {
-    "needs_review": 198,
-    "parsed": 734
+    "needs_review": 128,
+    "parsed": 810
   },
   "relationship_types": {
-    "HAS_CLAUSE": 932,
+    "HAS_CLAUSE": 938,
     "HAS_SUBCLAUSE": 350,
-    "SUPPLEMENTS": 8,
+    "SUPPLEMENTS": 15,
     "REPEALS": 2,
     "AMENDS": 1,
-    "DERIVES_RULE": 13,
-    "APPLIES_TO": 13,
-    "USES_METRIC": 26,
-    "HAS_CONDITION": 13,
-    "HAS_EXCEPTION": 13
+    "DERIVES_RULE": 24,
+    "APPLIES_TO": 24,
+    "USES_METRIC": 48,
+    "HAS_CONDITION": 24,
+    "HAS_EXCEPTION": 24
   },
   "special_zone_only_count": 11,
   "missing_document_no": [
-    "SH-COLLECTION-SAFEGUARD-2024",
     "SH-SI-BASE-2025",
     "SH-SI-BASE-2026",
     "GD-DG-DBF-2025",
-    "GD-DG-PROPLAND-2024",
-    "GD-FS-PROPLAND-2018",
-    "GD-GZ-LAT-2025",
-    "GD-GZ-PROPLAND-2018",
     "GD-YJ-DBF-GUIDE-2025"
   ],
   "missing_publish_date": [],
   "missing_effective_from": [
-    "SH-AGENCY-2022-73",
-    "SH-COLLECTION-SAFEGUARD-2024",
-    "SH-CULTURE-FEE-2021-18",
     "SH-DBF-2023-6",
-    "SH-EDU-1993-79",
-    "SH-EDU-CREDIT-2020-27",
-    "SH-EINVOICE-2023-1",
-    "SH-INTEGRATED-FILING-2020-3",
     "SH-LANDUSE-DISAB-2025",
-    "SH-LINGANG-SUBST-2023",
-    "SH-PIT-DISAB-2025",
-    "SH-PIT-EQUITY-2022-3",
-    "SH-PIT-MAIL-2025-1",
-    "SH-PROP-1986-129",
-    "SH-PROP-INDIV-2025-5",
     "SH-PROP-INDIV-2026-1",
     "SH-RULING-2025-13",
     "SH-SI-MERGE-2022",
-    "SH-SME-2024-4",
     "SH-VAT-AGRI-2025-165",
-    "NAT-AGENCY-CREDIT-2026-1",
-    "NAT-ARREARS-ORDER-61",
-    "NAT-EIT-REORG-2026-13",
-    "NAT-LANDUSE-REG-2019",
-    "GD-DG-PROPLAND-2024",
-    "GD-GZ-PROPLAND-2018",
     "GD-YJ-DBF-GUIDE-2025"
   ],
-  "content_gaps": {}
+  "content_gaps": {
+    "GD-YJ-DBF-GUIDE-2025": [
+      "官方页面正文为图解长图PNG（800x6453），未做OCR，当前仅保留原始HTML与说明占位，不得直接作为规范性条款引用。"
+    ]
+  }
 }

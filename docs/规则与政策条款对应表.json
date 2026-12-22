@@ -1,0 +1,2039 @@
+{
+  "generated_at": "2026-12-22T23:15:42+08:00",
+  "scope": "企业端现有30条确定性核对规则（R-001至R-030）+ VAT-R01 + 7项政策适用目录 与基线/增量政策条款精确对应表（仅作映射与审计，不修改规则引擎或正式规则文件）。",
+  "summary": {
+    "total_enterprise_rules": 31,
+    "exact_clause_mapped": 31,
+    "exact_clause_coverage_rate": 1.0,
+    "policy_level_mapped": 0,
+    "unmapped": 0,
+    "total_mapped_rate": 1.0,
+    "linked_to_expansion_package_count": 15,
+    "policy_catalog_items": 7,
+    "policy_catalog_with_match": 7,
+    "policy_catalog_with_shanghai_or_companion": 5
+  },
+  "rule_mappings": [
+    {
+      "rule_id": "R-001",
+      "name": "账面收入与增值税销售额差异",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a",
+          "title": "国家税务总局关于发布《增值税及附加税费申报表》及有关征管事项的公告",
+          "document_no": "国家税务总局公告2026年第24号",
+          "region_code": "CN",
+          "effective_from": "2027-01-01",
+          "effective_to": null,
+          "note": "2027年起统一新表（2026-01所属期用2026年第6号）",
+          "clause": {
+            "clause_id": "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33",
+          "title": "国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告",
+          "document_no": "国家税务总局上海市税务局公告2026年第1号",
+          "region_code": "CN-31",
+          "effective_from": "2026-06-05",
+          "effective_to": null,
+          "note": "上海市增值税及附加税费申报试点（2026-06-05起）",
+          "clause": {
+            "clause_id": "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-002",
+      "name": "一般计税应纳税额账申勾稽",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799",
+          "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+          "document_no": "财政部 税务总局公告2026年第13号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年1月1日起一般纳税人进项抵扣口径",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f",
+          "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+          "document_no": "财政部 税务总局公告2026年第15号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年1月1日起单项长期资产原值超500万进项调整",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-003",
+      "name": "增值税税负率偏离参考区间",
+      "tax_type": "增值税",
+      "effective_from": "2015-04-24",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-004",
+      "name": "个税申报人数与社保人数差异",
+      "tax_type": "个人所得税",
+      "effective_from": "2019-01-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee",
+          "title": "中华人民共和国个人所得税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "SOCIAL-INSURANCE-LAW-2018:organized:ca4ccaac87d689ea78dd",
+          "title": "中华人民共和国社会保险法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "SOCIAL-INSURANCE-LAW-2018:organized:ca4ccaac87d689ea78dd:第五十八条",
+              "clause_label": "第五十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-SI-BASE-2025:organized:988d8b08928aee66b820",
+          "title": "本市调整2025年度社保缴费基数上下限",
+          "document_no": null,
+          "region_code": "CN-31",
+          "effective_from": "2025-07-01",
+          "effective_to": "2026-06-30",
+          "note": "上海市2025社保年度基数上下限（覆盖2026-01所属期）",
+          "clause": {
+            "clause_id": "SH-SI-BASE-2025:organized:988d8b08928aee66b820:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-SI-BASE-2026:organized:b26f97b860458a939a94",
+          "title": "本市调整2026年度社保缴费基数上下限",
+          "document_no": null,
+          "region_code": "CN-31",
+          "effective_from": "2026-07-01",
+          "effective_to": null,
+          "note": "上海市2026社保年度基数上下限（2026-07-01起）",
+          "clause": {
+            "clause_id": "SH-SI-BASE-2026:organized:b26f97b860458a939a94:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924",
+          "title": "国家税务总局上海市税务局 上海市人力资源和社会保障局等关于优化本市企业纳税缴费“一件事”做好“五险一金”缴费工资合并申报有关事项的通知",
+          "document_no": "沪税发〔2021〕92号",
+          "region_code": "CN-31",
+          "effective_from": null,
+          "effective_to": null,
+          "note": "上海市五险一金缴费工资合并申报",
+          "clause": {
+            "clause_id": "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-005",
+      "name": "销项税额账申差异",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-14:organized:a2d5873b1feab8e29ce8",
+          "title": "财政部 税务总局关于发布《增值税预缴税款管理办法》的公告",
+          "document_no": "财政部 税务总局公告2026年第14号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "跨地区建筑服务及不动产转让增值税预征税款口径",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-14:organized:a2d5873b1feab8e29ce8:附件1/第四条",
+            "clause_label": "附件1/第四条",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-006",
+      "name": "进项税额账申差异",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799",
+          "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+          "document_no": "财政部 税务总局公告2026年第13号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年1月1日起机动车及旅客运输进项抵扣凭证",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、",
+            "clause_label": "一、",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f",
+          "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+          "document_no": "财政部 税务总局公告2026年第15号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "长期资产进项税额抵扣暂行办法",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第九条",
+            "clause_label": "附件1/第九条",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-007",
+      "name": "利润表收入与总账收入不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-008",
+      "name": "利润表成本与总账成本不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-009",
+      "name": "资产负债表平衡关系不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-010",
+      "name": "净利润与利润总额所得税勾稽不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-011",
+      "name": "未分配利润变动勾稽不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-012",
+      "name": "现金流量净增加额勾稽不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-013",
+      "name": "存货收发存金额勾稽不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-014",
+      "name": "存货采购进项与采购成本税率不符",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799",
+          "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+          "document_no": "财政部 税务总局公告2026年第13号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年进项税额抵扣及税率衔接",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-015",
+      "name": "账面收入与银行回款调节不符",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-016",
+      "name": "申报销售额与开票调节不符",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383",
+          "title": "国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告",
+          "document_no": "国家税务总局上海市税务局通告2023年第1号",
+          "region_code": "CN-31",
+          "effective_from": "2023-01-20",
+          "effective_to": null,
+          "note": "上海市数电发票试点扩围",
+          "clause": {
+            "clause_id": "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33",
+          "title": "国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告",
+          "document_no": "国家税务总局上海市税务局公告2026年第1号",
+          "region_code": "CN-31",
+          "effective_from": "2026-06-05",
+          "effective_to": null,
+          "note": "上海市增值税申报试点口径",
+          "clause": {
+            "clause_id": "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-017",
+      "name": "申报进项与抵扣凭证调节不符",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条",
+              "clause_label": "第十六条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799",
+          "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+          "document_no": "财政部 税务总局公告2026年第13号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年1月1日起扣税凭证及进项抵扣规定",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、",
+            "clause_label": "一、",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f",
+          "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+          "document_no": "财政部 税务总局公告2026年第15号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "长期资产进项税额抵扣台账及调整",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-018",
+      "name": "工资表与个税工资申报差异",
+      "tax_type": "个人所得税",
+      "effective_from": "2019-01-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee",
+          "title": "中华人民共和国个人所得税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-SI-BASE-2025:organized:988d8b08928aee66b820",
+          "title": "本市调整2025年度社保缴费基数上下限",
+          "document_no": null,
+          "region_code": "CN-31",
+          "effective_from": "2025-07-01",
+          "effective_to": "2026-06-30",
+          "note": "上海市2025社保年度基数上限（覆盖2026-01）",
+          "clause": {
+            "clause_id": "SH-SI-BASE-2025:organized:988d8b08928aee66b820:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-PIT-DISAB-2025:organized:efe82edb45a9e290365c",
+          "title": "上海市财政局 国家税务总局上海市税务局关于本市实施残疾、孤老人员和烈属所得个人所得税减征政策的通知",
+          "document_no": "沪财发〔2025〕10号",
+          "region_code": "CN-31",
+          "effective_from": "2026-01-01",
+          "effective_to": "2028-12-31",
+          "note": "上海市残孤烈个人所得税减征限额（2026-2028）",
+          "clause": {
+            "clause_id": "SH-PIT-DISAB-2025:organized:efe82edb45a9e290365c:一、",
+            "clause_label": "一、",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-019",
+      "name": "采购开票与销项开票规模偏离（联动存货）",
+      "tax_type": "增值税",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383",
+          "title": "国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告",
+          "document_no": "国家税务总局上海市税务局通告2023年第1号",
+          "region_code": "CN-31",
+          "effective_from": "2023-01-20",
+          "effective_to": null,
+          "note": "上海市数电票开票与领用管理",
+          "clause": {
+            "clause_id": "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-020",
+      "name": "毛利率同比变动超过阈值",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-021",
+      "name": "毛利率偏离参考区间",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-022",
+      "name": "营业收入同比异常波动",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-023",
+      "name": "期间费用收入比异常",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-024",
+      "name": "连续亏损且资产持续扩张",
+      "tax_type": "综合",
+      "effective_from": "2024-07-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02",
+          "title": "中华人民共和国会计法（2024年）",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条",
+              "clause_label": "第二十条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-025",
+      "name": "小规模免税起征点与专票边界核对",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "small_scale"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十三条",
+              "clause_label": "第二十三条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6",
+          "title": "关于增值税法施行后增值税优惠政策衔接事项的公告",
+          "document_no": "财政部 税务总局公告2026年第10号",
+          "region_code": "CN",
+          "matched_by": "policy_level",
+          "clauses": []
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:ca519f406b5801391684b0db13e223c1",
+          "title": "国家税务总局关于起征点标准等增值税征管事项的公告",
+          "document_no": "国家税务总局公告2026年第4号",
+          "region_code": "CN",
+          "matched_by": "policy_level",
+          "clauses": []
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2025-17:organized:421dbf9132289c52e967",
+          "title": "财政部 税务总局关于个人销售住房增值税政策的公告",
+          "document_no": "财政部 税务总局公告2025年第17号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "个人销售住房增值税过渡政策（2026-01-01起）",
+          "clause": {
+            "clause_id": "NAT-VAT-2025-17:organized:421dbf9132289c52e967:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-026",
+      "name": "小规模应纳税额计税勾稽",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "small_scale"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十一条",
+              "clause_label": "第十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十二条",
+              "clause_label": "第十二条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条",
+              "clause_label": "第十四条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-027",
+      "name": "小规模连续累计销售额超500万预警",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "small_scale"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第九条",
+              "clause_label": "第九条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da",
+          "title": "国家税务总局关于增值税一般纳税人登记管理有关事项的公告",
+          "document_no": "国家税务总局公告2026年第2号",
+          "region_code": "CN",
+          "matched_by": "policy_level",
+          "clauses": []
+        }
+      ],
+      "expansion_supplement_links": [],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-028",
+      "name": "留抵税额跨期连续性核对",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33",
+          "title": "国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告",
+          "document_no": "国家税务总局上海市税务局公告2026年第1号",
+          "region_code": "CN-31",
+          "effective_from": "2026-06-05",
+          "effective_to": null,
+          "note": "上海市增值税申报表试点填报口径",
+          "clause": {
+            "clause_id": "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:附件1/前言与版本说明",
+            "clause_label": "附件1/前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-029",
+      "name": "不得抵扣进项税额转出勾稽",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [
+        "general"
+      ],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十二条",
+              "clause_label": "第二十二条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-REG-2025:organized:db32eac8b14f42bc26c5",
+          "title": "中华人民共和国增值税法实施条例",
+          "document_no": "国务院令第826号",
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-REG-2025:organized:db32eac8b14f42bc26c5:第二十三条",
+              "clause_label": "第二十三条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-REG-2025:organized:db32eac8b14f42bc26c5:第二十四条",
+              "clause_label": "第二十四条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f",
+          "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+          "document_no": "财政部 税务总局公告2026年第15号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年长期资产混合用途进项税额调整",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第九条",
+            "clause_label": "附件1/第九条",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799",
+          "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+          "document_no": "财政部 税务总局公告2026年第13号",
+          "region_code": "CN",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "note": "2026年进项税额抵扣与不得抵扣口径",
+          "clause": {
+            "clause_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "R-030",
+      "name": "附加税费同源计提与减免核对",
+      "tax_type": "城市维护建设税",
+      "effective_from": "2023-01-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:0e6903ab49e65e284d9a8b2aa294fba6",
+          "title": "关于进一步支持小微企业和个体工商户发展有关税费政策的公告",
+          "document_no": "财政部 税务总局公告2023年第12号",
+          "region_code": "CN",
+          "matched_by": "policy_level",
+          "clauses": []
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-UMT-2021-5:organized:e246218e4cd1d4fcba75",
+          "title": "上海市财政局 国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告",
+          "document_no": "沪财发〔2021〕5号",
+          "region_code": "CN-31",
+          "effective_from": "2021-09-01",
+          "effective_to": null,
+          "note": "上海市区城建税法定税率7%",
+          "clause": {
+            "clause_id": "SH-UMT-2021-5:organized:e246218e4cd1d4fcba75:一、",
+            "clause_label": "一、",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-UMT-2026-6:organized:1e0475199cab7e1d823a",
+          "title": "上海市财政局 国家税务总局上海市税务局关于延长《关于城市维护建设税有关征收事项的公告》有效期的通知",
+          "document_no": "沪财发〔2026〕6号",
+          "region_code": "CN-31",
+          "effective_from": "2026-07-31",
+          "effective_to": null,
+          "note": "上海市城建税公告延续执行",
+          "clause": {
+            "clause_id": "SH-UMT-2026-6:organized:1e0475199cab7e1d823a:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-EDU-1993-79:organized:9dfa69ac9f7342889117",
+          "title": "上海市税务局关于提高本市城市教育费附加征收率的通知",
+          "document_no": "沪税地〔1993〕79号",
+          "region_code": "CN-31",
+          "effective_from": "1993-04-01",
+          "effective_to": null,
+          "note": "上海市城市教育费附加计征率3%（经2025年第1号清理确认有效）",
+          "clause": {
+            "clause_id": "SH-EDU-1993-79:organized:9dfa69ac9f7342889117:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387",
+          "title": "上海市财政局 国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的通知",
+          "document_no": "沪财发〔2021〕1号",
+          "region_code": "CN-31",
+          "effective_from": "2021-05-01",
+          "effective_to": null,
+          "note": "上海市地方教育附加征收率2%",
+          "clause": {
+            "clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:第三条",
+            "clause_label": "第三条",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-LEDU-2025-81:organized:ea40a60b7e5b537da711",
+          "title": "上海市人民政府关于延长《上海市人民政府关于本市继续征收地方教育附加的通知》有效期的通知",
+          "document_no": "沪府〔2025〕81号",
+          "region_code": "CN-31",
+          "effective_from": "2025-12-20",
+          "effective_to": null,
+          "note": "上海地方教育附加有效期延长至2030-12-31",
+          "clause": {
+            "clause_id": "SH-LEDU-2025-81:organized:ea40a60b7e5b537da711:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214",
+          "title": "上海市财政局 国家税务总局上海市税务局关于延长《上海市地方教育附加征收管理办法》有效期的通知",
+          "document_no": "沪财发〔2026〕3号",
+          "region_code": "CN-31",
+          "effective_from": "2026-04-13",
+          "effective_to": null,
+          "note": "上海地方教育附加征收管理办法延续执行",
+          "clause": {
+            "clause_id": "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-SIXTWO-2019-10:organized:78ccb73bf8889c753be9",
+          "title": "上海市人民政府关于对本市增值税小规模纳税人减征部分地方税费的通知",
+          "document_no": "沪府规〔2019〕10号",
+          "region_code": "CN-31",
+          "effective_from": "2019-01-01",
+          "effective_to": "2021-12-31",
+          "note": "历史六税两费文件（已失效，仅限2019-2021对比）",
+          "clause": {
+            "clause_id": "SH-SIXTWO-2019-10:organized:78ccb73bf8889c753be9:未分条正文",
+            "clause_label": "未分条正文",
+            "extraction_status": "parsed"
+          }
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "rule_id": "VAT-R01",
+      "name": "销项发票与申报销售额差异",
+      "tax_type": "增值税",
+      "effective_from": "2026-01-01",
+      "taxpayer_types": [],
+      "mapping_status": "exact_clause_mapped",
+      "primary_legal_basis_links": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条",
+              "clause_label": "第二十一条",
+              "extraction_status": "parsed"
+            },
+            {
+              "clause_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条",
+              "clause_label": "第二十八条",
+              "extraction_status": "parsed"
+            }
+          ]
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c",
+          "title": "中华人民共和国税收征收管理法",
+          "document_no": null,
+          "region_code": "CN",
+          "matched_by": "article_exact",
+          "clauses": [
+            {
+              "clause_id": "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条",
+              "clause_label": "第二十五条",
+              "extraction_status": "parsed"
+            }
+          ]
+        }
+      ],
+      "expansion_supplement_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a",
+          "title": "国家税务总局关于发布《增值税及附加税费申报表》及有关征管事项的公告",
+          "document_no": "国家税务总局公告2026年第24号",
+          "region_code": "CN",
+          "effective_from": "2027-01-01",
+          "effective_to": null,
+          "note": "2027年起统一增值税申报表（尚未生效）",
+          "clause": {
+            "clause_id": "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383",
+          "title": "国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告",
+          "document_no": "国家税务总局上海市税务局通告2023年第1号",
+          "region_code": "CN-31",
+          "effective_from": "2023-01-20",
+          "effective_to": null,
+          "note": "上海市数电发票试点范围",
+          "clause": {
+            "clause_id": "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383:前言与版本说明",
+            "clause_label": "前言与版本说明",
+            "extraction_status": "needs_review"
+          }
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "policy_catalog_mappings": [
+    {
+      "catalog_id": "GD-DEED-BASE",
+      "name": "广东契税基本税率及征收征用后重新承受优惠",
+      "document_number": "第86号公告",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "applicable_regions": [
+        "广东省"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:bfc6f80aaa3c14b85b3b98768872e617",
+          "title": "广东省人大常委会公报2021年第6期：契税决定及第86号公告",
+          "document_no": "广东省第十三届人民代表大会常务委员会公告第86号"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-DEED-2021-4:organized:1c4828fb86b971223475",
+          "title": "上海市财政局 国家税务总局上海市税务局关于本市契税适用税率标准等事项的通知",
+          "region_code": "CN-31",
+          "note": "上海市契税适用税率3%"
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-DEED-2026-5:organized:acbd70df02d74024f54c",
+          "title": "上海市财政局 国家税务总局上海市税务局关于延长《关于本市契税适用税率标准等事项的通知》有效期的通知",
+          "region_code": "CN-31",
+          "note": "沪财发〔2021〕4号延续执行"
+        }
+      ]
+    },
+    {
+      "catalog_id": "GD-PROPERTY-BASE",
+      "name": "广东房产税从价和从租基本计算口径",
+      "document_number": "粤府〔1986〕168号；第289号令修订",
+      "effective_from": "2021-09-29",
+      "effective_to": null,
+      "applicable_regions": [
+        "广东省"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:85d9f05804940de11c71013693a03847",
+          "title": "广东省人民政府关于废止和修改部分省政府规章的决定",
+          "document_no": "粤府令第289号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:9e3fc6cfb311bf09845e606bd20561af",
+          "title": "广东省房产税施行细则（2021修订文本）",
+          "document_no": "粤府〔1986〕168号；广东省人民政府令第289号修改"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-PROP-1986-129:organized:e21e77f5c7dfb88bc474",
+          "title": "上海市房产税实施细则",
+          "region_code": "CN-31",
+          "note": "上海市房产税实施细则"
+        }
+      ]
+    },
+    {
+      "catalog_id": "VAT-THRESHOLD-2026",
+      "name": "2026—2027小规模纳税人增值税起征点",
+      "document_number": "2026年第10号；2026年第4号；增值税法",
+      "effective_from": "2026-01-01",
+      "effective_to": "2027-12-31",
+      "applicable_regions": [
+        "全国"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-LAW-2024:organized:da766ebf3e43ac652632",
+          "title": "中华人民共和国增值税法",
+          "document_no": null
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6",
+          "title": "关于增值税法施行后增值税优惠政策衔接事项的公告",
+          "document_no": "财政部 税务总局公告2026年第10号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:ca519f406b5801391684b0db13e223c1",
+          "title": "国家税务总局关于起征点标准等增值税征管事项的公告",
+          "document_no": "国家税务总局公告2026年第4号"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2025-17:organized:421dbf9132289c52e967",
+          "title": "财政部 税务总局关于个人销售住房增值税政策的公告",
+          "region_code": "CN",
+          "note": "2026年个人销售住房增值税过渡政策"
+        }
+      ]
+    },
+    {
+      "catalog_id": "VAT-REDUCED-2026",
+      "name": "2026—2027小规模纳税人3%征收率减按1%政策",
+      "document_number": "2026年第10号；国家税务总局2026年第4号",
+      "effective_from": "2026-01-01",
+      "effective_to": "2027-12-31",
+      "applicable_regions": [
+        "全国"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6",
+          "title": "关于增值税法施行后增值税优惠政策衔接事项的公告",
+          "document_no": "财政部 税务总局公告2026年第10号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:ca519f406b5801391684b0db13e223c1",
+          "title": "国家税务总局关于起征点标准等增值税征管事项的公告",
+          "document_no": "国家税务总局公告2026年第4号"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "NAT-VAT-2026-13:organized:802d1d3103d5eb723799",
+          "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+          "region_code": "CN",
+          "note": "2026年增值税进项抵扣配套口径"
+        }
+      ]
+    },
+    {
+      "catalog_id": "CIT-SMALL",
+      "name": "小型微利企业所得税优惠及资格统计",
+      "document_number": "2023年第12号；历史基础2023年第6号、2022年第13号",
+      "effective_from": "2023-01-01",
+      "effective_to": "2027-12-31",
+      "applicable_regions": [
+        "全国"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:0e6903ab49e65e284d9a8b2aa294fba6",
+          "title": "关于进一步支持小微企业和个体工商户发展有关税费政策的公告",
+          "document_no": "财政部 税务总局公告2023年第12号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:303567d4ca60fc9a424ee971e4d20bfe",
+          "title": "关于进一步实施小微企业所得税优惠政策的公告",
+          "document_no": "财政部 税务总局公告2022年第13号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:8bcc23e9e59ace09c8155b7eada705c4",
+          "title": "关于小微企业和个体工商户所得税优惠政策的公告",
+          "document_no": "财政部 税务总局公告2023年第6号"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": []
+    },
+    {
+      "catalog_id": "SMALL-SIX-TWO",
+      "name": "小微企业六税两费减半征收及叠加顺序",
+      "document_number": "财政部 税务总局公告2023年第12号",
+      "effective_from": "2023-01-01",
+      "effective_to": "2027-12-31",
+      "applicable_regions": [
+        "全国"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:0e6903ab49e65e284d9a8b2aa294fba6",
+          "title": "关于进一步支持小微企业和个体工商户发展有关税费政策的公告",
+          "document_no": "财政部 税务总局公告2023年第12号"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": [
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-UMT-2021-5:organized:e246218e4cd1d4fcba75",
+          "title": "上海市财政局 国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告",
+          "region_code": "CN-31",
+          "note": "上海市区城建税7%"
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-EDU-1993-79:organized:9dfa69ac9f7342889117",
+          "title": "上海市税务局关于提高本市城市教育费附加征收率的通知",
+          "region_code": "CN-31",
+          "note": "上海教育费附加3%"
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387",
+          "title": "上海市财政局 国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的通知",
+          "region_code": "CN-31",
+          "note": "上海地方教育附加2%"
+        },
+        {
+          "source_package": "expansion",
+          "policy_id": "SH-SIXTWO-2019-10:organized:78ccb73bf8889c753be9",
+          "title": "上海市人民政府关于对本市增值税小规模纳税人减征部分地方税费的通知",
+          "region_code": "CN-31",
+          "note": "历史六税两费文件（已失效，仅限2019-2021对比）"
+        }
+      ]
+    },
+    {
+      "catalog_id": "CIT-RD",
+      "name": "研发费用100%加计扣除与无形资产200%摊销",
+      "document_number": "2023年第7号；财税〔2015〕119号、财税〔2018〕64号配套",
+      "effective_from": "2023-01-01",
+      "effective_to": null,
+      "applicable_regions": [
+        "全国"
+      ],
+      "matched_baseline_policies": [
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:a1a640a66550c923accdf35cee457426",
+          "title": "关于完善研究开发费用税前加计扣除政策的通知",
+          "document_no": "财税〔2015〕119号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:af1cdfe931728c118156b7fa3a27ca76",
+          "title": "关于企业委托境外研究开发费用税前加计扣除有关政策问题的通知",
+          "document_no": "财税〔2018〕64号"
+        },
+        {
+          "source_package": "baseline",
+          "policy_id": "migration:policy:d9063ae5316c61814565d3be896c3c18",
+          "title": "关于进一步完善研发费用税前加计扣除政策的公告",
+          "document_no": "财政部 税务总局公告2023年第7号"
+        }
+      ],
+      "expansion_shanghai_or_companion_links": []
+    }
+  ]
+}

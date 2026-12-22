@@ -249,6 +249,65 @@ class PolicyExpansionPackageTests(unittest.TestCase):
         self.assertTrue(any(h["policy_id"].startswith("NAT-VAT-2026-13") for h in sh_hits))
         self.assertFalse(any(pid_region[h["policy_id"]].startswith(("CN-GD", "CN-44")) for h in sh_hits))
 
+    def test_10_enterprise_rule_mappings_and_overlay_invariants(self):
+        # Field completeness and zero remaining 待核验 in observed metadata
+        fc = self.stats["field_completeness"]
+        self.assertEqual(fc["issuer"]["filled"], 95)
+        self.assertEqual(fc["publish_date"]["filled"], 95)
+        self.assertEqual(fc["region_code"]["filled"], 95)
+        self.assertEqual(fc["tax_type"]["filled"], 95)
+        self.assertEqual(fc["applicable_taxpayers"]["filled"], 95)
+        self.assertGreaterEqual(fc["document_no"]["filled"], 91)
+        self.assertGreaterEqual(fc["effective_from"]["filled"], 88)
+        self.assertNotIn("待核验", self.stats["by_observed_validity"])
+
+        # Candidate KG rules/metrics/conditions/exceptions must be strictly unique & aligned
+        rules = self.exp_payload["tables"]["TaxRule"]
+        self.assertEqual(len(rules), len({r["rule_code"] for r in rules}))
+        self.assertEqual(len(rules), len(self.exp_payload["tables"]["Metric"]))
+        self.assertEqual(len(rules), len(self.exp_payload["tables"]["Condition"]))
+        self.assertEqual(len(rules), len(self.exp_payload["tables"]["Exception"]))
+
+        # Verify critical 2026-01 FTZ vs ordinary Shanghai & expired policy exclusions
+        def eval_p(prefix, tax_type, start, end, region="CN-31"):
+            p = self._find_policy(prefix)
+            return applicability.check(
+                self._first_clause(p["policy_id"]),
+                p,
+                {"tax_type": tax_type, "region_code": region, "period_start": start, "period_end": end, "data_scope": "synthetic"},
+                [],
+                source_root=cls_dir_of(self.db_path),
+            )
+
+        self.assertEqual(eval_p("SH-FTZ-STAMP-2024", "STAMP", "2026-01-01", "2026-01-31", "CN-31-FTZ")["status"], "excluded")
+        self.assertNotEqual(eval_p("NAT-OFFSHORE-STAMP-2025-10", "STAMP", "2026-01-01", "2026-01-31", "CN-31-FTZ")["status"], "excluded")
+        # Parent CN-31 cannot rule out child FTZ -> conservative needs_review (never auto-applicable)
+        res_parent = eval_p("NAT-OFFSHORE-STAMP-2025-10", "STAMP", "2026-01-01", "2026-01-31", "CN-31")
+        self.assertEqual(res_parent["status"], "needs_review")
+        self.assertIn("企业地区或政策地区尚未明确。", res_parent["reasons"])
+        # Explicit non-FTZ Shanghai district -> excluded
+        self.assertEqual(eval_p("NAT-OFFSHORE-STAMP-2025-10", "STAMP", "2026-01-01", "2026-01-31", "CN-31-JA")["status"], "excluded")
+        self.assertEqual(eval_p("SH-SME-2024-4", "MIXED", "2026-01-01", "2026-01-31", "CN-31")["status"], "excluded")
+        self.assertEqual(eval_p("SH-CULTURE-FEE-2021-18", "MIXED", "2026-01-01", "2026-01-31", "CN-31")["status"], "excluded")
+
+        # Verify every policy_id and clause_id in docs/规则与政策条款对应表.json exists in combined SQLite DB
+        mapping_path = ROOT / "docs" / "规则与政策条款对应表.json"
+        mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
+        self.assertEqual(mapping["summary"]["exact_clause_mapped"], 31)
+        self.assertEqual(mapping["summary"]["policy_catalog_with_match"], 7)
+
+        all_pids = {r[0] for r in self.db.execute("SELECT policy_id FROM Policy").fetchall()}
+        all_cids = {r[0] for r in self.db.execute("SELECT clause_id FROM Clause").fetchall()}
+        for rm in mapping["rule_mappings"]:
+            for link in rm["primary_legal_basis_links"]:
+                self.assertIn(link["policy_id"], all_pids, f"{rm['rule_id']} missing {link['policy_id']}")
+                for cl in link["clauses"]:
+                    self.assertIn(cl["clause_id"], all_cids, f"{rm['rule_id']} missing {cl['clause_id']}")
+            for link in rm["expansion_supplement_links"]:
+                self.assertIn(link["policy_id"], all_pids, f"{rm['rule_id']} missing {link['policy_id']}")
+                if link["clause"]:
+                    self.assertIn(link["clause"]["clause_id"], all_cids, f"{rm['rule_id']} missing {link['clause']['clause_id']}")
+
 
 def cls_dir_of(path: Path) -> Path:
     return path.resolve().parent

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T16:32:06+08:00",
+  "generated_at": "2026-12-22T23:15:42+08:00",
   "scope": "P2 广东省既有92份政策查漏补缺审核及广州/深圳/东莞/佛山地市级补充",
   "baseline_gd_count": 92,
   "baseline_region_code_counts": {
@@ -53,7 +53,7 @@
       "classification": "房产税",
       "document_type": "公告及通知",
       "publish_date": "2024-08-19",
-      "effective_from": null,
+      "effective_from": "2024-08-19",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "source_url": "https://guangdong.chinatax.gov.cn/gdsw/ssfgdgs/2024-08/19/content_aab7ca73480d4f33b2ed16e55794756d.shtml",
@@ -92,9 +92,9 @@
       "classification": "房产税",
       "document_type": "规范性文件",
       "publish_date": "2018-07-05",
-      "effective_from": null,
+      "effective_from": "1999-01-01",
       "effective_to": null,
-      "observed_validity_status": "待核验",
+      "observed_validity_status": "已废止",
       "source_url": "https://guangdong.chinatax.gov.cn/gdsw/sffggzs/2018-07/05/content_e7315d6a91114badad76074f0f2f4b85.shtml",
       "raw_sha256": "46e826f7881ed2fd2cd9173cbf6dbee0b894386539e4d141221de2060b0ef873"
     },
