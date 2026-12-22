@@ -34,6 +34,140 @@ OUT_PATH = ROOT / "docs" / "全量251份政策逐条核验台账.json"
 
 ALLOWED_TAX_CODES = set(policy_metadata.TAX_TYPES.values())
 
+# Live official .gov.cn factual verifications for baseline core policies
+# linked to the 31 enterprise rules whose read-only snapshot fields were blank.
+# Strictly non-human (agent) verification; does NOT mutate data/public-policy/
+# or promote SQLite Policy.validity_status.
+BASELINE_CORE_OFFICIAL_VERIFICATIONS: dict[str, dict] = {
+    "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02": {
+        "verified_document_no": "中华人民共和国主席令第二十八号",
+        "verified_publish_date": "2024-06-28",
+        "verified_effective_from": "2024-07-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效（2024年修正）",
+        "official_evidence_urls": [
+            "https://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/202406/t20240629_3938355.htm",
+            "https://www.wujiang.gov.cn/zgwj/zcfgjd/202412/2b588ef2cfd449aa9645333cde8a21b5.shtml",
+        ],
+        "note": "十四届全国人大常委会第十次会议2024-06-28通过，主席令第二十八号公布，自2024-07-01起施行。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee": {
+        "verified_document_no": "中华人民共和国主席令第九号",
+        "verified_publish_date": "2018-08-31",
+        "verified_effective_from": "2019-01-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效（2018年修正）",
+        "official_evidence_urls": [
+            "https://shanghai.chinatax.gov.cn/yptax/ztzl/xgrsdszc/201809/t441739.html",
+            "https://guangdong.chinatax.gov.cn/gdsw/sgsw_grsdsgg/2018-09/25/content_241acfbe48bc4809a843491e01d13c53.shtml",
+            "https://www.hncourt.gov.cn/public/detail.php?id=175058",
+        ],
+        "note": "十三届全国人大常委会第五次会议2018-08-31通过，主席令第九号公布，自2019-01-01起施行（部分条款2018-10-01起先行施行）。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "SOCIAL-INSURANCE-LAW-2018:organized:ca4ccaac87d689ea78dd": {
+        "verified_document_no": "中华人民共和国主席令第二十五号（2018年修正决定；原2010年法律为主席令第三十五号）",
+        "verified_publish_date": "2018-12-29",
+        "verified_effective_from": "2018-12-29",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效（2018年修正）",
+        "official_evidence_urls": [
+            "https://hrss.sz.gov.cn/szsi/sbjxxgk/sigkml/content/post_12448133.html",
+            "https://www.mct.gov.cn/preview/whhlyqyzcxxfw/zhgl/202105/t20210513_924441.html",
+            "https://www.xinhuanet.com/politics/2018-12/30/c_1123927155.htm",
+        ],
+        "note": "2010-10-28通过（主席令第三十五号，2011-07-01施行）；2018-12-29十三届全国人大常委会第七次会议修正决定（十三届主席令第二十五号），自公布之日起施行。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c": {
+        "verified_document_no": "中华人民共和国主席令第四十九号（2015年修正）",
+        "verified_publish_date": "2015-04-24",
+        "verified_effective_from": "2015-04-24",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效",
+        "official_evidence_urls": [
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2015-04/24/content_7585cb6a374c47cb92fafcdabc17e8de.shtml",
+        ],
+        "note": "广东税务局政策法规库标注：发文日期2015-04-24，有效级别全文有效（原2001年修订本施行日2001-05-01）。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632": {
+        "verified_document_no": "中华人民共和国主席令第四十一号",
+        "verified_publish_date": "2024-12-25",
+        "verified_effective_from": "2026-01-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效",
+        "official_evidence_urls": [
+            "https://www.forestry.gov.cn/c/www/szxx/602427.jhtml",
+            "https://www.ssf.gov.cn/portal/rootfiles/2025/01/17/1738811814919836-1738811814942199.pdf",
+        ],
+        "note": "十四届全国人大常委会第十三次会议2024-12-25通过，主席令第四十一号公布，自2026-01-01起施行，同时废止《中华人民共和国增值税暂行条例》。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "VAT-REG-2025:organized:db32eac8b14f42bc26c5": {
+        "verified_document_no": "中华人民共和国国务院令第826号",
+        "verified_publish_date": "2025-12-25",
+        "verified_effective_from": "2026-01-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效",
+        "official_evidence_urls": [
+            "https://xzfg.moj.gov.cn/front/law/detail?LawID=1791",
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202601/t478908.html",
+        ],
+        "note": "2025-12-19国务院第75次常务会议通过，2025-12-25国务院令第826号公布，自2026-01-01起施行。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6": {
+        "verified_document_no": "财政部 税务总局公告2026年第10号",
+        "verified_publish_date": "2026-01-30",
+        "verified_effective_from": "2026-01-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效（部分阶段性优惠至2027-12-31）",
+        "official_evidence_urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247434/content.html",
+            "https://www.mof.gov.cn/jrttts/202602/t20260203_3983175.htm",
+        ],
+        "note": "落款成文日期2026-01-30，自2026-01-01起衔接执行，多项小规模及阶段性免减税项目执行至2027-12-31。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "migration:policy:0e6903ab49e65e284d9a8b2aa294fba6": {
+        "verified_document_no": "财政部 税务总局公告2023年第12号",
+        "verified_publish_date": "2023-08-02",
+        "verified_effective_from": "2023-01-01",
+        "verified_effective_to": "2027-12-31",
+        "verified_observed_status": "阶段性优惠（有效至2027-12-31）",
+        "official_evidence_urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5210453/content.html",
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2023-08/02/content_901e3ce1c2794c2dbf0c0cf19874676d.shtml",
+        ],
+        "note": "落款成文日期2023-08-02，六税两费减半及小型微利企业所得税优惠期限2023-01-01至2027-12-31。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+    "migration:policy:ca519f406b5801391684b0db13e223c1": {
+        "verified_document_no": "国家税务总局公告2026年第4号",
+        "verified_publish_date": "2026-01-30",
+        "verified_effective_from": "2026-01-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效",
+        "official_evidence_urls": [
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479286.html",
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2026-02/02/content_dbaddbc79f234c229decd6b554ff6b34.shtml",
+        ],
+        "note": "落款成文日期2026-01-30，自2026-01-01起施行，同时废止《国家税务总局公告2023年第1号》。",
+        "is_human_review": False,
+        "verification_source": "official_gov_cn_web_check",
+    },
+}
+
 
 def _extract_date_candidates(text: str) -> dict:
     """Extract verbatim effective/expiry clauses from official text without guessing from publish_date."""
@@ -242,6 +376,8 @@ def main() -> int:
                 "unconfirmed_reasons": unconfirmed_reasons,
                 "candidate_field_backfills_from_text": backfill_candidates,
             }
+            if pid in BASELINE_CORE_OFFICIAL_VERIFICATIONS:
+                rec["official_gov_web_verification"] = BASELINE_CORE_OFFICIAL_VERIFICATIONS[pid]
             records.append(rec)
             if tier == "unconfirmed_needs_manual_review":
                 unconfirmed.append({
@@ -324,6 +460,7 @@ def main() -> int:
             "enterprise_rule_links_total": sum(rc["link_count"] for rc in rule_checks),
             "enterprise_rule_all_clauses_exist": all(rc["all_clauses_exist"] for rc in rule_checks),
             "enterprise_rule_warnings_count": sum(len(rc["warnings"]) for rc in rule_checks),
+            "baseline_core_official_web_verified_count": len(BASELINE_CORE_OFFICIAL_VERIFICATIONS),
         },
         "unconfirmed_or_pending_policies": unconfirmed,
         "enterprise_rule_verification": rule_checks,
