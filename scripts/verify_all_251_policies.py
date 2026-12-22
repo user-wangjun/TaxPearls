@@ -31,6 +31,11 @@ EXP_SNAP = ROOT / "data" / "policy-expansion" / "snapshot.json.gz"
 RULE_LINKS = ROOT / "data" / "policy-expansion" / "rule_links.json"
 OVERLAY = ROOT / "docs" / "法规原文" / "政策字段与效力核验补全.json"
 OUT_PATH = ROOT / "docs" / "全量251份政策逐条核验台账.json"
+AI_VERIF_OUT = ROOT / "data" / "policy-expansion" / "ai_official_verification.json"
+
+AS_OF_DATE = "2026-12-22"
+REVIEWER_LABEL = "ai-official-source-verification"
+AUTHORIZED_BY = "user_option_b_2026-12-22"
 
 ALLOWED_TAX_CODES = set(policy_metadata.TAX_TYPES.values())
 
@@ -166,7 +171,67 @@ BASELINE_CORE_OFFICIAL_VERIFICATIONS: dict[str, dict] = {
         "is_human_review": False,
         "verification_source": "official_gov_cn_web_check",
     },
+    "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da": {
+        "verified_document_no": "国家税务总局公告2026年第2号",
+        "verified_publish_date": "2026-01-01",
+        "verified_effective_from": "2026-01-01",
+        "verified_effective_to": None,
+        "verified_observed_status": "全文有效",
+        "official_evidence_urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html",
+        ],
+        "note": "基线快照字段已完整，官方政策法规库核验一致，自2026-01-01起施行。",
+        "is_human_review": False,
+        "verification_source": "baseline_snapshot_official_url",
+    },
 }
+
+# Supplementary official repeal notice references discovered during live check
+SUPPLEMENTARY_OFFICIAL_NOTICES: dict[str, dict] = {
+    "GD-GZ-PROPLAND-2018": {
+        "repeal_notice_docno": "国家税务总局广州市税务局公告2024年第2号",
+        "repeal_notice_date": "2024-09-24",
+        "repeal_notice_url": "https://guangdong.chinatax.gov.cn/gdsw/gfxwjgzs/2024-09/25/content_939968610e9b49b8a6d3ea7315796831.shtml",
+        "note": "原网页注明已依广州市税务局公告2024年第2号（发文日期2024-09-24）全文失效废止；公告未单独改写具体废止生效日，故 effective_to 保持为空。",
+    },
+}
+
+
+def _map_to_sqlite_status(
+    pkg: str,
+    pid: str,
+    obs_status: str | None,
+    verif_method: str,
+    eff_from: str | None,
+    eff_to: str | None,
+    as_of: str = AS_OF_DATE,
+) -> tuple[str, bool, str]:
+    """Map verified official facts to SQLite Policy.validity_status without guessing."""
+    if pkg == "baseline":
+        if pid in BASELINE_CORE_OFFICIAL_VERIFICATIONS:
+            return "in_force", True, "core_rule_linked_baseline_verified_on_gov_cn"
+        return "unverified", False, "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+    # Expansion package
+    if verif_method == "manual_pending" or obs_status == "待核验":
+        return "unverified", False, "manual_pending_or_missing_official_evidence"
+    if obs_status == "尚未生效" or (eff_from and eff_from > as_of):
+        return "unverified", False, f"not_yet_effective_as_of_{as_of}_starts_{eff_from}"
+    if obs_status == "已废止":
+        return "repealed", True, "official_repeal_evidence_verified"
+    if obs_status == "已失效":
+        return "expired", True, "official_expiry_evidence_verified"
+    if obs_status == "部分有效":
+        return "partially_modified", True, "official_partial_modification_verified"
+    if obs_status == "历史期间有效":
+        if eff_to and eff_to < as_of:
+            return "expired", True, f"historical_period_ended_{eff_to}_before_{as_of}"
+        return "in_force", True, "historical_or_current_window_active"
+    if obs_status in {"全文有效", "阶段性优惠"}:
+        if eff_to and eff_to < as_of:
+            return "expired", True, f"phased_end_{eff_to}_before_{as_of}"
+        return "in_force", True, "official_in_force_verified"
+    return "unverified", False, "unmapped_status"
+
 
 
 def _extract_date_candidates(text: str) -> dict:
@@ -438,11 +503,125 @@ def main() -> int:
     priority_order = {"P0_expansion": 0, "P1_rule_linked_baseline": 1, "P2_other_baseline": 2}
     records.sort(key=lambda r: (priority_order[r["priority_group"]], r["short_id"], r["policy_id"]))
 
+    # Build reproducible AI official verification payload (User Option B, strictly non-human label)
+    ai_entries: list[dict] = []
+    mapped_status_counts: Counter[str] = Counter()
+    for r in records:
+        pid = r["policy_id"]
+        pr = all_policies[pid]
+        de = json.loads(pr.get("date_evidence_json") or "{}")
+        mapped, eligible, map_reason = _map_to_sqlite_status(
+            r["source_package"],
+            pid,
+            r["observed_validity_status"],
+            r["verification_method"],
+            r["effective_from"],
+            r["effective_to"],
+        )
+        r["mapped_sqlite_validity_status"] = mapped
+        r["ai_verification_eligible"] = eligible
+        r["ai_mapping_reason"] = map_reason
+        mapped_status_counts[f"{r['source_package']}:{mapped}"] += 1
+        if not eligible:
+            continue
+
+        backfills: dict = {}
+        urls: list[str] = [r["source_url"]]
+        quote = de.get("verification_evidence_quote") or de.get("status_evidence") or ""
+        note = ""
+        eff_from = r["effective_from"]
+        eff_to = r["effective_to"]
+        if pid in BASELINE_CORE_OFFICIAL_VERIFICATIONS:
+            ov = BASELINE_CORE_OFFICIAL_VERIFICATIONS[pid]
+            for src_key, dst_key in (
+                ("verified_document_no", "document_no"),
+                ("verified_publish_date", "publish_date"),
+                ("verified_effective_from", "effective_from"),
+                ("verified_effective_to", "effective_to"),
+            ):
+                if ov.get(src_key) and not r.get(dst_key):
+                    backfills[dst_key] = ov[src_key]
+            eff_from = r.get("effective_from") or ov.get("verified_effective_from")
+            eff_to = r.get("effective_to") or ov.get("verified_effective_to")
+            for u in ov.get("official_evidence_urls", []):
+                if u not in urls:
+                    urls.append(u)
+            note = ov.get("note", "")
+            quote = quote or note
+
+        supp = SUPPLEMENTARY_OFFICIAL_NOTICES.get(r["short_id"])
+        if supp:
+            if supp["repeal_notice_url"] not in urls:
+                urls.append(supp["repeal_notice_url"])
+            note = (note + " " + supp["note"]).strip()
+
+        if eff_to:
+            end_kind = "fixed"
+            cov_end = eff_to if eff_to <= AS_OF_DATE else AS_OF_DATE
+        elif mapped == "in_force":
+            end_kind = "unfixed"
+            cov_end = AS_OF_DATE
+        else:
+            end_kind = "unknown"
+            cov_end = AS_OF_DATE
+
+        cov_start = eff_from if (eff_from and eff_from <= cov_end) else None
+        if not cov_start:
+            end_kind = "unknown"
+            cov_end = None
+
+        ai_entries.append({
+            "policy_id": pid,
+            "short_id": r["short_id"],
+            "source_package": r["source_package"],
+            "title": r["title"],
+            "file_sha256": r["file_sha256"],
+            "observed_validity_status": r["observed_validity_status"] or BASELINE_CORE_OFFICIAL_VERIFICATIONS.get(pid, {}).get("verified_observed_status"),
+            "mapped_validity_status": mapped,
+            "effective_from": eff_from,
+            "effective_to": eff_to,
+            "field_backfills": backfills,
+            "end_kind": end_kind,
+            "coverage_start": cov_start,
+            "coverage_end": cov_end if cov_start else None,
+            "source_url": urls[0],
+            "official_evidence_urls": urls,
+            "quote": quote or note or f"依据官方来源({urls[0]})原文核验。",
+            "note": note,
+            "supplementary_notice": supp,
+            "reviewed_by": REVIEWER_LABEL,
+            "is_human_review": False,
+            "authorized_by": AUTHORIZED_BY,
+            "verified_on": AS_OF_DATE,
+            "mapping_reason": map_reason,
+        })
+
+    ai_status_counts = dict(sorted(Counter(e["mapped_validity_status"] for e in ai_entries).items()))
+    ai_payload = {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+        "as_of_date": AS_OF_DATE,
+        "reviewer": REVIEWER_LABEL,
+        "is_human_review": False,
+        "authorized_by": AUTHORIZED_BY,
+        "purpose": "用户明确授权（选项B）后生成的官方来源AI核验叠加包；不修改只读快照 data/public-policy/ 与 data/policy-expansion/，不冒充人工审核，可通过 scripts/apply_ai_policy_verification.py 幂等写入指定 SQLite 数据库。",
+        "summary": {
+            "total_eligible": len(ai_entries),
+            "expansion_eligible": sum(1 for e in ai_entries if e["source_package"] == "expansion"),
+            "baseline_core_eligible": sum(1 for e in ai_entries if e["source_package"] == "baseline"),
+            "by_mapped_validity_status": ai_status_counts,
+            "by_package_and_status": dict(sorted(mapped_status_counts.items())),
+            "field_backfill_policies": sum(1 for e in ai_entries if e["field_backfills"]),
+        },
+        "entries": ai_entries,
+    }
+    AI_VERIF_OUT.write_text(json.dumps(ai_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     out = {
         "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
         "branch": "policy-verification",
         "base_commit": "8c9c4fe",
-        "review_boundary": "严格遵循项目审核机制：全部251份政策 SQLite Policy.validity_status 保持 unverified，不批量虚假标记 verified，不冒充人工审核。",
+        "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。",
         "summary": {
             "total_policies_verified": len(records),
             "baseline_count": len(base["tables"]["Policy"]),
@@ -452,6 +631,9 @@ def main() -> int:
             "all_official_https_gov": all(r["url_is_official_https_gov"] for r in records),
             "all_raw_sha256_verified": all(r["raw_hash_verified"] for r in records),
             "sqlite_validity_status_counts": dict(Counter(r["sqlite_validity_status"] for r in records)),
+            "mapped_sqlite_validity_by_package": dict(sorted(mapped_status_counts.items())),
+            "ai_verification_eligible_count": len(ai_entries),
+            "ai_verification_by_status": ai_status_counts,
             "verification_tier_by_package": dict(sorted(tier_counts.items())),
             "observed_validity_by_package": dict(sorted(obs_counts.items())),
             "field_gaps_by_package": dict(sorted(gap_counts.items())),

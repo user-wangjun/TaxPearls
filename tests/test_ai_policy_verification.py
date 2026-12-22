@@ -1,0 +1,176 @@
+"""Tests for the non-human AI official-source verification overlay and applier."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from urllib.parse import urlparse
+
+from scripts.apply_ai_policy_verification import apply_overlay
+from src.public_policy_package import import_package, load_package
+from webapp import policy_graph as pg
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_PKG = ROOT / "data" / "public-policy" / "snapshot.json.gz"
+EXP_PKG = ROOT / "data" / "policy-expansion" / "snapshot.json.gz"
+OVERLAY_PATH = ROOT / "data" / "policy-expansion" / "ai_official_verification.json"
+
+
+class AiPolicyVerificationOverlayTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.overlay = json.loads(OVERLAY_PATH.read_text(encoding="utf-8"))
+        cls.base_payload = load_package(BASE_PKG, ROOT)
+        cls.exp_payload = load_package(EXP_PKG, ROOT)
+
+    def _fresh_db(self) -> tuple[tempfile.TemporaryDirectory, sqlite3.Connection]:
+        tmp = tempfile.TemporaryDirectory()
+        db = sqlite3.connect(Path(tmp.name) / "isolated.sqlite")
+        db.row_factory = sqlite3.Row
+        pg.migrate(db)
+        db.execute("PRAGMA foreign_keys=ON")
+        with db:
+            import_package(db, self.base_payload, ROOT)
+        with db:
+            import_package(db, self.exp_payload, ROOT)
+        return tmp, db
+
+    def test_01_overlay_provenance_and_exclusions(self):
+        self.assertIs(self.overlay["is_human_review"], False)
+        self.assertEqual(self.overlay["reviewer"], "ai-official-source-verification")
+        self.assertEqual(self.overlay["summary"]["total_eligible"], len(self.overlay["entries"]))
+        short_ids = {e["short_id"] for e in self.overlay["entries"]}
+        # Unconfirmed / future policies must NEVER be marked verified in the overlay
+        for excluded in ("SH-SI-MERGE-2022", "GD-SZ-DEED-2004", "GD-YJ-DBF-GUIDE-2025", "NAT-VAT-RETURN-2026-24"):
+            self.assertNotIn(excluded, short_ids, f"Should remain unverified: {excluded}")
+        for entry in self.overlay["entries"]:
+            self.assertIs(entry["is_human_review"], False)
+            self.assertTrue(entry["official_evidence_urls"])
+            for url in entry["official_evidence_urls"]:
+                parsed = urlparse(url)
+                self.assertEqual(parsed.scheme, "https", f"Expected https URL: {url}")
+                self.assertTrue(
+                    parsed.hostname and (
+                        parsed.hostname.endswith(".gov.cn")
+                        or parsed.hostname == "www.xinhuanet.com"
+                    ),
+                    f"Unexpected non-official host: {url}",
+                )
+
+    def test_02_apply_idempotent_and_preserves_boundaries(self):
+        tmp, db = self._fresh_db()
+        try:
+            # Record pre-apply TaxRule, Relationship, and needs_review counts
+            rules_before = dict(
+                db.execute("SELECT review_status, count(*) FROM TaxRule GROUP BY review_status").fetchall()
+            )
+            rels_before = dict(
+                db.execute("SELECT review_status, count(*) FROM Relationship GROUP BY review_status").fetchall()
+            )
+            nr_before = db.execute("SELECT count(*) FROM Clause WHERE extraction_status='needs_review'").fetchone()[0]
+
+            # Dry run changes nothing
+            dry = apply_overlay(db, self.overlay, dry_run=True)
+            self.assertEqual(dry["reviews_inserted"], len(self.overlay["entries"]))
+            self.assertEqual(db.execute("SELECT count(*) FROM PolicyReview").fetchone()[0], 0)
+            self.assertEqual(
+                db.execute("SELECT count(*) FROM Policy WHERE validity_status<>'unverified'").fetchone()[0],
+                0,
+            )
+
+            # Real apply
+            with db:
+                first = apply_overlay(db, self.overlay)
+            self.assertEqual(first["reviews_inserted"], len(self.overlay["entries"]))
+            self.assertEqual(first["skipped_human_reviewed"], 0)
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+            # Verify exact counts match overlay summary
+            statuses = dict(
+                db.execute("SELECT validity_status, count(*) FROM Policy GROUP BY validity_status").fetchall()
+            )
+            for st, cnt in self.overlay["summary"]["by_mapped_validity_status"].items():
+                self.assertEqual(statuses.get(st, 0), cnt, f"Mismatch for {st}")
+            self.assertEqual(statuses.get("unverified", 0), 251 - len(self.overlay["entries"]))
+
+            # Verify baseline core field backfills landed cleanly
+            vat_law = db.execute(
+                "SELECT document_no, publish_date, effective_from, validity_status FROM Policy WHERE policy_id LIKE 'VAT-LAW-2024:%'"
+            ).fetchone()
+            self.assertEqual(vat_law["document_no"], "中华人民共和国主席令第四十一号")
+            self.assertEqual(vat_law["publish_date"], "2024-12-25")
+            self.assertEqual(vat_law["effective_from"], "2026-01-01")
+            self.assertEqual(vat_law["validity_status"], "in_force")
+
+            p12 = db.execute(
+                "SELECT publish_date, effective_from, effective_to, validity_status FROM Policy WHERE policy_id='migration:policy:0e6903ab49e65e284d9a8b2aa294fba6'"
+            ).fetchone()
+            self.assertEqual(p12["publish_date"], "2023-08-02")
+            self.assertEqual(p12["effective_from"], "2023-01-01")
+            self.assertEqual(p12["effective_to"], "2027-12-31")
+            self.assertEqual(p12["validity_status"], "in_force")
+
+            # TaxRule, Relationship, and needs_review clauses must be untouched
+            rules_after = dict(
+                db.execute("SELECT review_status, count(*) FROM TaxRule GROUP BY review_status").fetchall()
+            )
+            rels_after = dict(
+                db.execute("SELECT review_status, count(*) FROM Relationship GROUP BY review_status").fetchall()
+            )
+            nr_after = db.execute("SELECT count(*) FROM Clause WHERE extraction_status='needs_review'").fetchone()[0]
+            self.assertEqual(rules_after, rules_before)
+            self.assertEqual(rels_after, rels_before)
+            self.assertEqual(nr_after, nr_before)
+
+            # Second apply must be strictly idempotent
+            with db:
+                second = apply_overlay(db, self.overlay)
+            self.assertEqual(second["policies_updated"], 0)
+            self.assertEqual(second["fields_backfilled"], 0)
+            self.assertEqual(second["clauses_marked_verified"], 0)
+            self.assertEqual(second["reviews_inserted"], 0)
+            self.assertEqual(second["skipped_already_applied"], len(self.overlay["entries"]))
+        finally:
+            db.close()
+            tmp.cleanup()
+
+    def test_03_human_review_is_never_overwritten(self):
+        tmp, db = self._fresh_db()
+        try:
+            target = next(e for e in self.overlay["entries"] if e["short_id"] == "SH-UMT-2021-5")
+            pid = target["policy_id"]
+            with db:
+                db.execute(
+                    "UPDATE Policy SET validity_status='partially_modified' WHERE policy_id=?",
+                    (pid,),
+                )
+                db.execute(
+                    "INSERT INTO PolicyReview VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        "human-review-sentinel",
+                        pid,
+                        target["file_sha256"],
+                        "{}",
+                        "unknown",
+                        None,
+                        None,
+                        json.dumps({"note": "human review"}),
+                        "real-human-reviewer",
+                        "2026-12-22T00:00:00+00:00",
+                    ),
+                )
+            with db:
+                res = apply_overlay(db, self.overlay)
+            self.assertEqual(res["skipped_human_reviewed"], 1)
+            row = db.execute("SELECT validity_status FROM Policy WHERE policy_id=?", (pid,)).fetchone()
+            self.assertEqual(row["validity_status"], "partially_modified")
+        finally:
+            db.close()
+            tmp.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()
