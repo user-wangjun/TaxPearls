@@ -1,9 +1,27 @@
 """Rule-led, bounded graph retrieval; required conditions/exceptions are not top-k truncated."""
 from collections import deque
+import json
+from pathlib import Path
 from .common import by_id, rows, clause_record, candidate
 
 
 CHANGE_RELATIONS = {"AMENDS", "REPEALS", "INTERPRETS", "SUPPLEMENTS"}
+
+
+# These clause-level pointers are search leads, never approved legal bases.
+# Pin each to the source version so a resegmented document cannot silently
+# change which paragraph is shown for a check.
+_LINK_PATH = Path(__file__).resolve().parents[2] / "data/policy-expansion/rule_links.json"
+CONTEXT_LINKS = json.loads(_LINK_PATH.read_text(encoding="utf-8")) if _LINK_PATH.exists() else {}
+
+
+def linked_context(db, rule_code):
+    result = {}
+    for clause_id in CONTEXT_LINKS.get(rule_code, ()):
+        if db.execute("SELECT 1 FROM Clause WHERE clause_id=?", (clause_id,)).fetchone():
+            clause, policy = clause_record(db, clause_id)
+            result[clause_id] = candidate(clause, policy, "relation", reason="规则关联政策线索，待审核")
+    return result
 
 
 def rule_context(db, rule_id):

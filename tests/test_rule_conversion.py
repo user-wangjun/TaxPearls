@@ -34,6 +34,33 @@ class ConversionTests(unittest.TestCase):
         self.addCleanup(self.db.close)
         pg.sync_rules(self.db,list(RULES.values()))
 
+    def test_reviewed_legacy_accounts_require_complete_unambiguous_codes_and_names(self):
+        task = {'start_date': '2026-01-01', 'end_date': '2026-01-31'}
+        rows = [{'id': code, 'material_type': 'account_balance', 'account_code': code,
+                 'account_name': label} for code, label in [
+                     ('5101', '主营业务收入'), ('5102', '其他业务收入'),
+                     ('21710101', '进项税额'), ('21710105', '销项税额')]]
+
+        def bind(ids, name='营业收入', field='current_credit'):
+            return rule_bindings.binding(name, ids, field, 'sum', '逐项核对旧科目',
+                                         {'records': rows}, task, 'reviewer')
+
+        income = ['5101', '5102']
+        self.assertEqual(bind(income)['record_ids'], income)
+        bind(['21710101'], '账面.进项税额', 'current_debit')
+        bind(['21710105'], '账面.销项税额')
+        with self.assertRaises(ValueError):
+            bind(['5101'])
+        with self.assertRaises(ValueError):
+            bind(income, field='current_debit')
+        rows[1]['account_name'] = '其他业务支出'
+        with self.assertRaises(ValueError):
+            bind(income)
+        rows[1]['account_name'] = '其他业务收入'
+        rows.append(dict(rows[0], id='new', account_code='6001'))
+        with self.assertRaises(ValueError):
+            bind(income)
+
     def test_small_scale_special_invoice_binding_rechecks_ticket_type(self):
         name = '小规模.开具专票不含税销售额'
         definition = conversion.compile_rule(RULES['R-025'])['bases'][name]

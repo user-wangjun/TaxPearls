@@ -33,6 +33,9 @@ class PublicKnowledgeStartupTests(unittest.TestCase):
         package = Path(__file__).resolve().parents[1] / 'data/public-policy/snapshot.json.gz'
         with gzip.open(package, 'rt', encoding='utf-8') as stream:
             tables = json.load(stream)['tables']
+        with gzip.open(package.parents[1] / 'policy-expansion/snapshot.json.gz', 'rt', encoding='utf-8') as stream:
+            for table, rows in json.load(stream)['tables'].items():
+                tables[table].extend(rows)
         policies = {row['policy_id'] for row in tables['Policy']}
         clauses = {row['clause_id'] for row in tables['Clause']}
         rule_codes = {row['rule_code'] for row in tables['TaxRule'] if row.get('conversion_json')}

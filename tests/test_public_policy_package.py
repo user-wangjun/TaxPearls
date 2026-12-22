@@ -36,12 +36,14 @@ class ContainerPublicPolicyPackageTests(unittest.TestCase):
                             target = target/source.name
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(source, target)
-            package = image_root/'data/public-policy/snapshot.json.gz'
-            self.assertTrue(package.is_file(), 'Container is missing the public policy snapshot required at startup')
-            payload = load_package(package, image_root)
-            manifest = json.loads((image_root/'data/public-policy/manifest.json').read_text(encoding='utf-8'))
-            self.assertEqual(len(payload['originals']), manifest['original_file_count'])
-            self.assertEqual(len(payload['tables']['Policy']), manifest['table_counts']['Policy'])
+            for folder in ('public-policy', 'policy-expansion'):
+                with self.subTest(folder=folder):
+                    package = image_root / 'data' / folder / 'snapshot.json.gz'
+                    self.assertTrue(package.is_file(), 'Container is missing a policy snapshot required at startup')
+                    payload = load_package(package, image_root)
+                    manifest = json.loads(package.with_name('manifest.json').read_text(encoding='utf-8'))
+                    self.assertEqual(len(payload['originals']), manifest['original_file_count'])
+                    self.assertEqual(len(payload['tables']['Policy']), manifest['table_counts']['Policy'])
 
 
 class CitationDeliveryTests(unittest.TestCase):
