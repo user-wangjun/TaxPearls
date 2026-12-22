@@ -3003,7 +3003,10 @@
           "sha256": "0a782bf833f153b78bcb3fd06e3c0108b6281b1ba7ff74d2b4183ce842ddd010",
           "bytes": 55808,
           "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qysds/202501/P020250117380478676567.doc",
-          "label": "P020250117380478676567.doc"
+          "label": "P020250117380478676567.doc",
+          "text_path": "上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定_附件1.txt",
+          "text_sha256": "12e25aa1b7625d341050c37dd1650d014f21213d2386df61cf47f59fd0c6b6d3",
+          "text_chars": 4961
         }
       ],
       "embedded_assets": [],
@@ -9943,7 +9946,18 @@
       "page_validity_observed": [
         "全文有效"
       ],
-      "attachments": [],
+      "attachments": [
+        {
+          "path": "广东补充/GD-YJ-DBF-GUIDE-2025_图解.png",
+          "sha256": "fa341fb5bfffa0974e52feff3f93f2984ce245f2b83f81e79a87bcbc124a22dd",
+          "bytes": 4487144,
+          "source_url": "https://guangdong.chinatax.gov.cn/gdsw/tjss/2025-07/29/662e6e7bfeaa42ebb5f6322d50c711df/images/20250729105407845.png",
+          "label": "官方图解（内嵌图片）",
+          "text_path": "广东补充/GD-YJ-DBF-GUIDE-2025_图解.txt",
+          "text_sha256": "72a7180c5db0efabe779ae753e62ed241503413b21c74fda24d8d52caaadf8fc",
+          "text_chars": 947
+        }
+      ],
       "embedded_assets": [],
       "scope": {
         "conditions": [
@@ -9984,10 +9998,105 @@
           "深圳市为计划单列市，单独核验深圳口径；上海企业不适用"
         ],
         "human_review_status": "pending",
-        "ocr_used": false,
+        "ocr_used": true,
         "content_gaps": [
-          "官方页面正文为图解长图PNG（800x6453），未做OCR，当前仅保留原始HTML与说明占位，不得直接作为规范性条款引用。"
+          "已归档图解并核对主要文字，插画、界面截图及对话未逐字收录。仅作办税参考。"
         ],
+        "collection_tool": "scripts/collect_policy_expansion.py",
+        "verification_note": "直接从官方HTTPS页面抓取原始字节并计算SHA-256；条款与效力待人工专业复核。"
+      },
+      "review_status": "原文收集与文本核验；尚未完成人工适用性审查",
+      "approved_for_business_decisions": false,
+      "policy_applicability_review": "pending"
+    },
+    {
+      "id": "GD-SZ-DEED-2004",
+      "title": "深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）",
+      "classification": "契税",
+      "tax_types": [
+        "契税"
+      ],
+      "domain": "税收",
+      "legal_level": "规范性文件",
+      "edition": "仅限深圳市（计划单列市独立口径），基于原契税暂行条例制定，须结合2021年契税法核验",
+      "legal_document_date": "2004-03-22",
+      "version_effective_from": "2004-01-01",
+      "version_effective_to_exclusive": null,
+      "region_code": "CN-44-SZ",
+      "source_url": "https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html",
+      "resolved_url": "https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html",
+      "fetched_at": "2026-12-22T17:18:45+08:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "download_status": "downloaded",
+      "raw_path": "广东补充/GD-SZ-DEED-2004_深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）.html",
+      "raw_sha256": "e3cb42c0085ec374f3a2f6a0e8fc6bca45d3eeca4e1cd52e4a2c0d70e5a24656",
+      "raw_bytes": 47278,
+      "encoding": "UTF-8",
+      "text_path": "广东补充/GD-SZ-DEED-2004_深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）.txt",
+      "text_sha256": "2576e01816c0c93836c095a60824f7eb384ca75493494fd1669bfc5f01f0ee43",
+      "text_chars": 3920,
+      "text_line_count": 76,
+      "extractor_selector": ".news_cont_d_wrap",
+      "page_metadata": {
+        "viewport": "width=device-width,initial-scale=1.0",
+        "SiteName": "深圳市人民政府门户网站",
+        "SiteDomain": "www.sz.gov.cn/",
+        "SiteIDCode": "4403000016",
+        "ColumnName": "2004年第13期（总第383期）",
+        "ColumnDescription": "2004年第13期（总第383期）深圳市人民政府公报",
+        "ColumnKeywords": "深圳市人民政府公报，政府公报，2004年第13期深圳市人民政府公报，383期深圳市人民政府公报",
+        "ColumnType": "公报",
+        "ArticleTitle": "深圳市财政局关于契税征收管理若干具体事项的通知",
+        "pubDate": "2004-03-22",
+        "ContentSource": "深圳市财政局"
+      },
+      "page_validity_observed": [
+        "待核验"
+      ],
+      "attachments": [],
+      "embedded_assets": [],
+      "scope": {
+        "conditions": [
+          "深圳市为计划单列市，税收征管具有独立执行口径"
+        ],
+        "evidence": "官方原文归档 广东补充/GD-SZ-DEED-2004_深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）.html；采集时间 2026-12-22T17:18:45+08:00",
+        "included_regions": [
+          "CN-44-SZ"
+        ]
+      },
+      "date_evidence": {
+        "publish_date": "2004-03-22",
+        "effective_from": "2004-01-01",
+        "effective_to": null,
+        "applicable_period": "仅限深圳市（计划单列市独立口径），基于原契税暂行条例制定，须结合2021年契税法核验",
+        "observed_validity_status": "待核验",
+        "page_validity_observed": [
+          "待核验"
+        ],
+        "page_header_observed": {},
+        "status_evidence": "依据官方页面(https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html)正文与元数据核验；SQLite入库保持unverified待人工复核"
+      },
+      "source_metadata": {
+        "batch": "guangdong",
+        "priority": "P2",
+        "document_type": "历史失效文件",
+        "document_no": "深财〔2004〕7号",
+        "issuer": "深圳市财政局",
+        "joint_issuers": [],
+        "applicable_taxpayers": [
+          "深圳市契税纳税人"
+        ],
+        "applicable_industries": [
+          "全行业"
+        ],
+        "special_zone_only": true,
+        "exceptions": [
+          "不得推广至广东其他地市或上海企业"
+        ],
+        "human_review_status": "pending",
+        "ocr_used": false,
+        "content_gaps": [],
         "collection_tool": "scripts/collect_policy_expansion.py",
         "verification_note": "直接从官方HTTPS页面抓取原始字节并计算SHA-256；条款与效力待人工专业复核。"
       },
@@ -9996,14 +10105,7 @@
       "policy_applicability_review": "pending"
     }
   ],
-  "fetch_failures": [
-    {
-      "id": "GD-SZ-DEED-2004",
-      "url": "https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html",
-      "error": "<urlopen error [Errno 104] Connection reset by peer>",
-      "fetched_at": "2026-12-22T16:29:55+08:00"
-    }
-  ],
+  "fetch_failures": [],
   "graph_preparation": {
     "format": "policy-corpus-v1",
     "schema_version": 1,

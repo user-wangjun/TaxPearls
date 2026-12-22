@@ -15,6 +15,15 @@ FIELDS = {
 }
 
 
+# Reviewed legacy accounts must match by both code and name. Never infer a
+# missing cost account or mix account systems within the same metric.
+LEGACY_ACCOUNTS = {
+    "营业收入": {"5101": "主营业务收入", "5102": "其他业务收入"},
+    "账面.销项税额": {"21710105": "销项税额"},
+    "账面.进项税额": {"21710101": "进项税额"},
+}
+
+
 def source_kind(name):
     if name in config.ACCOUNT_MAP:
         return 'account_balance'
@@ -43,7 +52,15 @@ def binding(name, ids, field, aggregation, basis, processing, task, reviewer):
         raise ValueError('科目取数借贷方向与原规则定义不符。')
     if name in config.ACCOUNT_MAP:
         codes=[catalog[i].get('account_code') for i in ids]
-        if set(codes)!=set(config.ACCOUNT_MAP[name]['accounts']) or len(codes)!=len(set(codes)):
+        standard = set(config.ACCOUNT_MAP[name]['accounts'])
+        legacy = LEGACY_ACCOUNTS.get(name, {})
+        legacy_match = (
+            set(codes) == set(legacy)
+            and all(catalog[i].get('account_name') == legacy[catalog[i]['account_code']] for i in ids)
+            and not any(r.get('material_type') == kind and r.get('account_code') in standard
+                        for r in catalog.values())
+        )
+        if len(codes) != len(set(codes)) or (set(codes) != standard and not legacy_match):
             raise ValueError('原规则要求的科目须完整且各取一次，不能遗漏科目或混选父子级重复汇总。')
     if kind=='invoice_detail':
         direction = 'output' if ('销项' in name or '开具' in name) else 'input'

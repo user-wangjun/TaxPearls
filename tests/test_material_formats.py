@@ -367,6 +367,16 @@ class FormatContainers(unittest.TestCase):
         with self.assertRaises(materials.InputError):
             formats.validate('a.pdf', pdf() + b'<script>test</script>')
 
+    def test_worksheet_cell_budget_is_limited_to_workbook_data(self):
+        start = b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        rows = b'<row><c><v>1</v></c><c><v>2</v></c></row>' * 21000
+        cells = start + b'<sheetData>' + rows + b'</sheetData></worksheet>'
+        formats.xml_root(cells, worksheet=True)
+        with self.assertRaisesRegex(materials.InputError, '节点'):
+            formats.xml_root(cells)
+        with self.assertRaisesRegex(materials.InputError, '节点'):
+            formats.xml_root(start + b'<ext/>' * 100000 + b'</worksheet>', worksheet=True)
+
     def test_utf16_entities_and_deep_xml_are_rejected(self):
         entity = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///not-read">]><x>&e;</x>'
         for encoding in ['utf-8', 'utf-16']:

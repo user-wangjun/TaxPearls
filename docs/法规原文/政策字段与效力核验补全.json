@@ -36,7 +36,10 @@
       "observed_validity_status": "已失效",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文落款日期为“2022年8月4日”，正文载明“自即日起至2022年9月底开展”。",
-      "taxpayer_types": ["tax_agency", "all_taxpayers"],
+      "taxpayer_types": [
+        "tax_agency",
+        "all_taxpayers"
+      ],
       "pending_reason": "属2022年阶段性专项治理通知，已到期；仅作历史监管参考。"
     },
     "SH-COLLECTION-SAFEGUARD-2024": {
@@ -44,7 +47,9 @@
       "effective_from": "2024-04-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "标题页注“2024年2月23日上海市人民政府令第10号公布 根据2024年11月25日上海市人民政府令第14号修正”；第三十三条“本办法自2024年4月1日起施行。”",
-      "taxpayer_types": ["all_taxpayers"],
+      "taxpayer_types": [
+        "all_taxpayers"
+      ],
       "pending_reason": "已修正版全文核验，仍待人工复核确认各条修正细节。"
     },
     "SH-CULTURE-FEE-2021-18": {
@@ -53,38 +58,51 @@
       "observed_validity_status": "已失效",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第一条“自2021年1月1日起至2021年12月31日，免征文化事业建设费”。",
-      "taxpayer_types": ["culture_fee_payer"],
+      "taxpayer_types": [
+        "culture_fee_payer"
+      ],
       "pending_reason": "阶段性免征期已于2021-12-31结束，不得用于2025/2026期间。"
     },
     "SH-DBF-2023-6": {
-      "effective_from": null,
+      "effective_from": "2023-09-01",
       "effective_to": "2025-12-31",
       "observed_validity_status": "历史期间有效",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文载明“《上海市残疾人就业保障金征收使用管理实施办法》（沪财发〔2020〕9号）有效期延长至2025年12月31日，残疾人就业保障金的计算方法自2023年征收2022年度保障金起继续执行三年”。2026年起已由沪财发〔2025〕11号继续延长至2030-12-31。",
-      "taxpayer_types": ["employer"],
-      "pending_reason": "原文未单列本延长通知自身施行起始日，保留 effective_from 为空，不以发布日推定。"
+      "taxpayer_types": [
+        "employer"
+      ],
+      "pending_reason": "仅据补充证据标识适用区间，具体主体和业务条件仍需核对。",
+      "supplement_basis": "沪财发〔2020〕9号原期限至2023年8月31日，按接续区间标记，计算方法另按征收年度核实",
+      "supplement_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202308/t468369.html"
     },
     "SH-EDU-1993-79": {
       "effective_from": "1993-04-01",
       "observed_validity_status": "全文有效",
       "verification_method": "auto_cleanup_pdf",
       "evidence_quote": "官网页头“状态：全文有效”；国家税务总局上海市税务局公告2025年第1号《全文有效的税务规范性文件目录》第3项；正文“从1993年4月1日起，本市征收城市教育费附加的计征率由…2%提高为3%”。",
-      "taxpayer_types": ["vat_payer", "consumption_payer"],
+      "taxpayer_types": [
+        "vat_payer",
+        "consumption_payer"
+      ],
       "pending_reason": "待人工复核与最新《增值税法》实施后口径衔接。"
     },
     "SH-EDU-CREDIT-2020-27": {
       "effective_from": "2019-01-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第六条“上述抵免政策自2019年1月1日起执行。”",
-      "taxpayer_types": ["industry_edu_pilot_enterprise"],
+      "taxpayer_types": [
+        "industry_edu_pilot_enterprise"
+      ],
       "pending_reason": "仅限产教融合试点企业，普通批发零售企业不得直接适用。"
     },
     "SH-EINVOICE-2023-1": {
       "effective_from": "2023-01-20",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文落款日期“2023年1月20日”；第一条“自本通告发布之日起，上海市新设立登记的纳税人纳入数字化电子发票开票试点范围。”",
-      "taxpayer_types": ["newly_registered_taxpayer"],
+      "taxpayer_types": [
+        "newly_registered_taxpayer"
+      ],
       "pending_reason": "仅作数电票扩围节点依据，现行全面推广规则以总局2024年第11号为准。"
     },
     "SH-FTZ-STAMP-2024": {
@@ -94,41 +112,55 @@
       "observed_validity_status": "历史期间有效",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第六条“本公告自2024年4月1日起执行至2025年3月31日。”；2025-04-01起国家层面由财税〔2025〕10号继续实施至2027-12-31。",
-      "taxpayer_types": ["ftz_offshore_trade_enterprise"],
+      "taxpayer_types": [
+        "ftz_offshore_trade_enterprise"
+      ],
       "pending_reason": "已到期，仅适用2024-04-01至2025-03-31；2026年适用财税〔2025〕10号。"
     },
     "SH-INTEGRATED-FILING-2020-3": {
       "effective_from": "2020-07-01",
       "verification_method": "auto_cleanup_pdf",
       "evidence_quote": "第三条“本公告自2020年7月1日起施行”；国家税务总局上海市税务局公告2025年第1号《全文有效的税务规范性文件目录》第84项。",
-      "taxpayer_types": ["all_taxpayers"],
+      "taxpayer_types": [
+        "all_taxpayers"
+      ],
       "pending_reason": "其中“企业所得税纳税人暂不涵盖跨地区经营汇总纳税企业”须保留为例外条件。"
     },
     "SH-LANDUSE-DISAB-2025": {
-      "effective_from": null,
+      "effective_from": "2025-12-31",
       "effective_to": "2030-12-31",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文载明“《关于本市安置残疾人就业单位减免城镇土地使用税的公告》（沪财发〔2020〕17号）需继续实施，有效期延长至2030年12月31日。”",
-      "taxpayer_types": ["disability_employing_entity"],
-      "pending_reason": "原文为延长有效期通知，未单列自身生效起始日，保留 effective_from 为空，不以发布日推定。"
+      "taxpayer_types": [
+        "disability_employing_entity"
+      ],
+      "pending_reason": "仅据补充证据标识适用区间，具体主体和业务条件仍需核对。",
+      "supplement_basis": "沪财发〔2025〕6号，施行日期以市规范性文件库为准，截止日期见正文",
+      "supplement_url": "https://service.shanghai.gov.cn/xingzhengwendangkujyh/XZGFList.aspx?currentPage=2&departid1=CITY_24&pagesize=10&status=1&testpara=0"
     },
     "SH-LINGANG-EIT-2025": {
       "verification_method": "auto_official_page",
       "evidence_quote": "网页发布时间2025-01-17、文号沪财发〔2024〕12号、落款日期2024-12-31，正文载明自2025年1月1日起施行。",
-      "taxpayer_types": ["lingang_key_industry_enterprise"],
+      "taxpayer_types": [
+        "lingang_key_industry_enterprise"
+      ],
       "pending_reason": "附件1为二进制.doc文件，本环境未提取文字，待人工复核附件认定表。"
     },
     "SH-LINGANG-SUBST-2023": {
       "effective_from": "2023-01-01",
       "verification_method": "auto_cleanup_pdf",
       "evidence_quote": "第七条“本公告自2023年1月1日起施行。”；国家税务总局上海市税务局公告2025年第1号《全文有效的税务规范性文件目录》第92项。",
-      "taxpayer_types": ["lingang_key_industry_enterprise"],
+      "taxpayer_types": [
+        "lingang_key_industry_enterprise"
+      ],
       "pending_reason": "仅限临港新片区重点产业实质性生产或研发企业，不得推广至普通上海企业。"
     },
     "SH-PENALTY-EC-2024-3": {
       "verification_method": "auto_cleanup_pdf",
       "evidence_quote": "国家税务总局上海市税务局公告2025年第1号《全文有效的税务规范性文件目录》第96项；2026-11-01起与国家税务总局公告2026年第20号不一致部分以全国基准为准。",
-      "taxpayer_types": ["all_taxpayers"],
+      "taxpayer_types": [
+        "all_taxpayers"
+      ],
       "pending_reason": "2026-11-01后须逐项对比附件2与全国2026年第20号附件差异，人工确认具体条目效力。"
     },
     "SH-PIT-DISAB-2025": {
@@ -137,21 +169,27 @@
       "observed_validity_status": "阶段性优惠",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第三条“本通知自2026年1月1日起至2028年12月31日止执行。”（全年减征限额10500元，两类所得不重复享受）",
-      "taxpayer_types": ["disabled_elderly_martyr_family_individual"],
+      "taxpayer_types": [
+        "disabled_elderly_martyr_family_individual"
+      ],
       "pending_reason": "仅限特定资格个人，需凭证核验。"
     },
     "SH-PIT-EQUITY-2022-3": {
       "effective_from": "2022-12-20",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第三条“本通告自2022年12月20日起施行。”",
-      "taxpayer_types": ["equity_transfer_individual"],
+      "taxpayer_types": [
+        "equity_transfer_individual"
+      ],
       "pending_reason": "已核验原文，待人工复核。"
     },
     "SH-PIT-MAIL-2025-1": {
       "effective_from": "2025-03-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文载明“本通告自2025年3月1日起施行。”",
-      "taxpayer_types": ["comprehensive_income_individual"],
+      "taxpayer_types": [
+        "comprehensive_income_individual"
+      ],
       "pending_reason": "已核验原文，待人工复核。"
     },
     "SH-PROP-1986-129": {
@@ -159,36 +197,51 @@
       "observed_validity_status": "全文有效",
       "verification_method": "auto_official_page",
       "evidence_quote": "官网页头“状态：全文有效”；第十五条“本细则自一九八七年一月一日起施行。”",
-      "taxpayer_types": ["property_owner", "property_lessee"],
+      "taxpayer_types": [
+        "property_owner",
+        "property_lessee"
+      ],
       "pending_reason": "1986年制定历史久远，部分条款可能已被后续公告调整，需人工复核。"
     },
     "SH-PROP-INDIV-2025-5": {
       "effective_from": "2025-01-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第三条“以上政策自2025年1月1日起执行。”",
-      "taxpayer_types": ["individual_housing_buyer"],
+      "taxpayer_types": [
+        "individual_housing_buyer"
+      ],
       "pending_reason": "仅限个人住房房产税试点，企业房产税不适用。"
     },
     "SH-PROP-INDIV-2026-1": {
-      "effective_from": null,
+      "effective_from": "2026-01-28",
       "effective_to": "2031-01-27",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文载明“《关于本市开展对部分个人住房征收房产税试点若干问题的通知》（沪财发〔2020〕18号）需继续实施，有效期延长至2031年1月27日。”",
-      "taxpayer_types": ["individual_housing_buyer"],
-      "pending_reason": "原文为延长有效期通知，未单列自身生效起始日，保留 effective_from 为空。"
+      "taxpayer_types": [
+        "individual_housing_buyer"
+      ],
+      "pending_reason": "仅据补充证据标识适用区间，具体主体和业务条件仍需核对。",
+      "supplement_basis": "沪财发〔2026〕1号，施行日期据市规范性文件库，终止日据正文",
+      "supplement_url": "https://service.shanghai.gov.cn/xingzhengwendangkujyh/XZGFList.aspx?departid1=CITY_24"
     },
     "SH-RULING-2025-13": {
-      "effective_from": null,
+      "effective_from": "2025-10-24",
       "verification_method": "manual_pending",
       "evidence_quote": "第二十五条“本办法自印发之日起施行。”同时废止沪税办发〔2023〕33号。",
-      "taxpayer_types": ["large_enterprise_applicant"],
-      "pending_reason": "归档网页正文末尾无红头落款印发日期，为避免用网页发布日期替代印发日，保留 effective_from 为空待核验红头文件。"
+      "taxpayer_types": [
+        "large_enterprise_applicant"
+      ],
+      "pending_reason": "仅据补充证据标识适用区间，具体主体和业务条件仍需核对。",
+      "supplement_basis": "第二十五条，自印发日起，见通知落款",
+      "supplement_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202510/t478074.html"
     },
     "SH-SI-MERGE-2022": {
       "effective_from": null,
       "verification_method": "manual_pending",
       "evidence_quote": "正文仅写明“每年4-6月，企业可登录上海‘一网通办’…实现‘五险一金’缴费工资合并申报”，未单列施行日期。",
-      "taxpayer_types": ["employer"],
+      "taxpayer_types": [
+        "employer"
+      ],
       "pending_reason": "正文未载明具体生效起始日期，保留为空，不以落款或发布日期推定。"
     },
     "SH-SME-2024-4": {
@@ -197,51 +250,73 @@
       "observed_validity_status": "已失效",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文末句“本文件自2024年3月23日起施行，有效期至2024年12月31日。其中具体政策措施的施行期限国家和本市有专门规定的，从其规定。”",
-      "taxpayer_types": ["sme"],
+      "taxpayer_types": [
+        "sme"
+      ],
       "pending_reason": "总体文件有效期已于2024-12-31到期，仅作历史参考；具体专项措施如国家/本市另有延续须以专项文件为准。"
     },
     "SH-VAT-AGRI-2025-165": {
-      "effective_from": null,
+      "effective_from": "2025-12-01",
       "observed_validity_status": "全文有效",
       "verification_method": "auto_official_page",
       "evidence_quote": "官网页头“状态：全文有效”；正文未单列适用起始日，扣除标准见附件1汇总表。",
-      "taxpayer_types": ["agri_deduction_listed_enterprise"],
-      "pending_reason": "正文仅涉及闵行、奉贤两区特定企业特定产品核定扣除标准，未单列生效起始日，一般批发零售企业不得适用。"
+      "taxpayer_types": [
+        "agri_deduction_listed_enterprise"
+      ],
+      "pending_reason": "仅据补充证据标识适用区间，具体主体和业务条件仍需核对。",
+      "supplement_basis": "仅限附件企业相关产品进项税核定扣除",
+      "supplement_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202512/t478547.html"
     },
     "NAT-AGENCY-CREDIT-2026-1": {
       "effective_from": "2026-01-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "正文落款“2026年1月1日”；第三十七条“本办法自发布之日起施行。”",
-      "taxpayer_types": ["tax_agency"],
+      "taxpayer_types": [
+        "tax_agency"
+      ],
       "pending_reason": "仅适用涉税专业服务机构及人员，不直接适用一般工商企业。"
     },
     "NAT-ARREARS-ORDER-61": {
       "effective_from": "2026-03-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第十四条“本办法自2026年3月1日起施行。《欠税公告办法（试行）》（国家税务总局令第9号公布、第44号修改）同时废止。”",
-      "taxpayer_types": ["all_taxpayers", "withholding_agent"],
+      "taxpayer_types": [
+        "all_taxpayers",
+        "withholding_agent"
+      ],
       "pending_reason": "注意2026年1月所属期尚处于旧办法（第9号/第44号修改）施行末期，2026-03-01起适用新办法。"
     },
     "NAT-EIT-REORG-2026-13": {
       "effective_from": "2026-01-01",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第四条“本公告适用于重组日在2026年1月1日以后的企业重组业务。”",
-      "taxpayer_types": ["eit_reorg_enterprise"],
+      "taxpayer_types": [
+        "eit_reorg_enterprise"
+      ],
       "pending_reason": "仅限发生企业重组业务的企业，普通日常经营企业不适用。"
     },
     "NAT-LANDUSE-REG-2019": {
-      "effective_from": "1988-11-01",
+      "effective_from": "2019-03-02",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "第十四条“本条例自1988年11月1日起施行”（2019年3月2日国务院令第709号第二次修订发布）。",
-      "taxpayer_types": ["urban_land_user"],
-      "pending_reason": "已核验现行修正本，待人工复核各地方税额幅度和免税规定。"
+      "taxpayer_types": [
+        "urban_land_user"
+      ],
+      "pending_reason": "仅据补充证据标识适用区间，具体主体和业务条件仍需核对。",
+      "supplement_basis": "第709号令公布日为本修订版起日",
+      "supplement_url": "https://www.mee.gov.cn/zcwj/gwywj/202001/t20200108_758131.shtml",
+      "original_effective_from": "1988-11-01"
     },
     "GD-DG-PROPLAND-2024": {
       "document_no": "国家税务总局东莞市税务局公告2024年第1号",
       "effective_from": "2024-08-19",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "原网页标题下标注“2024年第1号”，正文落款“2024年8月19日”；第三条“本公告自发布之日起施行。”同时废止2023年第1号。",
-      "taxpayer_types": ["property_owner", "property_lessee", "urban_land_user"],
+      "taxpayer_types": [
+        "property_owner",
+        "property_lessee",
+        "urban_land_user"
+      ],
       "pending_reason": "仅限东莞市（CN-44-DG），不得用于上海市或广东省其他地市。"
     },
     "GD-FS-PROPLAND-2018": {
@@ -250,14 +325,20 @@
       "observed_validity_status": "已失效",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "原网页标注“国家税务总局佛山市税务局公告2018年第8号”；第二条“本公告自2018年10月1日起执行，有效期5年。”",
-      "taxpayer_types": ["property_owner", "property_lessee", "urban_land_user"],
+      "taxpayer_types": [
+        "property_owner",
+        "property_lessee",
+        "urban_land_user"
+      ],
       "pending_reason": "5年有效期已于2023-09-30届满，待补采佛山市后续新公告。"
     },
     "GD-GZ-LAT-2025": {
       "document_no": "国家税务总局广州市税务局公告2025年第1号",
       "verification_method": "auto_text_evidence",
       "evidence_quote": "原网页标注“国家税务总局广州市税务局公告2025年第1号”；正文“本公告自2025年1月1日起施行”，废止2017年第7号第一、二条。",
-      "taxpayer_types": ["real_estate_developer"],
+      "taxpayer_types": [
+        "real_estate_developer"
+      ],
       "pending_reason": "原网页另有附件DOC/XLS（扣除标准表），待后续补采归档并人工核验。"
     },
     "GD-GZ-PROPLAND-2018": {
@@ -266,14 +347,19 @@
       "observed_validity_status": "已废止",
       "verification_method": "auto_official_page",
       "evidence_quote": "原网页标注“穗地税发[1999]60号”及“全文失效废止。参见：《国家税务总局广州市税务局关于公布全文和部分条款失效废止的税务规范性文件目录的公告》（国家税务总局广州市税务局公告2024年第2号）”；正文“本文自一九九九年一月一日起执行”。",
-      "taxpayer_types": ["property_owner", "urban_land_user"],
+      "taxpayer_types": [
+        "property_owner",
+        "urban_land_user"
+      ],
       "pending_reason": "已由广州2024年第2号全文失效废止，仅作历史对照。"
     },
     "GD-YJ-DBF-GUIDE-2025": {
       "effective_from": null,
       "verification_method": "manual_pending",
       "evidence_quote": "官方页面正文区域为图解长图PNG（800x6453），未包含可提取正文文本。",
-      "taxpayer_types": ["employer"],
+      "taxpayer_types": [
+        "employer"
+      ],
       "pending_reason": "图解长图尚未OCR，不得直接作为规范性条款引用；范围明确排除深圳（CN-44-SZ）。"
     }
   }

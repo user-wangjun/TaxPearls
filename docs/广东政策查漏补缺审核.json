@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:15:42+08:00",
+  "generated_at": "2026-12-23T00:14:54+08:00",
   "scope": "P2 广东省既有92份政策查漏补缺审核及广州/深圳/东莞/佛山地市级补充",
   "baseline_gd_count": 92,
   "baseline_region_code_counts": {
@@ -17,12 +17,13 @@
   "baseline_2025_plus_count": 1,
   "baseline_missing_effective_from": 52,
   "baseline_city_level_count": 0,
-  "new_guangdong_supplements_count": 6,
+  "new_guangdong_supplements_count": 7,
   "new_guangdong_by_region_code": {
     "CN-44-DG": 2,
     "CN-44-FS": 1,
     "CN-44-GZ": 2,
-    "CN-44": 1
+    "CN-44": 1,
+    "CN-44-SZ": 1
   },
   "shenzhen_boundary_note": "深圳市（CN-44-SZ）为计划单列市，具有独立税务执法及地方口径；本轮直接访问 shenzhen.chinatax.gov.cn 超时/连接失败，已从 www.sz.gov.cn 归档契税历史通知并明确标注独立口径与待补缺口；广东省级非税指引（GD-YJ-DBF-GUIDE-2025）已通过 excluded_regions=['CN-44-SZ'] 隔离。",
   "guangdong_remaining_gaps": [
@@ -110,6 +111,19 @@
       "observed_validity_status": "全文有效",
       "source_url": "https://guangdong.chinatax.gov.cn/gdsw/tjss/2025-07/29/content_662e6e7bfeaa42ebb5f6322d50c711df.shtml",
       "raw_sha256": "6b019d04107f7048918e89769f382ab0cab2169eef228a408c4f699ac31fbf6c"
+    },
+    {
+      "id": "GD-SZ-DEED-2004",
+      "title": "深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）",
+      "region_code": "CN-44-SZ",
+      "classification": "契税",
+      "document_type": "历史失效文件",
+      "publish_date": "2004-03-22",
+      "effective_from": "2004-01-01",
+      "effective_to": null,
+      "observed_validity_status": "待核验",
+      "source_url": "https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html",
+      "raw_sha256": "e3cb42c0085ec374f3a2f6a0e8fc6bca45d3eeca4e1cd52e4a2c0d70e5a24656"
     }
   ],
   "baseline_gd_audit": [

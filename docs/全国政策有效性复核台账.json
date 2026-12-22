@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:15:42+08:00",
+  "generated_at": "2026-12-23T00:14:54+08:00",
   "scope": "P1 全国性政策有效性复核（60份基线CN政策）及本次新增全国补充政策清单",
   "baseline_cn_count": 60,
   "baseline_missing_publish_date": 44,
@@ -1177,7 +1177,7 @@
       "document_no": "国务院令第709号修订",
       "classification": "城镇土地使用税",
       "publish_date": "2019-03-02",
-      "effective_from": "1988-11-01",
+      "effective_from": "2019-03-02",
       "effective_to": null,
       "observed_validity_status": "全文有效",
       "special_zone_only": false,

@@ -50,18 +50,15 @@ LAW_PATTERNS = [
 # (verified against actual policy IDs and clause keywords)
 EXPANSION_SUPPLEMENTS: dict[str, list[tuple[str, str, str]]] = {
     "R-001": [("NAT-VAT-RETURN-2026-24", "增值税及附加税费申报表", "2027年起统一新表（2026-01所属期用2026年第6号）"), ("SH-VAT-2026-1", "申报", "上海市增值税及附加税费申报试点（2026-06-05起）")],
-    "R-002": [("NAT-VAT-2026-13", "进项税额抵扣", "2026年1月1日起一般纳税人进项抵扣口径"), ("NAT-VAT-2026-15", "长期资产", "2026年1月1日起单项长期资产原值超500万进项调整")],
+    "R-002": [("NAT-VAT-2026-13", "进项税额抵扣", "2026年1月1日起一般纳税人进项抵扣口径"), ("NAT-VAT-2026-15", "原值超过 500 万元", "2026年1月1日起单项长期资产原值超500万进项调整")],
     "R-004": [("SH-SI-BASE-2025", "37302", "上海市2025社保年度基数上下限（覆盖2026-01所属期）"), ("SH-SI-BASE-2026", "37731", "上海市2026社保年度基数上下限（2026-07-01起）"), ("SH-SI-MERGE-2022", "合并申报", "上海市五险一金缴费工资合并申报")],
-    "R-005": [("NAT-VAT-2026-14", "预征率", "跨地区建筑服务及不动产转让增值税预征税款口径")],
     "R-006": [("NAT-VAT-2026-13", "机动车销售统一发票", "2026年1月1日起机动车及旅客运输进项抵扣凭证"), ("NAT-VAT-2026-15", "原值超过 500 万元", "长期资产进项税额抵扣暂行办法")],
     "R-014": [("NAT-VAT-2026-13", "进项税额抵扣", "2026年进项税额抵扣及税率衔接")],
     "R-016": [("SH-EINVOICE-2023-1", "数字化电子发票", "上海市数电发票试点扩围"), ("SH-VAT-2026-1", "申报", "上海市增值税申报试点口径")],
-    "R-017": [("NAT-VAT-2026-13", "旅客运输", "2026年1月1日起扣税凭证及进项抵扣规定"), ("NAT-VAT-2026-15", "长期资产", "长期资产进项税额抵扣台账及调整")],
-    "R-018": [("SH-SI-BASE-2025", "37302", "上海市2025社保年度基数上限（覆盖2026-01）"), ("SH-PIT-DISAB-2025", "10500元", "上海市残孤烈个人所得税减征限额（2026-2028）")],
-    "R-019": [("SH-EINVOICE-2023-1", "数字化电子发票", "上海市数电票开票与领用管理")],
-    "R-025": [("NAT-VAT-2025-17", "3%", "个人销售住房增值税过渡政策（2026-01-01起）")],
-    "R-028": [("SH-VAT-2026-1", "留抵", "上海市增值税申报表试点填报口径")],
-    "R-029": [("NAT-VAT-2026-15", "原值超过 500 万元", "2026年长期资产混合用途进项税额调整"), ("NAT-VAT-2026-13", "进项税额抵扣", "2026年进项税额抵扣与不得抵扣口径")],
+    "R-017": [("NAT-VAT-ABNORMAL-2019-38", "异常", "异常凭证范围"), ("NAT-VAT-2026-13", "旅客运输", "2026年1月1日起扣税凭证及进项抵扣规定"), ("NAT-VAT-2026-15", "纳税人应当及时归集长期资产", "长期资产进项凭证归集与记录")],
+    "R-018": [("SH-SI-BASE-2025", "37302", "上海市2025社保年度基数上限（覆盖2026-01）"), ("SH-SI-MERGE-2022", "合并申报", "缴费工资申报口径")],
+    "R-028": [("SH-VAT-2026-1", "第 0B03 行“上期留抵税额”", "上海市增值税申报表试点填报口径")],
+    "R-029": [("NAT-VAT-2026-15", "取得长期资产并已抵扣进项税额后", "长期资产已抵扣后用途变化"), ("NAT-VAT-2026-15", "原值超过 500 万元", "长期资产混合用途进项税额调整"), ("NAT-VAT-2026-13", "进项税额抵扣", "2026年进项税额抵扣与不得抵扣口径")],
     "R-030": [("SH-UMT-2021-5", "百分之七", "上海市区城建税法定税率7%"), ("SH-UMT-2026-6", "沪财发〔2021〕5号", "上海市城建税公告延续执行"), ("SH-EDU-1993-79", "提高为3%", "上海市城市教育费附加计征率3%（经2025年第1号清理确认有效）"), ("SH-LEDU-2021-1", "征收率为2%", "上海市地方教育附加征收率2%"), ("SH-LEDU-2025-81", "2030年12月31日", "上海地方教育附加有效期延长至2030-12-31"), ("SH-LEDU-2026-3", "沪财发〔2021〕1号", "上海地方教育附加征收管理办法延续执行"), ("SH-SIXTWO-2019-10", "2021年12月31日", "历史六税两费文件（已失效，仅限2019-2021对比）")],
     "VAT-R01": [("NAT-VAT-RETURN-2026-24", "增值税及附加税费申报表", "2027年起统一增值税申报表（尚未生效）"), ("SH-EINVOICE-2023-1", "数字化电子发票", "上海市数电发票试点范围")],
 }
@@ -91,7 +88,7 @@ def find_policy(prefix: str, title_hint: str, base_p: dict, exp_p: dict) -> tupl
         for p in cands:
             if title_hint and (title_hint in p["title"] or title_hint in (p.get("document_no") or "")):
                 return p, source
-        return cands[0], source
+        return None, "ambiguous"
     return None, "missing"
 
 
@@ -104,7 +101,7 @@ def find_articles(policy_id: str, article_labels: list[str], clauses_map: dict) 
             lbl = c["clause_label"]
             if c["clause_id"] in seen:
                 continue
-            if lbl == art or lbl.startswith(art + " ") or lbl.startswith(art + "（") or (art in lbl and len(art) >= 3):
+            if lbl == art or lbl.startswith(art + " ") or lbl.startswith(art + "（"):
                 seen.add(c["clause_id"])
                 matched.append({"clause_id": c["clause_id"], "clause_label": lbl, "extraction_status": c["extraction_status"]})
                 break
@@ -112,11 +109,28 @@ def find_articles(policy_id: str, article_labels: list[str], clauses_map: dict) 
 
 
 def find_keyword_clause(policy_id: str, kw: str, clauses_map: dict) -> dict | None:
-    for c in clauses_map.get(policy_id, []):
+    for c in sorted(clauses_map.get(policy_id, []), key=lambda x: x["sort_index"]):
+        if "前言" in c["clause_label"] or "未可靠" in c["clause_label"]:
+            continue
         if kw in c["content"]:
-            return {"clause_id": c["clause_id"], "clause_label": c["clause_label"], "extraction_status": c["extraction_status"]}
-    clist = clauses_map.get(policy_id, [])
-    return {"clause_id": clist[0]["clause_id"], "clause_label": clist[0]["clause_label"], "extraction_status": clist[0]["extraction_status"]} if clist else None
+            return clause_reference(c)
+    return None
+
+
+def clause_reference(c):
+    return {k: c[k] for k in ("clause_id", "clause_label", "extraction_status")}
+
+
+def numbered_reference(rows, number):
+    label = number + "、"
+    for c in rows:
+        if c["clause_label"] == label:
+            return [clause_reference(c)]
+        if c["clause_label"] == "已采官方原文快照":
+            part = re.search(r"(?ms)^" + label + r".*?(?=^[一二三四五六七八九十]+、|\Z)", c["content"])
+            if part:
+                return [dict(clause_reference(c), paragraph=label, start=part.start(), end=part.end())]
+    return []
 
 
 def main() -> int:
@@ -162,6 +176,15 @@ def main() -> int:
                         has_policy = True
                         matched_any = True
                         arts = find_articles(prow["policy_id"], art_refs, all_c) if art_refs else []
+                        numbers = {"2026年第10号": ["一"], "2026年第4号": ["一"],
+                                   "2026年第2号": ["四", "六"], "2023年第12号": ["二"]}
+                        if token in numbers:
+                            arts = [ref for num in numbers[token]
+                                    for ref in numbered_reference(all_c[prow["policy_id"]], num)]
+                            if len(arts) != len(numbers[token]):
+                                gaps.append(lb)
+                        elif len(arts) != len(set(art_refs)):
+                            gaps.append(lb)
                         if arts:
                             has_exact_clause = True
                         basis_links.append({
@@ -181,8 +204,8 @@ def main() -> int:
             prow, src = find_policy(pre, "", base_p, exp_p)
             if prow and src == "expansion":
                 cl = find_keyword_clause(prow["policy_id"], kw, all_c)
-                if cl:
-                    has_exact_clause = True
+                if not cl:
+                    continue
                 exp_links.append({
                     "source_package": "expansion",
                     "policy_id": prow["policy_id"],
@@ -197,7 +220,7 @@ def main() -> int:
 
         if exp_links:
             exp_linked_rules += 1
-        if has_exact_clause:
+        if has_exact_clause and not gaps and all(x["clauses"] for x in basis_links):
             exact_clause_rules += 1
             status = "exact_clause_mapped"
         elif has_policy:
@@ -291,6 +314,14 @@ def main() -> int:
         "rule_mappings": rule_mappings,
         "policy_catalog_mappings": cat_mappings,
     }
+    # The runtime consumes the same versioned clause identifiers as the audit.
+    runtime = {}
+    for item in rule_mappings:
+        refs = [c["clause_id"] for link in item["primary_legal_basis_links"] for c in link["clauses"]]
+        refs.extend(link["clause"]["clause_id"] for link in item["expansion_supplement_links"])
+        runtime[item["rule_id"]] = sorted(set(refs))
+    (EXP_SNAP.parent / "rule_links.json").write_text(
+        json.dumps(runtime, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(out["summary"], ensure_ascii=False, indent=2))
     return 0

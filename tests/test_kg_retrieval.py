@@ -338,6 +338,20 @@ class RetrievalTests(unittest.TestCase):
         with patch.object(Path, 'read_bytes', lambda path: original(path) + b'\n# changed source\n'):
             self.assertNotEqual(implementation_fingerprint(), expected)
 
+    def test_unrelated_index_scores_do_not_change_policy_evidence(self):
+        package = self.package('K05')
+        item = (package['policy_leads'] + package['policy_evidence'])[0]
+        match = {'route': 'keyword', 'rank': 1, 'score': 4.7, 'reason': 'matched'}
+        item['retrieval_matches'] = [match]
+        original = bundle.content_hash(package)
+        match.update(rank=2, score=4.8)
+        self.assertEqual(original, bundle.content_hash(package))
+        match['reason'] = 'replaced'
+        self.assertNotEqual(original, bundle.content_hash(package))
+        match['reason'] = 'matched'
+        item['text'] += ' changed'
+        self.assertNotEqual(original, bundle.content_hash(package))
+
     def test_dependency_order_and_legacy_review_gap_order_do_not_invalidate_content(self):
         self.db.execute("UPDATE Relationship SET review_status='candidate' WHERE relation_type='AMENDS'")
         first = relation_search.dependency_closure(self.db, ['CL05A', 'CL20'])
@@ -428,6 +442,13 @@ class RetrievalTests(unittest.TestCase):
         self.assertTrue(result['validated'])
         self.assertEqual(result['status'],'reviewed_clues')
         self.assertEqual(result['batch_summary']['completed_batches'],9)
+        legacy = deepcopy(result)
+        legacy['batch_summary']['evidence_hash'] = bundle.content_hash(package, legacy_scores=True)
+        self.assertNotEqual(legacy['batch_summary']['evidence_hash'], result['batch_summary']['evidence_hash'])
+        service.validate_saved_analysis(legacy, package)
+        legacy['batch_summary']['evidence_hash'] = 'invalid'
+        with self.assertRaisesRegex(ValueError, '跨批汇总'):
+            service.validate_saved_analysis(legacy, package)
         successful_answer=answer
         attempt=[0]
         def intermittent(system, part, failure):

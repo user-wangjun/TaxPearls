@@ -2804,7 +2804,7 @@ SOURCES: list[dict] = [
         "priority": "P2",
         "subdir": "广东补充",
         "title": "深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）",
-        "document_no": None,
+        "document_no": "深财〔2004〕7号",
         "issuer": "深圳市财政局",
         "classification": "契税",
         "tax_types": ["契税"],

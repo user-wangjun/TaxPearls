@@ -713,6 +713,9 @@ def _apply_overlay(doc: dict, overlay_row: dict | None) -> tuple[dict, str, str 
     scope = out.setdefault("scope", {})
 
     if overlay_row:
+        for key in ("supplement_basis", "supplement_url", "original_effective_from"):
+            if key in overlay_row:
+                date_ev[key] = overlay_row[key]
         if overlay_row.get("document_no") is not None:
             meta["document_no"] = overlay_row["document_no"]
         if "effective_from" in overlay_row and overlay_row["effective_from"] is not None:
@@ -754,7 +757,7 @@ def _classify_clause(doc_id: str, part: dict, content: str, *, is_attachment: bo
     """Return (extraction_status, audit_reason) without blind bulk-approval."""
     kind = part["kind"]
     if doc_id == "GD-YJ-DBF-GUIDE-2025":
-        return "needs_review", "infographic_image_placeholder_pending_ocr"
+        return "needs_review", "infographic_guidance_only"
     if kind == "preamble":
         return "needs_review", "document_preamble_or_salutation"
     if kind == "amendment_item":
@@ -762,6 +765,10 @@ def _classify_clause(doc_id: str, part: dict, content: str, *, is_attachment: bo
     if kind in {"cleanup_active_dir", "cleanup_repealed_dir", "cleanup_partial_repealed_dir"}:
         return "needs_review", "directory_table_extracted_from_pdf_verify_rows"
     if is_attachment:
+        if att_ext == ".doc":
+            if kind == "article" and len(content.strip()) >= 8:
+                return "parsed", "word_article_extracted"
+            return "needs_review", "word_layout_or_annex"
         if att_ext in {".xls", ".xlsx"}:
             return "needs_review", "excel_table_extracted_verify_columns"
         if doc_id in {"NAT-VAT-2026-14", "NAT-VAT-2026-15"} and kind in {"article", "chapter", "section", "clause"} and len(content.strip()) >= 8:

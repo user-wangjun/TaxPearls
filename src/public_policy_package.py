@@ -90,7 +90,12 @@ def bootstrap(store, rules_dir, *, repository=None):
     manifest = json.loads(package.with_name('manifest.json').read_text(encoding='utf-8'))
     if digest(package.read_bytes()) != manifest['compressed_sha256']:
         raise ValueError('公共图谱数据包哈希不一致，自动初始化已停止。')
-    package_hash = digest(pg.canonical(manifest).encode())
+    expansion = repository / 'data/policy-expansion/snapshot.json.gz'
+    extra = json.loads(expansion.with_name('manifest.json').read_bytes())
+    if digest(expansion.read_bytes()) != extra['compressed_sha256']:
+        raise ValueError('增量政策包哈希不一致，自动初始化已停止。')
+    package_hash = digest(pg.canonical([manifest, extra]).encode())
+    content_hash = digest(pg.canonical([manifest['content_sha256'], extra['content_sha256']]).encode())
     # Startup runs before workers and requests. The lock also protects repeated
     # startup attempts in this process; SQLite rechecks the marker after BEGIN.
     with store._lock:
@@ -105,8 +110,9 @@ def bootstrap(store, rules_dir, *, repository=None):
 
         with store.connect() as db:
             if installed(db):
-                return {'status': 'current', 'content_sha256': manifest['content_sha256']}
+                return {'status': 'current', 'content_sha256': content_hash}
         payload = load_package(package, repository)
+        addition = load_package(expansion, repository)
         with store.connect() as db:
             # Backup via a read connection before acquiring a write transaction.
             backup = store.path.with_name(store.path.name + '.before-public-' +
@@ -120,8 +126,9 @@ def bootstrap(store, rules_dir, *, repository=None):
                 target.close()
             db.execute('BEGIN IMMEDIATE')
             if installed(db):
-                return {'status': 'current', 'content_sha256': manifest['content_sha256']}
+                return {'status': 'current', 'content_sha256': content_hash}
             imported = import_package(db, payload, repository)
+            imported['expansion'] = import_package(db, addition, repository)
             pg.sync_rules(db, rules)
             education = teaching(db, rules)
             db.execute('''CREATE TABLE IF NOT EXISTS public_knowledge_installation (
@@ -132,10 +139,10 @@ def bootstrap(store, rules_dir, *, repository=None):
             # installation; returning to an older ruleset must rebuild it too.
             db.execute('DELETE FROM public_knowledge_installation')
             db.execute('INSERT INTO public_knowledge_installation VALUES (?,?,?,?)',
-                       (package_hash, rules_hash, manifest['content_sha256'], datetime.now(timezone.utc).isoformat()))
+                       (package_hash, rules_hash, content_hash, datetime.now(timezone.utc).isoformat()))
         logging.getLogger(__name__).info('公共政策图谱自动初始化完成：%s；教学知识点 %s',
-                                        manifest['content_sha256'], education['knowledge_points'])
-        return {'status': 'installed', 'content_sha256': manifest['content_sha256'],
+                                        content_hash, education['knowledge_points'])
+        return {'status': 'installed', 'content_sha256': content_hash,
                 'imported': imported, 'teaching': education, 'backup': str(backup)}
 
 
@@ -211,6 +218,61 @@ def _same_row(table, existing, incoming):
     return True
 
 
+def _supplement_policy(existing, incoming):
+    """Allow additions to previously empty fields for the same archived source only."""
+    if ':organized:' not in incoming['policy_id'] or incoming.get('validity_status') != 'unverified':
+        return None
+    if not incoming.get('date_evidence_json') or not incoming.get('source_metadata_json'):
+        return None
+    dates, meta = (json.loads(incoming[k]) for k in ('date_evidence_json', 'source_metadata_json'))
+    if not dates.get('supplement_basis') and not (incoming.get('document_no') and not existing['document_no']):
+        return None
+    for key, new, allowed in (
+            ('date_evidence_json', dates, {'supplement_basis', 'supplement_url', 'effective_from', 'effective_to'}),
+            ('source_metadata_json', meta, {'document_no'})):
+        old = json.loads(existing[key] or '{}')
+        if any(old.get(k) != new.get(k) and (k not in allowed or old.get(k) is not None)
+               for k in old.keys() | new.keys()):
+            return None
+    patched = dict(existing)
+    for field in ('document_no', 'effective_from', 'effective_to'):
+        if not existing[field] and incoming.get(field):
+            patched[field] = incoming[field]
+    for key in ('date_evidence_json', 'source_metadata_json'):
+        patched[key] = incoming[key]
+    return patched if _same_row('Policy', patched, incoming) else None
+
+
+# Only upgrade the exact published metadata revisions. Local edits still conflict.
+_REVISION_FIELDS = {
+    'Policy': ('document_no', 'effective_from', 'effective_to', 'date_evidence_json', 'source_metadata_json'),
+    'Clause': ('sort_index',),
+    'TaxRule': ('valid_to',),
+}
+
+
+def revision_hash(table, row):
+    return digest(json.dumps([row[k] for k in _REVISION_FIELDS[table]], ensure_ascii=False).encode())
+
+
+@lru_cache(maxsize=1)
+def expansion_revisions():
+    path = Path(__file__).resolve().parents[1] / 'data/policy-expansion/revisions.json'
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+
+
+def _known_revision(table, existing, row):
+    if table not in _REVISION_FIELDS:
+        return False
+    allowed = expansion_revisions().get('changes', {}).get(row[pg.IDS[table]])
+    if not allowed or revision_hash(table, row) != allowed['target']:
+        return False
+    if revision_hash(table, existing) not in allowed['previous']:
+        return False
+    patched = {**dict(existing), **{k: row[k] for k in _REVISION_FIELDS[table]}}
+    return _same_row(table, patched, row)
+
+
 def import_package(db, payload, repository):
     """Call after schema initialization; caller owns the surrounding transaction."""
     root = database_directory(db)
@@ -235,6 +297,7 @@ def import_package(db, payload, repository):
         if target.exists() and target.read_bytes() != raw:
             raise ValueError('已有留存原文内容冲突，未覆盖。')
         files[name] = raw
+    supplements, expirations = [], []
     for table, key in pg.IDS.items():
         columns = {r[1] for r in db.execute(f'PRAGMA table_info("{table}")')}
         pending[table], kept[table] = [], 0
@@ -265,7 +328,18 @@ def import_package(db, payload, repository):
                     if existing['tax_types_json'] is None:
                         classify_six_taxes = row['tax_types_json']
                 if not _same_row(table, existing, comparable):
-                    raise ValueError(f'已有 {table} 节点内容冲突，未覆盖：{row[key]}')
+                    if _known_revision(table, existing, comparable):
+                        # Existing clause ordering is display-only. Never replace reviewed text.
+                        if table == 'Policy' and existing['validity_status'] == 'unverified':
+                            supplements.append(comparable)
+                        elif table == 'TaxRule' and existing['review_status'] == 'candidate':
+                            expirations.append(comparable)
+                    else:
+                        updated = _supplement_policy(existing, comparable) if table == 'Policy' else None
+                        if not updated:
+                            raise ValueError(f'已有 {table} 节点内容冲突，未覆盖：{row[key]}')
+                        if existing['validity_status'] == 'unverified':
+                            supplements.append(updated)
                 if table == 'Policy':
                     retained = resolve_path(existing['raw_file_path'], root).read_bytes()
                     if digest(retained) != row['file_sha256']:
@@ -276,6 +350,14 @@ def import_package(db, payload, repository):
     created = []
     db.execute('SAVEPOINT public_policy_package')
     try:
+        for item in expirations:
+            db.execute("UPDATE TaxRule SET valid_to=:valid_to WHERE rule_id=:rule_id "
+                       "AND review_status='candidate' AND reviewed_by IS NULL", item)
+        for item in supplements:
+            db.execute('''UPDATE Policy SET document_no=:document_no, effective_from=:effective_from,
+                       effective_to=:effective_to, date_evidence_json=:date_evidence_json,
+                       source_metadata_json=:source_metadata_json WHERE policy_id=:policy_id
+                       AND NOT EXISTS (SELECT 1 FROM PolicyReview WHERE policy_id=:policy_id)''', item)
         if classify_six_taxes:
             db.execute('UPDATE Policy SET tax_types_json=? WHERE policy_id=? AND tax_types_json IS NULL',
                        (classify_six_taxes, SIX_TAXES_POLICY_ID))

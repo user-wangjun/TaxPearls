@@ -34,12 +34,19 @@ def resolve(definition, processing, task):
     return tax_conditions.resolve_metric(definition, scoped, task)
 
 
-def collect(definitions, processing, task):
+def collect(definitions, processing, task, *, statements=None):
     result = {}
     for mid, definition in definitions.items():
         if definition.get('source_schema') == 'RuleCalculation':
             continue
         fact = resolve(definition, processing, task)
+        if (statements and definition.get('source_schema') == 'BusinessMetric'
+                and definition.get('unit') == '元' and fact['state'] == 'unknown'):
+            name = json.loads(definition['source_filter_json'])['name']
+            # A conflicting or stale audit/manual binding must be resolved by a person.
+            if (name in statements and name not in task.get('metric_bindings', {})
+                    and not any(r.get('metric_name') == name for r in processing.get('records', []))):
+                fact = statements[name]
         result[mid] = {**fact, "period_basis": definition.get("period_basis"),
                        "period_start": task["start_date"], "period_end": task["end_date"]}
     from src.rule_conversion import calculate
@@ -75,7 +82,8 @@ def build_task_bundle(db, payload, task, rule_id, **options):
         if checked:
             task["comparability"] = {vat.RULE + ":difference": {"reviewed": checked["comparable"], "basis": checked["basis"]}}
     else:
-        facts = collect(definitions, payload["processing"], payload["task"])
+        from .statements import reviewed_amounts
+        facts = collect(definitions, payload["processing"], payload["task"], statements=reviewed_amounts(payload))
     catalog = [r["id"] for r in payload["processing"].get("records", [])]
     catalog += ["file:" + d["id"] for d in payload.get("documents", [])]
     from src.supporting_materials import evidence
@@ -86,11 +94,13 @@ def build_task_bundle(db, payload, task, rule_id, **options):
 
 def mark_stale(payload):
     from src.supporting_materials import evidence
+    from .statements import reviewed_amounts
+    statements = reviewed_amounts(payload)
     for slot in payload.get("tax_checks", {}).values():
         package = slot.get("bundle", {})
         definitions = package.get("metric_definitions", {})
         from src import vat_reconciliation as vat
-        current = vat.resolve(definitions, payload)[1] if package.get("check", {}).get("rule_id") == vat.RULE else collect(definitions, payload["processing"], payload["task"])
+        current = vat.resolve(definitions, payload)[1] if package.get("check", {}).get("rule_id") == vat.RULE else collect(definitions, payload["processing"], payload["task"], statements=statements)
         previous = {f["metric_id"]: f for f in package.get("facts", [])}
         scope = {key: payload["task"].get(key) for key in core_materials.SCOPE_FIELDS}
         scope_changed = (slot.get("input_scope", scope) != scope

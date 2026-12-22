@@ -1,30 +1,24 @@
 {
-  "generated_at": "2026-12-22T23:17:26+08:00",
-  "total_clauses": 938,
-  "parsed_clauses": 810,
-  "needs_review_clauses": 128,
+  "generated_at": "2026-12-23T00:14:53+08:00",
+  "total_clauses": 965,
+  "parsed_clauses": 834,
+  "needs_review_clauses": 131,
   "status_reason_breakdown": {
     "needs_review:directory_table_extracted_from_pdf_verify_rows": 3,
-    "needs_review:document_preamble_or_salutation": 75,
+    "needs_review:document_preamble_or_salutation": 77,
     "needs_review:excel_table_extracted_verify_columns": 3,
-    "needs_review:infographic_image_placeholder_pending_ocr": 1,
+    "needs_review:infographic_guidance_only": 2,
     "needs_review:pdf_attachment_layout_or_table_verify": 46,
     "parsed:complete_short_official_notice_no_subnumbering": 22,
     "parsed:official_pdf_statutory_article_clean_segment": 54,
-    "parsed:structured_clause_exact_slice": 734
+    "parsed:structured_clause_exact_slice": 742,
+    "parsed:word_article_extracted": 16
   },
   "attachment_extraction_coverage": {
-    "total_attachments": 20,
-    "extracted_to_text": 19,
-    "unextracted": 1,
-    "unextracted_items": [
-      {
-        "doc_id": "SH-LINGANG-EIT-2025",
-        "path": "上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定_附件1.doc",
-        "ext": ".doc",
-        "reason": "binary_format_no_local_converter"
-      }
-    ]
+    "total_attachments": 21,
+    "extracted_to_text": 21,
+    "unextracted": 0,
+    "unextracted_items": []
   },
   "cross_references_verified_count": 17,
   "cross_references_verified": [
@@ -332,6 +326,14 @@
       "extraction_status": "needs_review",
       "reason": "document_preamble_or_salutation",
       "source_path": "上海/SH-LEDU-2021-1_上海市财政局国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的.txt"
+    },
+    {
+      "doc_id": "SH-LINGANG-EIT-2025",
+      "clause_label": "附件1/前言与版本说明",
+      "chars": 41,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定_附件1.txt"
     },
     {
       "doc_id": "SH-LINGANG-SUBST-2023",
@@ -1170,8 +1172,24 @@
       "clause_label": "未分条正文",
       "chars": 200,
       "extraction_status": "needs_review",
-      "reason": "infographic_image_placeholder_pending_ocr",
+      "reason": "infographic_guidance_only",
       "source_path": "广东补充/GD-YJ-DBF-GUIDE-2025_广东省2025年残疾人就业保障金政策要点及申报指引.txt"
+    },
+    {
+      "doc_id": "GD-YJ-DBF-GUIDE-2025",
+      "clause_label": "附件1/未分条正文",
+      "chars": 947,
+      "extraction_status": "needs_review",
+      "reason": "infographic_guidance_only",
+      "source_path": "广东补充/GD-YJ-DBF-GUIDE-2025_图解.txt"
+    },
+    {
+      "doc_id": "GD-SZ-DEED-2004",
+      "clause_label": "前言与版本说明",
+      "chars": 163,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-SZ-DEED-2004_深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）.txt"
     }
   ]
 }

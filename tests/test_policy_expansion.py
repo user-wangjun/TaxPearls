@@ -250,16 +250,16 @@ class PolicyExpansionPackageTests(unittest.TestCase):
         self.assertFalse(any(pid_region[h["policy_id"]].startswith(("CN-GD", "CN-44")) for h in sh_hits))
 
     def test_10_enterprise_rule_mappings_and_overlay_invariants(self):
-        # Field completeness and zero remaining 待核验 in observed metadata
+        # Field completeness and preserve unresolved historical Shenzhen status in observed metadata
         fc = self.stats["field_completeness"]
-        self.assertEqual(fc["issuer"]["filled"], 95)
-        self.assertEqual(fc["publish_date"]["filled"], 95)
-        self.assertEqual(fc["region_code"]["filled"], 95)
-        self.assertEqual(fc["tax_type"]["filled"], 95)
-        self.assertEqual(fc["applicable_taxpayers"]["filled"], 95)
-        self.assertGreaterEqual(fc["document_no"]["filled"], 91)
-        self.assertGreaterEqual(fc["effective_from"]["filled"], 88)
-        self.assertNotIn("待核验", self.stats["by_observed_validity"])
+        self.assertEqual(fc["issuer"]["filled"], 96)
+        self.assertEqual(fc["publish_date"]["filled"], 96)
+        self.assertEqual(fc["region_code"]["filled"], 96)
+        self.assertEqual(fc["tax_type"]["filled"], 96)
+        self.assertEqual(fc["applicable_taxpayers"]["filled"], 96)
+        self.assertGreaterEqual(fc["document_no"]["filled"], 92)
+        self.assertGreaterEqual(fc["effective_from"]["filled"], 94)
+        self.assertEqual(self.stats["by_observed_validity"].get("待核验"), 1)
 
         # Candidate KG rules/metrics/conditions/exceptions must be strictly unique & aligned
         rules = self.exp_payload["tables"]["TaxRule"]
@@ -301,12 +301,79 @@ class PolicyExpansionPackageTests(unittest.TestCase):
         for rm in mapping["rule_mappings"]:
             for link in rm["primary_legal_basis_links"]:
                 self.assertIn(link["policy_id"], all_pids, f"{rm['rule_id']} missing {link['policy_id']}")
+                self.assertTrue(link["clauses"], rm["rule_id"])
                 for cl in link["clauses"]:
                     self.assertIn(cl["clause_id"], all_cids, f"{rm['rule_id']} missing {cl['clause_id']}")
             for link in rm["expansion_supplement_links"]:
                 self.assertIn(link["policy_id"], all_pids, f"{rm['rule_id']} missing {link['policy_id']}")
                 if link["clause"]:
                     self.assertIn(link["clause"]["clause_id"], all_cids, f"{rm['rule_id']} missing {link['clause']['clause_id']}")
+
+
+    def test_upgrade_only_changes_known_revisions(self):
+        from unittest.mock import patch
+        from src.public_policy_package import revision_hash
+        policy = next(p for p in self.exp_payload["tables"]["Policy"]
+                      if p["policy_id"].startswith("SH-FTZ-STAMP-2024:"))
+        pid = policy["policy_id"]
+        old = dict(policy, effective_to=None, date_evidence_json="{}")
+        change = {"target": revision_hash("Policy", policy), "previous": [revision_hash("Policy", old)]}
+        with patch("src.public_policy_package.expansion_revisions", return_value={"changes": {pid: change}}):
+            self.db.execute("SAVEPOINT test_upgrade")
+            try:
+                self.db.execute("UPDATE Policy SET effective_to=NULL,date_evidence_json='{}' WHERE policy_id=?", (pid,))
+                import_package(self.db, self.exp_payload, ROOT)
+                def stored():
+                    return self.db.execute("SELECT * FROM Policy WHERE policy_id=?", (pid,)).fetchone()
+                self.assertEqual(stored()["effective_to"], "2025-03-31")
+                self.db.execute("UPDATE Policy SET validity_status='in_force', effective_to=NULL, "
+                                "date_evidence_json='{}' WHERE policy_id=?", (pid,))
+                import_package(self.db, self.exp_payload, ROOT)
+                self.assertIsNone(stored()["effective_to"])
+                self.assertEqual(stored()["validity_status"], "in_force")
+                self.db.execute("UPDATE Policy SET title='local change' WHERE policy_id=?", (pid,))
+                with self.assertRaisesRegex(ValueError, "节点内容冲突"):
+                    import_package(self.db, self.exp_payload, ROOT)
+            finally:
+                self.db.execute("ROLLBACK TO test_upgrade")
+                self.db.execute("RELEASE test_upgrade")
+
+    def test_version_and_attachments(self):
+        policies = {p["policy_id"].split(":")[0]: p for p in self.exp_payload["tables"]["Policy"]}
+        land = policies["NAT-LANDUSE-REG-2019"]
+        self.assertEqual(land["effective_from"], "2019-03-02")
+        self.assertEqual(json.loads(land["date_evidence_json"])["original_effective_from"], "1988-11-01")
+        self.assertEqual(self.stats["attachment_extraction_coverage"]["unextracted"], 0)
+        clauses = self.exp_payload["tables"]["Clause"]
+        self.assertEqual(sum(c["policy_id"].startswith("SH-LINGANG-EIT-2025:") and
+                             c["clause_label"].startswith("附件1/第") for c in clauses), 16)
+        self.assertTrue(any(c["policy_id"].startswith("GD-YJ-DBF-GUIDE-2025:")
+                            and "90%" in c["content"] and c["extraction_status"] == "needs_review" for c in clauses))
+
+    def test_enterprise_links_resolve_and_respect_region_and_period(self):
+        from src.kg_retrieval import relation_search, common
+        self.assertEqual(len(relation_search.CONTEXT_LINKS), 31)
+        for code, ids in relation_search.CONTEXT_LINKS.items():
+            self.assertTrue(ids, code)
+            hits = relation_search.linked_context(self.db, code)
+            self.assertEqual(set(hits), set(ids))
+            for cid in ids:
+                clause, policy = common.clause_record(self.db, cid)
+                self.assertNotIn('前言', clause['clause_label'])
+                if not cid.startswith(('SH-', 'NAT-')):
+                    continue
+                self.assertEqual(policy['validity_status'], 'unverified')
+                def decision(region):
+                    return applicability.check(clause, policy, {
+                        'tax_type': policy['tax_type'], 'region_code': region,
+                        'period_start': '2026-01-01', 'period_end': '2026-01-31',
+                        'data_scope': 'synthetic'}, [], source_root=self.db_path.parent)['status']
+                if cid.startswith('SH-'):
+                    self.assertEqual(decision('CN-44'), 'excluded', cid)
+                future = cid.startswith(('SH-SI-BASE-2026:', 'SH-VAT-2026-1:', 'NAT-VAT-RETURN-2026-24:',
+                                         'SH-UMT-2026-6:', 'SH-LEDU-2026-3:', 'SH-SIXTWO-2019-10:'))
+                self.assertEqual(decision('CN-31'), 'excluded' if future else 'needs_review', cid)
+        self.assertFalse(relation_search.linked_context(self.db, 'other'))
 
 
 def cls_dir_of(path: Path) -> Path:

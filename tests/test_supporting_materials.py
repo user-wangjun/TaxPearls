@@ -13,6 +13,51 @@ from tests import test_core_inputs as core_tests
 
 
 class SupportingParserTests(unittest.TestCase):
+    def test_reviewed_monthly_statement_has_scoped_traceable_values(self):
+        from src.kg_retrieval import statements, metrics
+        task = dict(company_name="仿真公司", start_date="2026-01-01", end_date="2026-01-31")
+        lines = ["利润表", "会企02表", "编制单位：仿真公司\t2026年1月\t\t单位：元",
+                 "项目\t\t本期金额\t上期金额", "一、营业收入\t\t120.50\t110", "减：所得税费用\t\t0\t8"]
+        doc = dict(name="月报.xlsx", id="x", material_type="supporting_material", source_reviewed=True)
+        def read(values):
+            doc['excerpts'] = [dict(origin="source_text", source_position=f"利润表!第{i}行", text=v)
+                               for i, v in enumerate(values, 1)]
+            return statements.reviewed_amounts(dict(task=task, documents=[doc]))
+        values = read(lines)
+        definition = dict(source_schema='BusinessMetric', source_filter_json='{"name":"利润表.营业收入"}', unit='元')
+        fact = metrics.collect({'a': definition}, {'records': []}, task, statements=values)['a']
+        self.assertEqual(fact['source_record_ids'], ['file:x'])
+        self.assertEqual(fact['value'], '120.50')
+        self.assertIn('C5', fact['calculation'])
+        self.assertEqual(values['利润表.所得税费用']['value'], '0')
+        self.assertNotIn('利润表.营业收入', read(lines + [lines[4]]))
+        for old, new in [('元', '万元'), ('仿真公司', '其他公司'), ('1月', '2月'), ('本期金额', '本年累计')]:
+            self.assertEqual(read([v.replace(old, new) for v in lines]), {})
+        self.assertNotIn('利润表.营业收入', read([v.replace('120.50', '') for v in lines]))
+        doc['source_reviewed'] = False
+        self.assertFalse(read(lines))
+
+    def test_evidence_aliases_only_known_identifiers_before_batching(self):
+        from src.kg_retrieval.outbound import sensitive_reasons
+        number = "26999000000000000001"
+        doc = {"id": "a", "sha256": "synthetic", "material_type": supporting_materials.KIND,
+               "excerpts": [{"source_id": "a1", "text": f"票号{number} 金额 108.00"},
+                            {"source_id": "a2", "text": f"合同 {number} 税号 {core_tests.TAX}"},
+                            {"source_id": "a3", "text": "未知号码 26999000000000000002"}]}
+        payload = {"documents": [doc], "task": {"tax_no": core_tests.TAX},
+                   "processing": {"records": [{"material_type": "invoice_detail", "invoice_no": number}]}}
+        before = deepcopy(payload)
+        rows = supporting_materials.evidence(payload)
+        self.assertEqual(payload, before)
+        self.assertEqual(rows, supporting_materials.evidence(payload))
+        self.assertEqual(rows[0]["source_id"], "a1")
+        self.assertIn("108.00", rows[0]["text"])
+        self.assertIn("【编号代称1】", rows[0]["text"])
+        self.assertIn("【编号代称1】", rows[1]["text"])
+        self.assertIn("【编号代称2】", rows[1]["text"])
+        self.assertFalse(sensitive_reasons(rows[:2]))
+        self.assertTrue(sensitive_reasons(rows))
+
     def setUp(self):
         db, self.mapper = core_tests.mapper()
         self.addCleanup(db.close)

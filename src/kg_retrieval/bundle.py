@@ -10,10 +10,20 @@ from . import applicability, keyword_search, relation_search, semantic_search, p
 from .common import canonical, checked_task, clause_record, digest, period_basis, unit
 
 
-def content_hash(package):
+def content_hash(package, *, legacy_scores=False):
     """Compare evidence content, including legacy bundles with unordered review gaps."""
     core = {key: package[key] for key in ("task", "check", "facts", "metric_definitions", "conditions", "exceptions",
             "policy_evidence", "policy_leads", "relationships", "gaps", "fact_assessment", "risk_assessment")}
+    # Corpus-wide term frequencies change when unrelated documents arrive.
+    # Compare the actual references, provenance and selected passages, keeping
+    # rank and score in the frozen trace only.
+    for field in (() if legacy_scores else ("policy_evidence", "policy_leads")):
+        core[field] = [
+            {**item, "retrieval_matches": [
+                {k: v for k, v in match.items() if k not in {"score", "rank"}}
+                for match in item["retrieval_matches"]]}
+            if "retrieval_matches" in item else item for item in core[field]
+        ]
     core["gaps"] = sorted(core["gaps"], key=canonical)
     core["relationships"] = sorted(core["relationships"], key=canonical)
     if package.get("supporting_materials"):
@@ -166,6 +176,8 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     source_bound = bool(required and (rule.get('conversion_json') or reviewed_screen_basis))
     closure = relation_search.dependency_closure(db, required if source_bound else selected_ids | required)
     optional_ids = selected_ids - set(closure['clause_ids']) if source_bound else set()
+    linked = relation_search.linked_context(db, rule.get('rule_code'))
+    optional_ids.update(linked.keys() - set(closure['clause_ids']))
     # Preserve all required, parent and change-chain sources. Only optional
     # retrieval matches with reliable structural boundaries may be excerpted.
     dependency_ids = set(closure['clause_ids']) - selected_ids
@@ -195,6 +207,8 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
             gaps.append({"code": "entity_pending", "entity_id": edge["to_id"], "message": "适用主体尚未核实。"})
     evidence, leads, decisions, source_cache = [], [], {}, {}
     matches = {item["clause_id"]: item["matches"] for item in selected}
+    for cid, hit in linked.items():
+        matches.setdefault(cid, []).append(hit)
     has_reviews = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='PolicyReview'").fetchone()
     source_reviews = ([dict(r) for r in db.execute('SELECT * FROM PolicyReview WHERE coverage_start<=? AND coverage_end>=?',
                                                   (task['period_start'], task['period_end']))] if has_reviews else [])
@@ -224,12 +238,17 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
         selection = passages.select(record['text'], matches.get(cid, []),
                                     required=cid in required or bool(record.get('citation_corrections')), dependency=cid in dependency_ids)
         record.update(selection)
+        if cid in linked and record.get("date_evidence", {}).get("auto_verified_not_human_approved"):
+            dates = record["date_evidence"]
+            record["reasons"] = [*record["reasons"], "来源自动核对记录：" +
+                                 dates.get("observed_validity_status", "效力待核对") + "（非人工审核结论）"]
         if cid in optional_ids:
             if decision['status'] == 'excluded':
                 excluded.append({'clause_id':cid, 'stage':'applicability', 'reasons':decision['reasons']})
             else:
                 record.update(retrieval_only=True, applicability='needs_review', reasons=[
-                    *decision['reasons'], '检索线索尚未关联为本规则依据，不参与本项检查判定。'])
+                    *record['reasons'], ('本项关联政策尚未审核，仅供核对，不参与判定。' if cid in linked
+                                           else '检索线索尚未关联为本规则依据，不参与本项检查判定。')])
                 leads.append(record)
             continue
         if decision["status"] == "excluded":

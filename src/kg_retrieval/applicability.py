@@ -61,6 +61,10 @@ def check(clause, policy, task, changes, *, source_cache=None, source_root=None,
     except (ValueError, TypeError):
         result.update(status='needs_review', reasons=['政策税种、地域或来源证据结构无效。'])
         return result
+    from src.public_policy_package import expansion_revisions
+    if policy.get('policy_id') in expansion_revisions().get('replaced', {}):
+        result.update(status="excluded", reasons=["该采集版本已由校正原文替换，仅保留历史记录。"])
+        return result
     policy_type=tax_type(policy['tax_type'])
     supporting=policy_type in {'TAX_ADMIN','ACCOUNTING','SOCIAL_INSURANCE'} and policy_type!=task['tax_type']
     unsplit_mixed = policy_type == 'MIXED' and not explicit_types and task['tax_type'] != 'MIXED'
