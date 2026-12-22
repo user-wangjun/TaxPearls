@@ -548,7 +548,7 @@ def _map_to_sqlite_status(
             st = BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS[pid]["status"]
             return st, True, "baseline_extended_official_gov_cn_verified"
         if eff_from and eff_from > as_of:
-            return "unverified", False, f"not_yet_effective_as_of_{as_of}_starts_{eff_from}"
+            return "unverified", True, f"not_yet_effective_as_of_{as_of}_starts_{eff_from}"
         # Use stored official page metadata (validity_observed / status_as_of) from baseline snapshot
         vo = (de.get("validity_observed") or "").strip()
         sa = (de.get("status_as_of") or "").strip()
@@ -565,7 +565,7 @@ def _map_to_sqlite_status(
     if verif_method == "manual_pending" or obs_status == "待核验":
         return "unverified", False, "manual_pending_or_missing_official_evidence"
     if obs_status == "尚未生效" or (eff_from and eff_from > as_of):
-        return "unverified", False, f"not_yet_effective_as_of_{as_of}_starts_{eff_from}"
+        return "unverified", True, f"not_yet_effective_as_of_{as_of}_starts_{eff_from}"
     if obs_status == "已废止":
         return "repealed", True, "official_repeal_evidence_verified"
     if obs_status == "已失效":
@@ -870,6 +870,9 @@ def main() -> int:
             date_ev=de,
         )
         r["mapped_sqlite_validity_status"] = mapped
+        r["effective_state"] = (
+            "not_yet_effective" if map_reason.startswith("not_yet_effective_as_of_") else mapped
+        )
         r["ai_verification_eligible"] = eligible
         r["ai_mapping_reason"] = map_reason
         mapped_status_counts[f"{r['source_package']}:{mapped}"] += 1
@@ -933,20 +936,36 @@ def main() -> int:
                 urls.append(supp["repeal_notice_url"])
             note = (note + " " + supp["note"]).strip()
 
-        if eff_to:
+        if r["effective_state"] == "not_yet_effective":
+            observed_label = "尚未生效"
+            end_kind = "unknown"
+            cov_start = None
+            cov_end = None
+            note = (
+                f"已核实为官方正式发布文件，施行日期为 {eff_from}（晚于核验日 {AS_OF_DATE}），"
+                f"标记 effective_state=not_yet_effective；因 SQLite Policy.validity_status CHECK 约束无该枚举，数据库列保持 unverified。"
+            )
+            quote = quote or note
+        elif eff_to:
             end_kind = "fixed"
             cov_end = eff_to if eff_to <= AS_OF_DATE else AS_OF_DATE
+            cov_start = eff_from if (eff_from and eff_from <= cov_end) else None
+            if not cov_start:
+                end_kind = "unknown"
+                cov_end = None
         elif mapped == "in_force":
             end_kind = "unfixed"
             cov_end = AS_OF_DATE
+            cov_start = eff_from if (eff_from and eff_from <= cov_end) else None
+            if not cov_start:
+                end_kind = "unknown"
+                cov_end = None
         else:
             end_kind = "unknown"
             cov_end = AS_OF_DATE
-
-        cov_start = eff_from if (eff_from and eff_from <= cov_end) else None
-        if not cov_start:
-            end_kind = "unknown"
-            cov_end = None
+            cov_start = eff_from if (eff_from and eff_from <= cov_end) else None
+            if not cov_start:
+                cov_end = None
 
         ai_entries.append({
             "policy_id": pid,
@@ -955,6 +974,7 @@ def main() -> int:
             "title": r["title"],
             "file_sha256": r["file_sha256"],
             "observed_validity_status": observed_label,
+            "effective_state": r["effective_state"],
             "mapped_validity_status": mapped,
             "effective_from": eff_from,
             "effective_to": eff_to,
@@ -975,6 +995,8 @@ def main() -> int:
         })
 
     ai_status_counts = dict(sorted(Counter(e["mapped_validity_status"] for e in ai_entries).items()))
+    ai_state_counts = dict(sorted(Counter(e["effective_state"] for e in ai_entries).items()))
+    all_state_counts = dict(sorted(Counter(r["effective_state"] for r in records).items()))
     ai_payload = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
@@ -982,11 +1004,12 @@ def main() -> int:
         "reviewer": REVIEWER_LABEL,
         "is_human_review": False,
         "authorized_by": AUTHORIZED_BY,
-        "purpose": "用户明确授权（选项B）后生成的官方来源AI核验叠加包；不修改只读快照 data/public-policy/ 与 data/policy-expansion/，不冒充人工审核，可通过 scripts/apply_ai_policy_verification.py 幂等写入指定 SQLite 数据库。",
+        "purpose": "用户明确授权（选项B）后生成的官方来源AI核验叠加包；不修改只读快照 data/public-policy/ 与 data/policy-expansion/，不冒充人工审核，可通过 scripts/apply_ai_policy_verification.py 幂等写入指定 SQLite 数据库。尚未生效文件显式标记 effective_state=not_yet_effective。",
         "summary": {
             "total_eligible": len(ai_entries),
             "expansion_eligible": sum(1 for e in ai_entries if e["source_package"] == "expansion"),
             "baseline_eligible": sum(1 for e in ai_entries if e["source_package"] == "baseline"),
+            "by_effective_state": ai_state_counts,
             "by_mapped_validity_status": ai_status_counts,
             "by_package_and_status": dict(sorted(mapped_status_counts.items())),
             "field_backfill_policies": sum(1 for e in ai_entries if e["field_backfills"]),
@@ -999,7 +1022,7 @@ def main() -> int:
         "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
         "branch": "policy-verification",
         "base_commit": "8c9c4fe",
-        "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。",
+        "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。尚未生效文件另以 effective_state=not_yet_effective 显式标记。",
         "summary": {
             "total_policies_verified": len(records),
             "baseline_count": len(base["tables"]["Policy"]),
@@ -1010,8 +1033,10 @@ def main() -> int:
             "all_raw_sha256_verified": all(r["raw_hash_verified"] for r in records),
             "sqlite_validity_status_counts": dict(Counter(r["sqlite_validity_status"] for r in records)),
             "mapped_sqlite_validity_by_package": dict(sorted(mapped_status_counts.items())),
+            "by_effective_state": all_state_counts,
             "ai_verification_eligible_count": len(ai_entries),
             "ai_verification_by_status": ai_status_counts,
+            "ai_verification_by_effective_state": ai_state_counts,
             "verification_tier_by_package": dict(sorted(tier_counts.items())),
             "observed_validity_by_package": dict(sorted(obs_counts.items())),
             "field_gaps_by_package": dict(sorted(gap_counts.items())),

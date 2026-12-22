@@ -42,15 +42,16 @@ class AiPolicyVerificationOverlayTests(unittest.TestCase):
         self.assertEqual(self.overlay["reviewer"], "ai-official-source-verification")
         self.assertEqual(self.overlay["summary"]["total_eligible"], len(self.overlay["entries"]))
         short_ids = {e["short_id"] for e in self.overlay["entries"]}
-        # Unconfirmed / future policies must NEVER be marked verified in the overlay
-        for excluded in (
-            "SH-SI-MERGE-2022",
-            "GD-SZ-DEED-2004",
-            "GD-YJ-DBF-GUIDE-2025",
-            "NAT-VAT-RETURN-2026-24",
-            "CAS-PRESENTATION-2026",
-        ):
+        # Genuinely unconfirmed policies must NEVER be marked verified in the overlay
+        for excluded in ("SH-SI-MERGE-2022", "GD-SZ-DEED-2004", "GD-YJ-DBF-GUIDE-2025"):
             self.assertNotIn(excluded, short_ids, f"Should remain unverified: {excluded}")
+        # Future policies MUST carry explicit effective_state='not_yet_effective' and stay SQLite 'unverified'
+        by_sid = {e["short_id"]: e for e in self.overlay["entries"]}
+        for future_sid in ("NAT-VAT-RETURN-2026-24", "CAS-PRESENTATION-2026"):
+            self.assertIn(future_sid, by_sid)
+            self.assertEqual(by_sid[future_sid]["effective_state"], "not_yet_effective")
+            self.assertEqual(by_sid[future_sid]["mapped_validity_status"], "unverified")
+            self.assertEqual(by_sid[future_sid]["observed_validity_status"], "尚未生效")
         for entry in self.overlay["entries"]:
             self.assertIs(entry["is_human_review"], False)
             self.assertTrue(entry["official_evidence_urls"])
@@ -94,13 +95,23 @@ class AiPolicyVerificationOverlayTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
-            # Verify exact counts match overlay summary
+            # Verify exact counts match overlay summary (mapped_validity_status includes 2 not_yet_effective as 'unverified')
             statuses = dict(
                 db.execute("SELECT validity_status, count(*) FROM Policy GROUP BY validity_status").fetchall()
             )
-            for st, cnt in self.overlay["summary"]["by_mapped_validity_status"].items():
+            non_unv_expected = {
+                k: v for k, v in self.overlay["summary"]["by_mapped_validity_status"].items() if k != "unverified"
+            }
+            for st, cnt in non_unv_expected.items():
                 self.assertEqual(statuses.get(st, 0), cnt, f"Mismatch for {st}")
-            self.assertEqual(statuses.get("unverified", 0), 251 - len(self.overlay["entries"]))
+            expected_unv = (251 - len(self.overlay["entries"])) + self.overlay["summary"]["by_mapped_validity_status"].get("unverified", 0)
+            self.assertEqual(statuses.get("unverified", 0), expected_unv)
+
+            # Verify future policy carries PolicyReview.evidence_json.effective_state == 'not_yet_effective'
+            ev_raw = db.execute(
+                "SELECT evidence_json FROM PolicyReview WHERE policy_id LIKE 'NAT-VAT-RETURN-2026-24:%'"
+            ).fetchone()[0]
+            self.assertEqual(json.loads(ev_raw)["effective_state"], "not_yet_effective")
 
             # Verify baseline core field backfills landed cleanly
             vat_law = db.execute(

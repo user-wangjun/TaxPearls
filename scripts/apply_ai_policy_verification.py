@@ -70,8 +70,10 @@ def apply_overlay(
         for entry in overlay["entries"]:
             pid = entry["policy_id"]
             mapped = entry["mapped_validity_status"]
+            effective_state = entry.get("effective_state") or mapped
             end_kind = entry["end_kind"]
-            if mapped not in ALLOWED_STATUSES:
+            is_future_tagged = mapped == "unverified" and effective_state == "not_yet_effective"
+            if mapped not in ALLOWED_STATUSES and not is_future_tagged:
                 raise ValueError(f"Unsupported mapped_validity_status for {pid}: {mapped}")
             if end_kind not in ALLOWED_END_KINDS:
                 raise ValueError(f"Unsupported end_kind for {pid}: {end_kind}")
@@ -112,11 +114,11 @@ def apply_overlay(
                     "SELECT * FROM Clause WHERE policy_id=? ORDER BY sort_index", (pid,)
                 ).fetchall()
             ]
-            # Only verify clauses that do NOT require manual review
+            # Only verify clauses that do NOT require manual review (and skip future not-yet-effective rules)
             verifiable_clauses = [c for c in clauses if c["extraction_status"] != "needs_review"]
             pending_clause_ids = (
                 []
-                if skip_clauses
+                if (skip_clauses or is_future_tagged)
                 else [c["clause_id"] for c in verifiable_clauses if c["extraction_status"] != "verified"]
             )
 
@@ -127,19 +129,20 @@ def apply_overlay(
             stats["policies_updated"] += 1 if (status_changed or backfills) else 0
             stats["fields_backfilled"] += len(backfills)
             stats["clauses_marked_verified"] += len(pending_clause_ids)
-            stats["by_status"][mapped] = stats["by_status"].get(mapped, 0) + 1
+            stats["by_status"][effective_state] = stats["by_status"].get(effective_state, 0) + 1
 
             if dry_run:
                 if not already_reviewed:
                     stats["reviews_inserted"] += 1
                 continue
 
-            updates = {"validity_status": mapped, "updated_at": now_iso, **backfills}
-            set_sql = ", ".join(f'"{k}"=?' for k in updates)
-            db.execute(
-                f"UPDATE Policy SET {set_sql} WHERE policy_id=?",
-                (*updates.values(), pid),
-            )
+            if status_changed or backfills:
+                updates = {"validity_status": mapped, "updated_at": now_iso, **backfills}
+                set_sql = ", ".join(f'"{k}"=?' for k in updates)
+                db.execute(
+                    f"UPDATE Policy SET {set_sql} WHERE policy_id=?",
+                    (*updates.values(), pid),
+                )
             for cid in pending_clause_ids:
                 db.execute(
                     "UPDATE Clause SET extraction_status='verified' WHERE clause_id=? AND extraction_status<>'needs_review'",
@@ -152,6 +155,7 @@ def apply_overlay(
                     "official_evidence_urls": entry["official_evidence_urls"],
                     "observed_validity_status": entry["observed_validity_status"],
                     "mapped_validity_status": mapped,
+                    "effective_state": effective_state,
                     "note": entry.get("note", ""),
                     "supplementary_notice": entry.get("supplementary_notice"),
                     "is_human_review": False,

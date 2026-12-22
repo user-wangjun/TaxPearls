@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T01:41:26+08:00",
+  "generated_at": "2026-12-23T01:45:32+08:00",
   "branch": "policy-verification",
   "base_commit": "8c9c4fe",
-  "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。",
+  "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。尚未生效文件另以 effective_state=not_yet_effective 显式标记。",
   "summary": {
     "total_policies_verified": 251,
     "baseline_count": 155,
@@ -26,10 +26,26 @@
       "expansion:repealed": 3,
       "expansion:unverified": 4
     },
-    "ai_verification_eligible_count": 235,
+    "by_effective_state": {
+      "expired": 43,
+      "in_force": 168,
+      "not_yet_effective": 2,
+      "partially_modified": 9,
+      "repealed": 15,
+      "unverified": 14
+    },
+    "ai_verification_eligible_count": 237,
     "ai_verification_by_status": {
       "expired": 43,
       "in_force": 168,
+      "partially_modified": 9,
+      "repealed": 15,
+      "unverified": 2
+    },
+    "ai_verification_by_effective_state": {
+      "expired": 43,
+      "in_force": 168,
+      "not_yet_effective": 2,
       "partially_modified": 9,
       "repealed": 15
     },
@@ -2064,6 +2080,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "historical_period_ended_2025-11-30_before_2026-12-22"
     },
@@ -2098,6 +2115,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2132,6 +2150,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_expiry_evidence_verified"
     },
@@ -2166,6 +2185,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2200,6 +2220,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_repeal_evidence_verified"
     },
@@ -2239,6 +2260,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "manual_pending_or_missing_official_evidence"
     },
@@ -2285,6 +2307,7 @@
         "period_quote": "分档减缴政策 自2023年1月1日起至2027年12月31日，广东省用人单位安排残疾人就业比例达"
       },
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "manual_pending_or_missing_official_evidence"
     },
@@ -2319,6 +2342,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2353,6 +2377,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2387,6 +2412,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2421,6 +2447,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2455,6 +2482,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2489,6 +2517,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_repeal_evidence_verified"
     },
@@ -2523,6 +2552,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2557,6 +2587,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2591,6 +2622,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2625,6 +2657,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2659,6 +2692,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2693,6 +2727,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2727,6 +2762,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2761,6 +2797,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2795,6 +2832,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2829,6 +2867,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2863,6 +2902,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2897,6 +2937,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2931,6 +2972,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2965,6 +3007,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -2999,6 +3042,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3033,6 +3077,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3067,6 +3112,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3101,6 +3147,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3135,6 +3182,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3169,6 +3217,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3203,6 +3252,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_repeal_evidence_verified"
     },
@@ -3237,6 +3287,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3271,6 +3322,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3311,6 +3363,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3345,6 +3398,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3384,6 +3438,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3418,6 +3473,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3452,6 +3508,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3488,6 +3545,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3525,7 +3583,8 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
+      "effective_state": "not_yet_effective",
+      "ai_verification_eligible": true,
       "ai_mapping_reason": "not_yet_effective_as_of_2026-12-22_starts_2027-01-01"
     },
     {
@@ -3559,6 +3618,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_partial_modification_verified"
     },
@@ -3593,6 +3653,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_expiry_evidence_verified"
     },
@@ -3627,6 +3688,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3661,6 +3723,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3695,6 +3758,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3729,6 +3793,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_expiry_evidence_verified"
     },
@@ -3763,6 +3828,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3797,6 +3863,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "historical_period_ended_2025-12-31_before_2026-12-22"
     },
@@ -3831,6 +3898,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3865,6 +3933,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3899,6 +3968,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3933,6 +4003,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -3969,6 +4040,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4003,6 +4075,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4040,6 +4113,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4074,6 +4148,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "historical_period_ended_2025-03-31_before_2026-12-22"
     },
@@ -4108,6 +4183,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "historical_period_ended_2025-03-31_before_2026-12-22"
     },
@@ -4142,6 +4218,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4176,6 +4253,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4210,6 +4288,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4244,6 +4323,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4278,6 +4358,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4312,6 +4393,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4346,6 +4428,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4380,6 +4463,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4414,6 +4498,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4450,6 +4535,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4486,6 +4572,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4522,6 +4609,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4556,6 +4644,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4590,6 +4679,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4624,6 +4714,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4658,6 +4749,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_partial_modification_verified"
     },
@@ -4692,6 +4784,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4726,6 +4819,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4760,6 +4854,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4794,6 +4889,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4828,6 +4924,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4862,6 +4959,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4896,6 +4994,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4930,6 +5029,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -4964,6 +5064,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5003,6 +5104,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "historical_period_ended_2026-06-30_before_2026-12-22"
     },
@@ -5041,6 +5143,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5083,6 +5186,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "manual_pending_or_missing_official_evidence"
     },
@@ -5119,6 +5223,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_expiry_evidence_verified"
     },
@@ -5153,6 +5258,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_expiry_evidence_verified"
     },
@@ -5187,6 +5293,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5223,6 +5330,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5259,6 +5367,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5297,6 +5406,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5331,6 +5441,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5365,6 +5476,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "official_in_force_verified"
     },
@@ -5432,6 +5544,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5487,6 +5600,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5541,6 +5655,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5605,6 +5720,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5670,6 +5786,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5722,6 +5839,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5771,6 +5889,7 @@
         "verification_source": "baseline_snapshot_official_url"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5823,6 +5942,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5881,6 +6001,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5939,6 +6060,7 @@
         "verification_source": "official_gov_cn_web_check"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "core_rule_linked_baseline_verified_on_gov_cn"
     },
@@ -5976,6 +6098,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6012,6 +6135,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6048,6 +6172,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6084,6 +6209,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6120,6 +6246,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6156,6 +6283,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6192,7 +6320,8 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
+      "effective_state": "not_yet_effective",
+      "ai_verification_eligible": true,
       "ai_mapping_reason": "not_yet_effective_as_of_2026-12-22_starts_2027-01-01"
     },
     {
@@ -6228,6 +6357,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6264,6 +6394,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6301,6 +6432,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6338,6 +6470,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -6376,6 +6509,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6413,6 +6547,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6455,6 +6590,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6494,6 +6630,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6532,6 +6669,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -6574,6 +6712,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6612,6 +6751,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6656,6 +6796,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -6698,6 +6839,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6735,6 +6877,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6773,6 +6916,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6813,6 +6957,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6851,6 +6996,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -6888,6 +7034,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6926,6 +7073,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -6964,6 +7112,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7006,6 +7155,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:partial"
     },
@@ -7043,6 +7193,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:partial"
     },
@@ -7080,6 +7231,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -7121,6 +7273,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7159,6 +7312,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7200,6 +7354,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7238,6 +7393,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7276,6 +7432,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7316,6 +7473,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7355,6 +7513,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7391,6 +7550,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7429,6 +7589,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7471,6 +7632,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7511,6 +7673,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7549,6 +7712,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7589,6 +7753,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7627,6 +7792,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7665,6 +7831,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7706,6 +7873,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7744,6 +7912,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7784,6 +7953,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7821,6 +7991,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7859,6 +8030,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7897,6 +8069,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -7935,6 +8108,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -7973,6 +8147,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8022,6 +8197,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8060,6 +8236,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8103,6 +8280,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:partial"
     },
@@ -8142,6 +8320,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8180,6 +8359,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8219,6 +8399,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:partial"
     },
@@ -8257,6 +8438,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:全文有效"
     },
@@ -8293,6 +8475,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8334,6 +8517,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8372,6 +8556,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8414,6 +8599,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8451,6 +8637,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8491,6 +8678,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8529,6 +8717,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8566,6 +8755,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8605,6 +8795,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8642,6 +8833,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8680,6 +8872,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8718,6 +8911,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8756,6 +8950,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8794,6 +8989,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8832,6 +9028,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8870,6 +9067,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -8907,6 +9105,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -8944,6 +9143,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -8982,6 +9182,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -9023,6 +9224,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -9071,6 +9273,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -9111,6 +9314,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -9149,6 +9353,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9187,6 +9392,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -9224,6 +9430,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9266,6 +9473,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9306,6 +9514,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:全文有效"
     },
@@ -9344,6 +9553,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9383,6 +9593,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -9420,6 +9631,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:partial"
     },
@@ -9458,6 +9670,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -9496,6 +9709,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:常年有效"
     },
@@ -9534,6 +9748,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9571,6 +9786,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9610,6 +9826,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9648,6 +9865,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -9689,6 +9907,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:有效"
     },
@@ -9730,6 +9949,7 @@
       ],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
@@ -9766,6 +9986,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -9803,6 +10024,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -9839,6 +10061,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -9875,6 +10098,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -9911,6 +10135,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -9945,6 +10170,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -9979,6 +10205,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10013,6 +10240,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10049,6 +10277,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10085,6 +10314,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10123,6 +10353,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10157,6 +10388,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10191,6 +10423,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10225,6 +10458,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10263,6 +10497,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_status:expired"
     },
@@ -10303,6 +10538,7 @@
         "effective_from_quote": "法。  第十五条 本办法自 2026 年 11 月 1 日起施行。2026 年 1 月 1 日至 10"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10340,6 +10576,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10376,6 +10613,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10413,6 +10651,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10450,6 +10689,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_official_page_header:全文废止"
     },
@@ -10487,6 +10727,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10524,6 +10765,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10562,6 +10804,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10605,6 +10848,7 @@
         "period_quote": "政策的执行期限为2016年5月1日至2016年12月31日，纳税人在2016年12月31日未享"
       },
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10642,6 +10886,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10678,6 +10923,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10714,6 +10960,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10750,6 +10997,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10786,6 +11034,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10822,6 +11071,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10859,6 +11109,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -10895,6 +11146,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10929,6 +11181,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "partially_modified",
+      "effective_state": "partially_modified",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -10965,6 +11218,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11001,6 +11255,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11035,6 +11290,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11069,6 +11325,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11105,6 +11362,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11142,6 +11400,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "repealed",
+      "effective_state": "repealed",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11185,6 +11444,7 @@
         "period_quote": "本公告执行期限为2022年1月1日至2024年12月31日。 特此公告。 财政部 税务总局 2"
       },
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11224,6 +11484,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -11267,6 +11528,7 @@
         "period_quote": "本公告执行期限为2023年1月1日至2024年12月31日。 特此公告。 财政部 税务总局 2"
       },
       "mapped_sqlite_validity_status": "expired",
+      "effective_state": "expired",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11307,6 +11569,7 @@
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
+      "effective_state": "unverified",
       "ai_verification_eligible": false,
       "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
@@ -11349,6 +11612,7 @@
         "effective_from_quote": "。 六、执行时间 本通知自2016年1月1日起执行。《国家税务总局关于印发〈企业研究开发费"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11391,6 +11655,7 @@
         "effective_from_quote": "的研发活动。 七、本通知自2018年1月1日起执行。财税〔2015〕119号文件第二条中“"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11434,6 +11699,7 @@
         "effective_from_quote": "月30日通过，现予公布，自2021年9月1日起施行。\r 广东省人民代表大会常务委员会"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
@@ -11476,6 +11742,7 @@
         "effective_from_quote": "关规定执行。 三、本公告自2023年1月1日起执行，《财政部 税务总局关于进一步完善研发费"
       },
       "mapped_sqlite_validity_status": "in_force",
+      "effective_state": "in_force",
       "ai_verification_eligible": true,
       "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     }
