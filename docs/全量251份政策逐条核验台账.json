@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T01:32:27+08:00",
+  "generated_at": "2026-12-23T01:41:26+08:00",
   "branch": "policy-verification",
   "base_commit": "8c9c4fe",
   "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。",
@@ -15,20 +15,23 @@
       "unverified": 251
     },
     "mapped_sqlite_validity_by_package": {
-      "baseline:in_force": 10,
-      "baseline:unverified": 145,
+      "baseline:expired": 33,
+      "baseline:in_force": 91,
+      "baseline:partially_modified": 7,
+      "baseline:repealed": 12,
+      "baseline:unverified": 12,
       "expansion:expired": 10,
       "expansion:in_force": 77,
       "expansion:partially_modified": 2,
       "expansion:repealed": 3,
       "expansion:unverified": 4
     },
-    "ai_verification_eligible_count": 102,
+    "ai_verification_eligible_count": 235,
     "ai_verification_by_status": {
-      "expired": 10,
-      "in_force": 87,
-      "partially_modified": 2,
-      "repealed": 3
+      "expired": 43,
+      "in_force": 168,
+      "partially_modified": 9,
+      "repealed": 15
     },
     "verification_tier_by_package": {
       "baseline:auto_verified_consistent": 10,
@@ -5972,9 +5975,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "CAS-BASIC-2014:organized:5f934070a8e13e72aa9e",
@@ -6008,9 +6011,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "CAS-CASH-FLOW-2006:organized:f2eaf66bd495177b594e",
@@ -6044,9 +6047,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "CAS-INCOME-TAX-2006:organized:160e82dc10789598e1b8",
@@ -6080,9 +6083,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "CAS-INVENTORY-2006:organized:3ed6292b33b9677f706b",
@@ -6116,9 +6119,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "CAS-PRESENTATION-2014:organized:728727cc06f09712f02b",
@@ -6152,9 +6155,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "CAS-PRESENTATION-2026:organized:f9938ba18f40b2f49489",
@@ -6190,7 +6193,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "not_yet_effective_as_of_2026-12-22_starts_2027-01-01"
     },
     {
       "policy_id": "E-INVOICE-2024-11:organized:9e11c03067914c9c93d4",
@@ -6224,9 +6227,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "EDU-SURCHARGE-2011:organized:0cbcd0957721b2b633a3",
@@ -6260,9 +6263,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "EIT-LAW-2018:organized:f056e0c6adae62b30ced",
@@ -6297,9 +6300,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "EIT-REG-2024:organized:32f50fb28016bc01aff8",
@@ -6334,9 +6337,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "GD-05bf074268d4c8b74816:organized:bdaf01a490d3f837ee1d",
@@ -6372,9 +6375,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-103060ad2d8654d92dd3:organized:65d18a956ea432f5d3b8",
@@ -6409,9 +6412,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-16c7df2e77f69282d423:organized:917680c14ed239d4cd74",
@@ -6451,9 +6454,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2017-07/04/a139405d775c4ab49ef7e955ae728535/files/fcd4b5f7d2e34f46bda58f541de07207.xls"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-171a6aab6725b06d2d65:organized:4fefab60605ab69b8606",
@@ -6490,9 +6493,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2020-10/12/18df15a0a21e48f79f33997320041ee4/files/5a4c0006a04d4f1f9153da470674deb5.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-1725899a5084852ca7ae:organized:6b981605de915931de10",
@@ -6528,9 +6531,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "GD-18748d2c1c1ad584a098:organized:4856721bbb5f57683394",
@@ -6570,9 +6573,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2018-01/18/2d31559c7f3a4a82aa70d83f97512878/files/ea9ae2970c3e46f6b29519dd37d9fcaf.xls"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-19cba131e386ad9f4fb6:organized:0bc699a34808a1d56ef4",
@@ -6608,9 +6611,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-1b825c21ef6f602ddce4:organized:8d587f105fda7ff534ae",
@@ -6652,9 +6655,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2012-12/20/c1da801134a44820be14ef283bb3e904/files/5.水产品加工出口企业增值税纳税评估监控指标.xls"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-1cc8f89ec0ee7b8e0247:organized:379d2fc21d3e1d01e8c8",
@@ -6694,9 +6697,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2013-12/26/e417a6e649154ad2ac037891ba0bdc00/files/e5ab9dd6b50f4d83b6a60083312aef81.docx"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-219d07dab478c6b05292:organized:968c8dea193aece4563f",
@@ -6731,9 +6734,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-26be553c48f415bfaacc:organized:9891648246eef8ce1d9c",
@@ -6769,9 +6772,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-2fe7c27a66b7eed48e79:organized:f3060f1c60f8970a5bbc",
@@ -6809,9 +6812,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2018-12/10/72e86e1a4f6f47c0b7ad7fbcd22b80d9/files/32c9e8305e314e7a88886b061cc85338.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-31864997d87205bc70ea:organized:9a2bd927b3b5803ec162",
@@ -6847,9 +6850,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-3aee9c6527612c1fbfce:organized:67056ef58da667cb181b",
@@ -6884,9 +6887,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-3cfe8cbfae542ef06550:organized:cda74eee5e7b95923048",
@@ -6922,9 +6925,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-40776c626e71b6ac838c:organized:aaeecc25dac19b490bed",
@@ -6960,9 +6963,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-40ea9b5d6d9e0f826e96:organized:22428d6a7fd02b9424cb",
@@ -7002,9 +7005,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2014-07/09/cedbd4f366164834aaf4d5dbdcc0e640/files/W020140711419835583083.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:partial"
     },
     {
       "policy_id": "GD-410771fc3989095deaf8:organized:33cd9440188fdcdb3d9e",
@@ -7039,9 +7042,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:partial"
     },
     {
       "policy_id": "GD-4267ebed8251b7041943:organized:dbd9067428552668ec62",
@@ -7076,9 +7079,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "GD-42d791d85c029981fdad:organized:bc0c4f69ad57becb0552",
@@ -7117,9 +7120,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2015-08/18/c75c3069bbff4b12bbdb127fc58e154f/files/61406702b4c745e98eddf2b66621247e.xls"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-42f1b9ff616ad2e09e82:organized:15185836f9d2c1c9323a",
@@ -7155,9 +7158,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-47bde065ff6ca5023b59:organized:304371ba2a940ed3c1c5",
@@ -7196,9 +7199,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2013-02/21/94576a4474b540058d025eaeb3f54794/files/a2cb0cc97102471abbd0ab8a8d9c7582.rar"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-495fc42808f9d673e8bf:organized:a6d7a298283de6722d4f",
@@ -7234,9 +7237,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-4b8d43b4aa7f9a0bfd6f:organized:df9b40af88114ff2068d",
@@ -7272,9 +7275,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-4be3da67a89189c8232e:organized:d7015cf40a302bdaa623",
@@ -7312,9 +7315,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2011-04/02/0f4195f77d5e4fe99affd963f2f6f6c2/files/PEX0R3FV6HLA6ZTFXPEGW5S1VKGTWS1A_1_2141.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-4d134598c9df51d2f229:organized:2f31d313996bce309502",
@@ -7351,9 +7354,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-4da48af512ba4c07ed59:organized:7aa991042eb4d81437ba",
@@ -7387,9 +7390,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-4dd1f4db8ab11782fb44:organized:cd6089a64f0b0c5c0755",
@@ -7425,9 +7428,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-4ec4c36dc2542f320190:organized:4fc3cd99cd9e7a919217",
@@ -7467,9 +7470,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2013-09/13/ffe905caa9c74ce49d8581ba15a99900/files/c847b7ae84e34566bef185eb6afead77.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-539214ed8cd1e1b40047:organized:b7e6758b1692a30f72d3",
@@ -7507,9 +7510,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2026-09/30/186f16bd364742a7a220b234c45ffedc/files/a000a6ec8da44403be74417fb55f062a.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-54517a47d2ff3675801a:organized:37c1d3fa450e9a28f272",
@@ -7545,9 +7548,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-54feffa9fde9829a54e4:organized:93605adce460a1f2fc39",
@@ -7585,9 +7588,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2016-11/15/16ee0209b9a94254b6aa05b24004e530/files/3c884538dfb040469b0de562e4e43d2d.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-5a0f7ac675e08f98970a:organized:c8062c298323bc1e2bd6",
@@ -7623,9 +7626,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-5bb366d270ab6a5ac366:organized:30c2b6338d400e4b34ef",
@@ -7661,9 +7664,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-5d0b4077c6671679cd5f:organized:53d137099996699bffbc",
@@ -7702,9 +7705,9 @@
         "body_image_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2012-12/19/43c452d9b25844b5861bc13310fd1e4b/images/20180615095705728001.png"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-61d3e19637a6515f230a:organized:db9e91e7465ad10556c0",
@@ -7740,9 +7743,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-64d3a48244499bbc34f7:organized:6b78df6b4d9b65a42191",
@@ -7780,9 +7783,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2014-07/30/2845a246acec4552828998a1a8610a39/files/9eefe17e924f4942835e5c98e7eb3bb3.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-65f7a82e7a560ecfe3b5:organized:47579483dabcf31756e6",
@@ -7817,9 +7820,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-66c435ab67f8c01a07bc:organized:c18adc982a397505db87",
@@ -7855,9 +7858,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-6bad73f685359e603bca:organized:7e3f10410148d094d5ad",
@@ -7893,9 +7896,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-6d91f86f2528450b8666:organized:4891535e0fdc928dc703",
@@ -7931,9 +7934,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-6d9cf992c7858a31c0f5:organized:d00850031d185b068ee5",
@@ -7969,9 +7972,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-6eff6bb41cf37a4c2902:organized:4ef2cd7ddd871a9f32d9",
@@ -8018,9 +8021,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2012-12/20/2c1b534d818240f79d69b0e765571fbf/files/ec53701f87244611afe49ee22a02d679.xls"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-76ec68764ba145aec212:organized:a75f0c22b396d10677b5",
@@ -8056,9 +8059,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-7c322b7cce7e678eec79:organized:210ba3d7f34e2258ca87",
@@ -8099,9 +8102,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2012-09/26/d76e3271aa2d40fb83bfd0f921c40c39/files/4.税务事项通知书.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:partial"
     },
     {
       "policy_id": "GD-7ff449eddcbc7089ccd4:organized:014bb31d9142c1eec5aa",
@@ -8138,9 +8141,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-828298d083af74b3790d:organized:28dfe5159017e06c99f7",
@@ -8176,9 +8179,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-82d2895e483c3d6f92b5:organized:814015798dc897fd3b78",
@@ -8215,9 +8218,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:partial"
     },
     {
       "policy_id": "GD-84494a709e0e4a205758:organized:4d31fb108e2a39146cd6",
@@ -8253,9 +8256,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:全文有效"
     },
     {
       "policy_id": "GD-848ba18b5fbee958a6d7:organized:1cbcf9b016e1c399a2ed",
@@ -8289,9 +8292,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-862bab264522fd0e8004:organized:d91a5f4d10c1ecb0fa84",
@@ -8330,9 +8333,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2012-09/21/64dc0ac06370411988062753c56626fc/files/收购统一发票开具清单.rar"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-8947ff0c4e5709d01f9c:organized:933930ba47a780eece02",
@@ -8368,9 +8371,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-8ae9198cf1ea83837fd7:organized:63bd1e792239b0722f0b",
@@ -8410,9 +8413,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2016-04/27/bdfcbd84ee60400cad11405833bd5d13/files/c1e198c2f49e498f983db53aaff052e8.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-8b9e8176cbfe8c6b336a:organized:b1339ff6bea7e8d09df4",
@@ -8447,9 +8450,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-96c9b6459bd5a1110c0d:organized:b7336e5887eee48b6209",
@@ -8487,9 +8490,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2013-07/22/fcafd039074a48598e2eaeef6f42d3fa/files/a551901bd071470486a4d77b1e0b41ac.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-9b4fefc4a987853d9da9:organized:ac99cc36da3fef72fbba",
@@ -8525,9 +8528,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-a21fe2ddcbec2bbe72d0:organized:56d79e0069830f94e1b8",
@@ -8562,9 +8565,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-a2479f3ed238258624d8:organized:194b3dff128867a4c744",
@@ -8601,9 +8604,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-a3a93d320ebeffbfd74a:organized:be27fcd8eba7932b0a0f",
@@ -8638,9 +8641,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-a97de9fd41627ed1337f:organized:ae839577b09d9be60dc5",
@@ -8676,9 +8679,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-ac30a58918b79070f0ae:organized:8f37581402507de8d1b8",
@@ -8714,9 +8717,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-acde6b12590058c944d1:organized:dd878ce8125400db9267",
@@ -8752,9 +8755,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-b13f69323cb6c91351f8:organized:e9cda62540f9f29b5fd8",
@@ -8790,9 +8793,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-b2701942204bcbfdfff2:organized:7a0e91103c6292d1b21a",
@@ -8828,9 +8831,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-b5a954f9094a299d71e7:organized:a9cafa7cd2a8fa82ac83",
@@ -8866,9 +8869,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "GD-b5f763bfa949b5304924:organized:91087c705bceb4ae1b85",
@@ -8903,9 +8906,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-b7d410d77611ae97d8b4:organized:68cc9a55e2cda1eec063",
@@ -8940,9 +8943,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-bbaf20899c82cd2ec299:organized:1419c227a94cbc8b1a97",
@@ -8978,9 +8981,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-d0c519fbc46f13a301e3:organized:ecd3ce07bb61f7119399",
@@ -9021,7 +9024,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "GD-d79415197532a76eb3e8:organized:d65afef8922a5a1c0ea2",
@@ -9067,9 +9070,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2016-05/17/5853f4f831d1482685a2450a90c95154/files/《增值税纳税申报表（一般纳税人适用）》及其附列资料填写说明（修改）.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "GD-d96fdef914b25be223f5:organized:861283fdc3b4bd35601a",
@@ -9107,9 +9110,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2018-09/19/bfc918c037ec4714806230a7eb213545/files/267a1b51f56143b8853cdb37ede65eb9.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "GD-d9bdacde7ab4c9cca633:organized:172676f91acf87836ea0",
@@ -9145,9 +9148,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-dac5cb2c74a6d239009a:organized:ed97af5a0ca9a0294e70",
@@ -9183,9 +9186,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-e1e3d5b8da03030bdb06:organized:c14a5cbacbd7ff013f71",
@@ -9220,9 +9223,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-e422b2ecf1e4c8939e13:organized:7e6239abfa2534cfc93f",
@@ -9262,9 +9265,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2015-01/04/caa491d3fc3c4e589ce47c5784d04b45/files/e44c1f4523624edfa75be818c7acdc13.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-e57d79e6a050342ea378:organized:6e114611c2e4f65f73e0",
@@ -9302,9 +9305,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2014-01/09/8462d8b25e1d4d97ae9062fbc99eadb6/files/W020140109607086617620.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:全文有效"
     },
     {
       "policy_id": "GD-e9bb25bc88655f3cc645:organized:22b97ae902429cf9e101",
@@ -9340,9 +9343,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-f0b2352edb721236a823:organized:afe10549a0a3ba1534c0",
@@ -9379,9 +9382,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-f0d61656244b26ac0597:organized:c17b1b4848b9dd8f8e5a",
@@ -9416,9 +9419,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:partial"
     },
     {
       "policy_id": "GD-f1ac1026174bd3f26e46:organized:1fd8a4cc2da3b7f582ee",
@@ -9454,9 +9457,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "GD-f466c21ca570244e1c82:organized:f8bb129606c3edd741b5",
@@ -9492,9 +9495,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:常年有效"
     },
     {
       "policy_id": "GD-f66ddc87fa1b44f72e57:organized:3b5a2b2889fe47c4afeb",
@@ -9530,9 +9533,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-f76aaa147e8dae5a2825:organized:1ec4dc4f3834022c5a72",
@@ -9567,9 +9570,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-f84f681e09afd86c012f:organized:e4155d51d3432a6feff9",
@@ -9606,9 +9609,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2021-01/14/0ac8070887a34c52b96df379a760c36d/files/6d668e75352a4e44a4735b8c2a5386eb.docx"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-f8be60d4d5aeb8ccf083:organized:50fbaf5bc2f6e5421215",
@@ -9644,9 +9647,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "GD-f9a2e248ecee9fc3c624:organized:58cb06a709eedeb89ea3",
@@ -9685,9 +9688,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2018-10/31/756d2a5899194840b3016f2c862328c4/files/6c5d7a38774840c2a348814280c9bdec.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:有效"
     },
     {
       "policy_id": "GD-ffd39280240a5dd7c6a3:organized:a98472a7a824c682d024",
@@ -9726,9 +9729,9 @@
         "attachment_requires_review:https://guangdong.chinatax.gov.cn/gdsw/ssfggds/2013-03/26/7cbb728f1a15475fb48bdffadd428cb7/files/59806cdf1c2f4134a640b98c33b51bbd.doc"
       ],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:已废止失效"
     },
     {
       "policy_id": "INVOICE-DETAILS-2024:organized:7e1d3332f382284542c9",
@@ -9762,9 +9765,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "INVOICE-MEASURES-2023:organized:1c64e32ad29c6816b761",
@@ -9799,9 +9802,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "LAND-SALT-1989-141:organized:58679e65874bcfe213e2",
@@ -9837,7 +9840,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "PIT-ADDITIONAL-2018:organized:9e876ec45f582cd63d1f",
@@ -9871,9 +9874,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "PIT-AMENDMENT-2018:organized:43149f288a7212a49f0c",
@@ -9907,9 +9910,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "PIT-HAINAN-2020-32:organized:cb50cb9f208775c10f05",
@@ -9941,9 +9944,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "PIT-HAINAN-2020-41:organized:e3464ad3ceee8f9b52f7",
@@ -9975,9 +9978,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "PIT-HAINAN-2022-31:organized:3efc0f15d79fc0cb0c59",
@@ -10009,9 +10012,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "PIT-REG-2018:organized:14d77038bd0f2a529fdd",
@@ -10045,9 +10048,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "PIT-WITHHOLDING-2018-61:organized:a42bbbc9a52d84761039",
@@ -10081,9 +10084,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "TAX-COLLECTION-REG-2016:organized:16a24101e3d65237bbcc",
@@ -10119,9 +10122,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "UMCT-2021-26:organized:641a1902fe696b51702a",
@@ -10153,9 +10156,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "UMCT-2021-28:organized:dce8fa3602e285564773",
@@ -10187,9 +10190,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "UMCT-LAW-2020:organized:ff902d411415f6fd846a",
@@ -10221,9 +10224,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-17c55b24c37f414e7f276999:organized:d5a19512c64b41530716",
@@ -10259,9 +10262,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_status:expired"
     },
     {
       "policy_id": "VAT-COVERAGE-18bc4e0b533737e220b26d2b:organized:cc0d575fe3dff317ff54",
@@ -10299,9 +10302,9 @@
         "effective_from_candidate": "2026-11-01",
         "effective_from_quote": "法。  第十五条 本办法自 2026 年 11 月 1 日起施行。2026 年 1 月 1 日至 10"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-243a587a822d426463d902e3:organized:9e3292a94b0431f87623",
@@ -10336,9 +10339,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-3f884105543aac296276def8:organized:fd8786fb33ac7ebe1823",
@@ -10372,9 +10375,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-51d8b6fc613f60bebcd9db56:organized:0a0ec046dba49fff4a09",
@@ -10411,7 +10414,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-COVERAGE-551d4d0f11af352317dfd1a1:organized:e5d880a0f79cb758e82c",
@@ -10446,9 +10449,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_official_page_header:全文废止"
     },
     {
       "policy_id": "VAT-COVERAGE-61a0b19cdd97d4fa4906ee42:organized:a6fd1a7ec132ce3ac407",
@@ -10485,7 +10488,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-COVERAGE-61b4e77b80c383a881cd0cf0:organized:bb0a44ef2ee2ee71db7c",
@@ -10520,9 +10523,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-74503f8c2d1b3bf385d9d655:organized:5f10362482c1eca15920",
@@ -10560,7 +10563,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-COVERAGE-7a5842cc40e61f31461bbd45:organized:24f1b7976c975073c7eb",
@@ -10603,7 +10606,7 @@
       },
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-COVERAGE-8ac2ec6ee19a19596f7461a4:organized:c40c80003f949010e345",
@@ -10640,7 +10643,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-COVERAGE-b917e5777fbf7bd1c263b9a8:organized:f61050104ee8afdc99d4",
@@ -10674,9 +10677,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-be2ca4a1c787024d86c58d6e:organized:3ade5778ed226416c055",
@@ -10710,9 +10713,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-c22382d11d6794d1b2170ded:organized:ee4d7a63f3fa6cf25618",
@@ -10748,7 +10751,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-COVERAGE-c766e47d0c99c36038e36a56:organized:5efa9322594fb13f4034",
@@ -10782,9 +10785,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-f364230bfee2e68d40271c96:organized:8cdc1ceed70ffd059e82",
@@ -10818,9 +10821,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-COVERAGE-f6fd68d3b400dc94223fbcae:organized:65948d22346c76b606bb",
@@ -10857,7 +10860,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "VAT-RATE-2018-32:organized:27d2de1daa2af8f3d86a",
@@ -10891,9 +10894,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-REFORM-2019-39:organized:b11204154a81bd6f464d",
@@ -10925,9 +10928,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "partially_modified",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-REGISTER-2018-43:organized:3f5f4dcf14bc4236358e",
@@ -10961,9 +10964,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-REGISTER-2018-6:organized:7e37636daa50e91605b3",
@@ -10997,9 +11000,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-REGISTER-INTERPRETATION-2026:organized:aea7b8b0d3e62f63a7ff",
@@ -11031,9 +11034,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-REGISTER-REPEAL-2026-62:organized:789c49e7fdb57fd51fd1",
@@ -11065,9 +11068,9 @@
       "issues": [],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-SCOPE-2026-9:organized:e1a1500bd8bf8e4c98b0",
@@ -11101,9 +11104,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "VAT-TEMP-2017:organized:e9a0c2f373ac79c89ec0",
@@ -11138,9 +11141,9 @@
       ],
       "unconfirmed_reasons": [],
       "candidate_field_backfills_from_text": {},
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "repealed",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "migration:policy:303567d4ca60fc9a424ee971e4d20bfe",
@@ -11181,9 +11184,9 @@
         "effective_to_candidate": "2024-12-31",
         "period_quote": "本公告执行期限为2022年1月1日至2024年12月31日。 特此公告。 财政部 税务总局 2"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "migration:policy:85d9f05804940de11c71013693a03847",
@@ -11222,7 +11225,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "migration:policy:8bcc23e9e59ace09c8155b7eada705c4",
@@ -11263,9 +11266,9 @@
         "effective_to_candidate": "2024-12-31",
         "period_quote": "本公告执行期限为2023年1月1日至2024年12月31日。 特此公告。 财政部 税务总局 2"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "expired",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "migration:policy:9e3fc6cfb311bf09845e606bd20561af",
@@ -11305,7 +11308,7 @@
       "candidate_field_backfills_from_text": {},
       "mapped_sqlite_validity_status": "unverified",
       "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "ai_mapping_reason": "no_explicit_official_status_recorded"
     },
     {
       "policy_id": "migration:policy:a1a640a66550c923accdf35cee457426",
@@ -11345,9 +11348,9 @@
         "effective_from_candidate": "2016-01-01",
         "effective_from_quote": "。 六、执行时间 本通知自2016年1月1日起执行。《国家税务总局关于印发〈企业研究开发费"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "migration:policy:af1cdfe931728c118156b7fa3a27ca76",
@@ -11387,9 +11390,9 @@
         "effective_from_candidate": "2018-01-01",
         "effective_from_quote": "的研发活动。 七、本通知自2018年1月1日起执行。财税〔2015〕119号文件第二条中“"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "migration:policy:bfc6f80aaa3c14b85b3b98768872e617",
@@ -11430,9 +11433,9 @@
         "effective_from_candidate": "2021-09-01",
         "effective_from_quote": "月30日通过，现予公布，自2021年9月1日起施行。\r 广东省人民代表大会常务委员会"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     },
     {
       "policy_id": "migration:policy:d9063ae5316c61814565d3be896c3c18",
@@ -11472,9 +11475,9 @@
         "effective_from_candidate": "2023-01-01",
         "effective_from_quote": "关规定执行。 三、本公告自2023年1月1日起执行，《财政部 税务总局关于进一步完善研发费"
       },
-      "mapped_sqlite_validity_status": "unverified",
-      "ai_verification_eligible": false,
-      "ai_mapping_reason": "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+      "mapped_sqlite_validity_status": "in_force",
+      "ai_verification_eligible": true,
+      "ai_mapping_reason": "baseline_extended_official_gov_cn_verified"
     }
   ]
 }

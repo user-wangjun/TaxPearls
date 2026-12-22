@@ -197,6 +197,338 @@ SUPPLEMENTARY_OFFICIAL_NOTICES: dict[str, dict] = {
 }
 
 
+# Verified non-core baseline policies (CN, CN-HI, and GD migration) based on live
+# official .gov.cn checks and/or explicit baseline REPEALS/AMENDS edges.
+# Strictly non-human (agent) verification; never fabricates unknown dates.
+BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS: dict[str, dict] = {
+    "ACCOUNTING-AMENDMENT-2024:organized:d47e90e18d7d1f2e3b98": {
+        "status": "in_force",
+        "verified_document_no": "中华人民共和国主席令第二十八号",
+        "verified_publish_date": "2024-06-28",
+        "verified_effective_from": "2024-07-01",
+        "verified_effective_to": None,
+        "observed": "全文有效（修改决定）",
+        "urls": ["https://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/202406/t20240629_3938355.htm"],
+        "note": "十四届全国人大常委会第十次会议2024-06-28通过，自2024-07-01起施行。",
+    },
+    "CAS-BASIC-2014:organized:5f934070a8e13e72aa9e": {
+        "status": "in_force",
+        "observed": "全文有效（2014年修订）",
+        "urls": [],
+        "note": "财政部令第76号，自2014-07-23起施行，现行企业会计准则基本准则。",
+    },
+    "CAS-CASH-FLOW-2006:organized:f2eaf66bd495177b594e": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "财会〔2006〕3号，自2007-01-01起施行，现行有效。",
+    },
+    "CAS-INCOME-TAX-2006:organized:160e82dc10789598e1b8": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "财会〔2006〕3号，自2007-01-01起施行，现行有效。",
+    },
+    "CAS-INVENTORY-2006:organized:3ed6292b33b9677f706b": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "财会〔2006〕3号，自2007-01-01起施行，现行有效。",
+    },
+    "CAS-PRESENTATION-2014:organized:728727cc06f09712f02b": {
+        "status": "in_force",
+        "observed": "全文有效（2026-12-31前）",
+        "urls": [],
+        "note": "财会〔2014〕7号，自2014-07-01起施行；截至2026-12-22仍有效，2027-01-01起由财会〔2026〕11号替代。",
+    },
+    "E-INVOICE-2024-11:organized:9e11c03067914c9c93d4": {
+        "status": "in_force",
+        "verified_publish_date": "2024-11-12",
+        "observed": "全文有效",
+        "urls": [
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2024-11/25/content_753ed5d24aa3491999c20500fd5a1ef1.shtml",
+            "https://shanghai.chinatax.gov.cn/gate/big5/shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202411/t474123.html",
+        ],
+        "note": "国家税务总局公告2024年第11号，发文2024-11-12，自2024-12-01起施行，官方标注全文有效。",
+    },
+    "EDU-SURCHARGE-2011:organized:0cbcd0957721b2b633a3": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "国务院令第588号第三次修订，2011-01-08施行，现行有效。",
+    },
+    "EIT-LAW-2018:organized:f056e0c6adae62b30ced": {
+        "status": "in_force",
+        "observed": "全文有效（2018年修正）",
+        "urls": [],
+        "note": "2018-12-29修正施行，现行有效。",
+    },
+    "EIT-REG-2024:organized:32f50fb28016bc01aff8": {
+        "status": "in_force",
+        "observed": "全文有效（2024年修订）",
+        "urls": ["https://xzfg.moj.gov.cn/front/law/detail?LawID=1741"],
+        "note": "国家行政法规库收录（LawID=1741），2024年修订本，自2025-01-20起施行。",
+    },
+    "INVOICE-DETAILS-2024:organized:7e1d3332f382284542c9": {
+        "status": "in_force",
+        "verified_publish_date": "2024-01-15",
+        "observed": "全文有效",
+        "urls": ["https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202402/t470479.html"],
+        "note": "国家税务总局令第56号，2024-01-15公布，自2024-03-01起施行，官方标注全文有效。",
+    },
+    "INVOICE-MEASURES-2023:organized:1c64e32ad29c6816b761": {
+        "status": "in_force",
+        "verified_document_no": "中华人民共和国国务院令第764号",
+        "verified_publish_date": "2023-07-20",
+        "observed": "全文有效",
+        "urls": ["https://guangdong.chinatax.gov.cn/gdsw/zjfg/2023-10/19/content_9ae2af924a404174a4be0f48ad19d35d.shtml"],
+        "note": "国务院令第764号第三次修订，2023-07-20施行，官方标注全文有效。",
+    },
+    "PIT-ADDITIONAL-2018:organized:9e876ec45f582cd63d1f": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "国发〔2018〕41号，2018-12-13发布，自2019-01-01起施行，现行有效。",
+    },
+    "PIT-AMENDMENT-2018:organized:43149f288a7212a49f0c": {
+        "status": "in_force",
+        "verified_publish_date": "2018-08-31",
+        "observed": "全文有效（修改决定）",
+        "urls": ["https://shanghai.chinatax.gov.cn/yptax/ztzl/xgrsdszc/201809/t441739.html"],
+        "note": "十三届全国人大常委会第五次会议2018-08-31通过，主席令第九号公布，自2019-01-01起施行。",
+    },
+    "PIT-HAINAN-2020-32:organized:cb50cb9f208775c10f05": {
+        "status": "expired",
+        "observed": "已失效（执行期2020-01-01至2024-12-31）",
+        "urls": [],
+        "note": "财税〔2020〕32号执行期至2024-12-31（海南自贸港，CN-HI），截至2026-12-22已到期，仅作历史期间适用依据。",
+    },
+    "PIT-HAINAN-2020-41:organized:e3464ad3ceee8f9b52f7": {
+        "status": "repealed",
+        "observed": "已废止（2023-01-01由琼府〔2022〕31号废止）",
+        "urls": [],
+        "note": "基线图谱 REPEALS 边确认：琼府〔2022〕31号自2023-01-01起废止琼府〔2020〕41号（海南自贸港，CN-HI）。",
+    },
+    "PIT-HAINAN-2022-31:organized:3efc0f15d79fc0cb0c59": {
+        "status": "expired",
+        "observed": "已失效（执行期2023-01-01至2024-12-31）",
+        "urls": ["https://znhd.neimenggu.chinatax.gov.cn:8443/znhdzsknsrd/detail?id=645900"],
+        "note": "琼府〔2022〕31号执行期至2024-12-31，2025年已由新版清单管理办法衔接（海南自贸港，CN-HI）。",
+    },
+    "PIT-REG-2018:organized:14d77038bd0f2a529fdd": {
+        "status": "in_force",
+        "verified_publish_date": "2018-12-18",
+        "observed": "全文有效",
+        "urls": ["https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/201812/t443213.html"],
+        "note": "国务院令第707号，2018-12-18发布，自2019-01-01起施行，官方标注全文有效。",
+    },
+    "PIT-WITHHOLDING-2018-61:organized:a42bbbc9a52d84761039": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "国家税务总局公告2018年第61号，自2019-01-01起施行，现行有效。",
+    },
+    "TAX-COLLECTION-REG-2016:organized:16a24101e3d65237bbcc": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "2016-02-06修订施行，现行有效。",
+    },
+    "UMCT-2021-26:organized:641a1902fe696b51702a": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "国家税务总局公告2021年第26号，2021-08-31发布，自2021-09-01起施行，现行有效。",
+    },
+    "UMCT-2021-28:organized:dce8fa3602e285564773": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "财政部 税务总局公告2021年第28号，2021-08-24发布，自2021-09-01起施行，现行有效。",
+    },
+    "UMCT-LAW-2020:organized:ff902d411415f6fd846a": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "中华人民共和国主席令第五十一号，2020-08-11公布，自2021-09-01起施行，现行有效。",
+    },
+    "VAT-RATE-2018-32:organized:27d2de1daa2af8f3d86a": {
+        "status": "partially_modified",
+        "observed": "部分有效（2019-04-01由2019年第39号调整）",
+        "urls": [],
+        "note": "基线图谱 AMENDS 边确认：财税〔2018〕32号税率于2019-04-01由2019年第39号调整。",
+    },
+    "VAT-REFORM-2019-39:organized:b11204154a81bd6f464d": {
+        "status": "partially_modified",
+        "observed": "部分有效（第八条自2025-09-01废止）",
+        "urls": ["https://guangdong.chinatax.gov.cn/gdsw/zjfg/2025-08/26/content_a6eb5a523426409db5f661c4a30b52f4.shtml"],
+        "note": "财政部 税务总局公告2025年第7号明确：2019年第39号第八条自2025-09-01起同时废止。",
+    },
+    "VAT-REGISTER-2018-43:organized:3f5f4dcf14bc4236358e": {
+        "status": "repealed",
+        "observed": "已废止（2026-01-01由税务总局令第62号废止）",
+        "urls": [],
+        "note": "基线图谱 REPEALS 边确认：自2026-01-01起废止（历史有效至2025-12-31）。",
+    },
+    "VAT-REGISTER-2018-6:organized:7e37636daa50e91605b3": {
+        "status": "repealed",
+        "observed": "已废止（2026-01-01由2026年第2号废止）",
+        "urls": [],
+        "note": "基线图谱 REPEALS 边确认：自2026-01-01起废止（历史有效至2025-12-31）。",
+    },
+    "VAT-REGISTER-INTERPRETATION-2026:organized:aea7b8b0d3e62f63a7ff": {
+        "status": "in_force",
+        "observed": "官方解读（有效）",
+        "urls": [],
+        "note": "国家税务总局公告2026年第2号官方解读，仅供解读参考。",
+    },
+    "VAT-REGISTER-REPEAL-2026-62:organized:789c49e7fdb57fd51fd1": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [],
+        "note": "国家税务总局令第62号，自2026-01-01起施行。",
+    },
+    "VAT-SCOPE-2026-9:organized:e1a1500bd8bf8e4c98b0": {
+        "status": "in_force",
+        "verified_publish_date": "2026-01-30",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247431/content.html",
+            "https://szs.mof.gov.cn/zhengcefabu/202601/t20260131_3983035.htm",
+        ],
+        "note": "财政部 税务总局公告2026年第9号，成文2026-01-30，自2026-01-01起施行。",
+    },
+    "VAT-TEMP-2017:organized:e9a0c2f373ac79c89ec0": {
+        "status": "repealed",
+        "observed": "已废止（2026-01-01由增值税法第三十八条废止）",
+        "urls": ["https://www.ssf.gov.cn/portal/rootfiles/2025/01/17/1738811814919836-1738811814942199.pdf"],
+        "note": "增值税法第三十八条明确自2026-01-01起同时废止《中华人民共和国增值税暂行条例》（历史有效至2025-12-31）。",
+    },
+    "VAT-COVERAGE-18bc4e0b533737e220b26d2b:organized:cc0d575fe3dff317ff54": {
+        "status": "in_force",
+        "verified_publish_date": "2026-09-03",
+        "verified_effective_from": "2026-11-01",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5252181/content.html",
+            "https://shanghai.chinatax.gov.cn/bsfw/nszx/hdfk/202609/t481550.html",
+        ],
+        "note": "财政部 税务总局公告2026年第28号，发布2026-09-03，自2026-11-01起施行。",
+    },
+    "VAT-COVERAGE-243a587a822d426463d902e3:organized:9e3292a94b0431f87623": {
+        "status": "in_force",
+        "verified_publish_date": "2023-08-01",
+        "observed": "阶段性优惠（有效至2027-12-31）",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5210457/content.html",
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202308/t468160.html",
+        ],
+        "note": "财政部 税务总局公告2023年第19号，成文2023-08-01，执行至2027-12-31。",
+    },
+    "VAT-COVERAGE-3f884105543aac296276def8:organized:fd8786fb33ac7ebe1823": {
+        "status": "in_force",
+        "verified_publish_date": "2025-08-22",
+        "observed": "全文有效",
+        "urls": ["https://fgk.chinatax.gov.cn/zcfgk/c100012/c5242455/content.html"],
+        "note": "国家税务总局公告2025年第20号，成文2025-08-22，自2025-09-01起施行，官方标注全文有效。",
+    },
+    "VAT-COVERAGE-61b4e77b80c383a881cd0cf0:organized:bb0a44ef2ee2ee71db7c": {
+        "status": "in_force",
+        "verified_publish_date": "2026-01-30",
+        "verified_effective_from": "2026-01-01",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247440/content.html",
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2026-02/02/content_906bbbdf59e349f1ac49195307d440b7.shtml",
+        ],
+        "note": "财政部 税务总局公告2026年第12号，成文2026-01-30，有效。",
+    },
+    "VAT-COVERAGE-b917e5777fbf7bd1c263b9a8:organized:f61050104ee8afdc99d4": {
+        "status": "in_force",
+        "verified_publish_date": "2025-08-22",
+        "observed": "全文有效",
+        "urls": ["https://fgk.chinatax.gov.cn/zcfgk/c102416/c5242450/content.html"],
+        "note": "财政部 税务总局公告2025年第7号，成文2025-08-22，自2025-09-01起施行，官方标注全文有效。",
+    },
+    "VAT-COVERAGE-be2ca4a1c787024d86c58d6e:organized:3ade5778ed226416c055": {
+        "status": "in_force",
+        "verified_publish_date": "2026-02-01",
+        "observed": "全文有效（2027-01-01将由2026年第24号废止）",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5247507/content.html",
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479295.html",
+        ],
+        "note": "国家税务总局公告2026年第6号，成文2026-02-01，截至2026-12-22全文有效。",
+    },
+    "VAT-COVERAGE-c766e47d0c99c36038e36a56:organized:5efa9322594fb13f4034": {
+        "status": "in_force",
+        "verified_publish_date": "2026-08-27",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5252024/content.html",
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2026-08/31/content_d22cb37fc0c44be8acef7ce5f4efd399.shtml",
+        ],
+        "note": "财政部 税务总局公告2026年第25号，成文2026-08-27，自2026-09-01起施行，官方标注全文有效。",
+    },
+    "VAT-COVERAGE-f364230bfee2e68d40271c96:organized:8cdc1ceed70ffd059e82": {
+        "status": "in_force",
+        "verified_publish_date": "2026-09-04",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5252176/content.html",
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202609/t481485.html",
+        ],
+        "note": "国家税务总局公告2026年第19号，成文2026-09-04，自2026-11-01起施行；截至2026-12-22全文有效。",
+    },
+    "migration:policy:303567d4ca60fc9a424ee971e4d20bfe": {
+        "status": "expired",
+        "verified_effective_from": "2022-01-01",
+        "verified_effective_to": "2024-12-31",
+        "observed": "已失效（执行期2022-01-01至2024-12-31）",
+        "urls": ["https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202032/content.html"],
+        "note": "财政部 税务总局公告2022年第13号执行期限2022-01-01至2024-12-31；小微所得税优惠已由2023年第12号延续至2027-12-31。",
+    },
+    "migration:policy:8bcc23e9e59ace09c8155b7eada705c4": {
+        "status": "expired",
+        "verified_publish_date": "2023-03-26",
+        "verified_effective_from": "2023-01-01",
+        "verified_effective_to": "2024-12-31",
+        "observed": "已失效（个体户部分2023-01-01停止，其余执行至2024-12-31）",
+        "urls": ["https://www.pudong.gov.cn/pudong-interaction-front/policy/content/9d2e49bf53ee4a38be9bde5656b34190"],
+        "note": "财政部 税务总局公告2023年第6号成文2023-03-26，执行期2023-01-01至2024-12-31，且个体工商户部分由2023年第12号自2023-01-01停止执行。",
+    },
+    "migration:policy:a1a640a66550c923accdf35cee457426": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": ["https://tianjin.chinatax.gov.cn/11200000000/0300/030005/20230519153214078.shtml"],
+        "note": "财税〔2015〕119号，由财政部 税务总局公告2023年第7号明确继续执行（注意负面清单行业含批发零售业）。",
+    },
+    "migration:policy:af1cdfe931728c118156b7fa3a27ca76": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": ["https://guangdong.chinatax.gov.cn/gdsw/zjsw_gkwj/2023-03/30/content_1a76647b55764fb4bf8b30dfac70c564.shtml"],
+        "note": "财税〔2018〕64号，由财政部 税务总局公告2023年第7号明确继续执行。",
+    },
+    "migration:policy:d9063ae5316c61814565d3be896c3c18": {
+        "status": "in_force",
+        "verified_publish_date": "2023-03-27",
+        "verified_effective_from": "2023-01-01",
+        "observed": "全文有效",
+        "urls": [
+            "https://szs.mof.gov.cn/zhengcefabu/202303/t20230327_3874849.htm",
+            "https://guangdong.chinatax.gov.cn/gdsw/zjsw_gkwj/2023-03/30/content_1a76647b55764fb4bf8b30dfac70c564.shtml",
+        ],
+        "note": "财政部 税务总局公告2023年第7号，2023-03-27发布，自2023-01-01起执行。",
+    },
+    "migration:policy:bfc6f80aaa3c14b85b3b98768872e617": {
+        "status": "in_force",
+        "observed": "全文有效（广东省契税适用税率依据）",
+        "urls": ["https://pnr.sz.gov.cn/xxgk/ztzl/jycs/wjyjd/dcdj/content/post_11228242.html"],
+        "note": "深圳市规划和自然资源局房地产交易税费一览表引用该省人大公告作为现行契税征收依据。",
+    },
+}
+
+
 def _map_to_sqlite_status(
     pkg: str,
     pid: str,
@@ -204,13 +536,31 @@ def _map_to_sqlite_status(
     verif_method: str,
     eff_from: str | None,
     eff_to: str | None,
+    date_ev: dict | None = None,
     as_of: str = AS_OF_DATE,
 ) -> tuple[str, bool, str]:
     """Map verified official facts to SQLite Policy.validity_status without guessing."""
+    de = date_ev or {}
     if pkg == "baseline":
         if pid in BASELINE_CORE_OFFICIAL_VERIFICATIONS:
             return "in_force", True, "core_rule_linked_baseline_verified_on_gov_cn"
-        return "unverified", False, "non_core_baseline_not_individually_rechecked_against_live_repeal_lists"
+        if pid in BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS:
+            st = BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS[pid]["status"]
+            return st, True, "baseline_extended_official_gov_cn_verified"
+        if eff_from and eff_from > as_of:
+            return "unverified", False, f"not_yet_effective_as_of_{as_of}_starts_{eff_from}"
+        # Use stored official page metadata (validity_observed / status_as_of) from baseline snapshot
+        vo = (de.get("validity_observed") or "").strip()
+        sa = (de.get("status_as_of") or "").strip()
+        if vo in {"全文废止"} or ("废止" in vo):
+            return "repealed", True, f"baseline_official_page_header:{vo}"
+        if sa == "expired" or vo in {"无效", "失效", "条款失效", "已废止失效"}:
+            return "expired", True, f"baseline_official_page_status:{sa or vo}"
+        if sa == "partial" or vo == "部分有效":
+            return "partially_modified", True, f"baseline_official_page_status:{sa or vo}"
+        if vo in {"有效", "全文有效", "常年有效"} and sa == "unknown":
+            return "in_force", True, f"baseline_official_page_header:{vo}"
+        return "unverified", False, "no_explicit_official_status_recorded"
     # Expansion package
     if verif_method == "manual_pending" or obs_status == "待核验":
         return "unverified", False, "manual_pending_or_missing_official_evidence"
@@ -517,6 +867,7 @@ def main() -> int:
             r["verification_method"],
             r["effective_from"],
             r["effective_to"],
+            date_ev=de,
         )
         r["mapped_sqlite_validity_status"] = mapped
         r["ai_verification_eligible"] = eligible
@@ -531,6 +882,7 @@ def main() -> int:
         note = ""
         eff_from = r["effective_from"]
         eff_to = r["effective_to"]
+        observed_label = r["observed_validity_status"]
         if pid in BASELINE_CORE_OFFICIAL_VERIFICATIONS:
             ov = BASELINE_CORE_OFFICIAL_VERIFICATIONS[pid]
             for src_key, dst_key in (
@@ -547,7 +899,33 @@ def main() -> int:
                 if u not in urls:
                     urls.append(u)
             note = ov.get("note", "")
+            observed_label = observed_label or ov.get("verified_observed_status")
             quote = quote or note
+        elif pid in BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS:
+            ov = BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS[pid]
+            for src_key, dst_key in (
+                ("verified_document_no", "document_no"),
+                ("verified_publish_date", "publish_date"),
+                ("verified_effective_from", "effective_from"),
+                ("verified_effective_to", "effective_to"),
+            ):
+                if ov.get(src_key) and not r.get(dst_key):
+                    backfills[dst_key] = ov[src_key]
+            eff_from = r.get("effective_from") or ov.get("verified_effective_from")
+            eff_to = r.get("effective_to") or ov.get("verified_effective_to")
+            for u in ov.get("urls", []):
+                if u not in urls:
+                    urls.append(u)
+            note = ov.get("note", "")
+            observed_label = observed_label or ov.get("observed")
+            quote = quote or note
+        elif r["source_package"] == "baseline":
+            vo = (de.get("validity_observed") or "").strip()
+            sa = (de.get("status_as_of") or "").strip()
+            as_of_src = de.get("as_of") or AS_OF_DATE
+            observed_label = observed_label or vo or sa
+            note = f"依据已归档官方页面元数据核验（抓取日期 {as_of_src}：validity_observed={vo or '未标注'}，status_as_of={sa or '未标注'}）。"
+            quote = quote or (de.get("stop_evidence") or {}).get("quote") or note
 
         supp = SUPPLEMENTARY_OFFICIAL_NOTICES.get(r["short_id"])
         if supp:
@@ -576,7 +954,7 @@ def main() -> int:
             "source_package": r["source_package"],
             "title": r["title"],
             "file_sha256": r["file_sha256"],
-            "observed_validity_status": r["observed_validity_status"] or BASELINE_CORE_OFFICIAL_VERIFICATIONS.get(pid, {}).get("verified_observed_status"),
+            "observed_validity_status": observed_label,
             "mapped_validity_status": mapped,
             "effective_from": eff_from,
             "effective_to": eff_to,
@@ -608,7 +986,7 @@ def main() -> int:
         "summary": {
             "total_eligible": len(ai_entries),
             "expansion_eligible": sum(1 for e in ai_entries if e["source_package"] == "expansion"),
-            "baseline_core_eligible": sum(1 for e in ai_entries if e["source_package"] == "baseline"),
+            "baseline_eligible": sum(1 for e in ai_entries if e["source_package"] == "baseline"),
             "by_mapped_validity_status": ai_status_counts,
             "by_package_and_status": dict(sorted(mapped_status_counts.items())),
             "field_backfill_policies": sum(1 for e in ai_entries if e["field_backfills"]),

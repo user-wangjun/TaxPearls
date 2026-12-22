@@ -43,7 +43,13 @@ class AiPolicyVerificationOverlayTests(unittest.TestCase):
         self.assertEqual(self.overlay["summary"]["total_eligible"], len(self.overlay["entries"]))
         short_ids = {e["short_id"] for e in self.overlay["entries"]}
         # Unconfirmed / future policies must NEVER be marked verified in the overlay
-        for excluded in ("SH-SI-MERGE-2022", "GD-SZ-DEED-2004", "GD-YJ-DBF-GUIDE-2025", "NAT-VAT-RETURN-2026-24"):
+        for excluded in (
+            "SH-SI-MERGE-2022",
+            "GD-SZ-DEED-2004",
+            "GD-YJ-DBF-GUIDE-2025",
+            "NAT-VAT-RETURN-2026-24",
+            "CAS-PRESENTATION-2026",
+        ):
             self.assertNotIn(excluded, short_ids, f"Should remain unverified: {excluded}")
         for entry in self.overlay["entries"]:
             self.assertIs(entry["is_human_review"], False)
