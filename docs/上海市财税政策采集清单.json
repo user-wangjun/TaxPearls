@@ -1,0 +1,1758 @@
+{
+  "generated_at": "2026-12-22T16:32:06+08:00",
+  "scope": "P0 上海市地方财税政策采集清单（含临港新片区/上海自贸区/浦东引领区特殊区域隔离标注）",
+  "total_collected": 52,
+  "general_shanghai_count": 47,
+  "special_zone_count": 5,
+  "by_tax_classification": {
+    "征管通用": 9,
+    "跨税种": 5,
+    "社保依据": 6,
+    "契税": 4,
+    "城市维护建设税": 8,
+    "印花税": 4,
+    "城镇土地使用税": 4,
+    "土地增值税": 1,
+    "企业所得税": 2,
+    "个人所得税": 3,
+    "房产税": 4,
+    "增值税": 2
+  },
+  "by_region_code": {
+    "CN-31": 47,
+    "CN-31-FTZ": 2,
+    "CN-31-LINGANG": 2,
+    "CN-31-PD": 1
+  },
+  "by_observed_validity": {
+    "全文有效": 37,
+    "历史期间有效": 4,
+    "待核验": 3,
+    "阶段性优惠": 6,
+    "部分有效": 1,
+    "已失效": 1
+  },
+  "review_boundary": "SQLite 入库保持 validity_status='unverified'；特殊区域政策不得直接推广至普通 CN-31 企业。",
+  "documents": [
+    {
+      "id": "SH-AGENCY-2022-73",
+      "title": "国家税务总局上海市税务局 上海市互联网信息办公室 上海市市场监督管理局关于规范涉税中介服务行为促进涉税中介行业健康发展的通知",
+      "document_no": "沪税发〔2022〕73号",
+      "issuer": "国家税务总局上海市税务局 上海市互联网信息办公室 上海市市场监督管理局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2022-08-04",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "上海市涉税专业服务机构及代理记账监管参考",
+      "applicable_taxpayers": [
+        "涉税专业服务机构",
+        "代理记账机构"
+      ],
+      "applicable_industries": [
+        "涉税专业服务",
+        "商务服务"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202208/t463797.html",
+      "raw_path": "docs/法规原文/上海/SH-AGENCY-2022-73_国家税务总局上海市税务局上海市互联网信息办公室上海市市场监督管理局关于规范涉税中.html",
+      "raw_sha256": "cd004e99b1d13e322be2fc5902f938f1be73bae41278ed34ee6b94abb7fa9e66",
+      "text_path": "docs/法规原文/上海/SH-AGENCY-2022-73_国家税务总局上海市税务局上海市互联网信息办公室上海市市场监督管理局关于规范涉税中.txt",
+      "text_sha256": "8e8f82a9b21c9c3636d506d2f85b9c009b4862e5ae4323e9f10243aba199d666",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-BIZENV-2026-1",
+      "title": "上海市人民政府办公厅关于印发《上海市加快打造国际一流营商环境行动方案（2026年）》的通知",
+      "document_no": "沪府办发〔2026〕1号",
+      "issuer": "上海市人民政府办公厅",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2026年营商环境行动方案（含纳税服务优化举措）",
+      "applicable_taxpayers": [
+        "上海市各类经营主体"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202601/t478995.html",
+      "raw_path": "docs/法规原文/上海/SH-BIZENV-2026-1_上海市人民政府办公厅关于印发《上海市加快打造国际一流营商环境行动方案（2026年.html",
+      "raw_sha256": "7a63cfc54ab2dd6f69dc73875ab01e691f3b904b06cfd80982fdda5275a05983",
+      "text_path": "docs/法规原文/上海/SH-BIZENV-2026-1_上海市人民政府办公厅关于印发《上海市加快打造国际一流营商环境行动方案（2026年.txt",
+      "text_sha256": "552201c2437508dc992e7082309eeb3f648d10c9fc4575da9228cf53db09c30d",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-CLEANUP-2025-1",
+      "title": "国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告",
+      "document_no": "国家税务总局上海市税务局公告2025年第1号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-01-01",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2025-01-01起（上海市税务规范性文件效力清理官方依据）",
+      "applicable_taxpayers": [
+        "上海市税务机关及全体纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202501/t474751.html",
+      "raw_path": "docs/法规原文/上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告.html",
+      "raw_sha256": "27e8f91a16e0eadf1c8fdcbd1919138c5b64a8d7859648b447aa0b71f2b6fd79",
+      "text_path": "docs/法规原文/上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告.txt",
+      "text_sha256": "4e8c3094fcc6757e1919a0603f11b19575f2c16b18b3cf42467dbc60baf32e1e",
+      "attachment_count": 1,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-COLLECTION-SAFEGUARD-2024",
+      "title": "上海市税费征收服务和保障办法",
+      "document_no": null,
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用",
+        "社保依据"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2024-02-23",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2024年上海市政府规章施行后",
+      "applicable_taxpayers": [
+        "上海市纳税人、缴费人及有关部门"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202403/t471093.html",
+      "raw_path": "docs/法规原文/上海/SH-COLLECTION-SAFEGUARD-2024_上海市税费征收服务和保障办法.html",
+      "raw_sha256": "78ca743dff1e56389f045ea13a7b7ce36e03e04946e075702366137109e3c478",
+      "text_path": "docs/法规原文/上海/SH-COLLECTION-SAFEGUARD-2024_上海市税费征收服务和保障办法.txt",
+      "text_sha256": "d6e6e294f4459d9930d7b9df785a60ed413c6a4106d2035c5e3de1677ae7a7bd",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-CULTURE-FEE-2021-18",
+      "title": "上海市财政局 国家税务总局上海市税务局 中共上海市委宣传部关于继续免征文化事业建设费有关事项的通知",
+      "document_no": "沪财税〔2021〕18号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 中共上海市委宣传部",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "跨税种",
+      "tax_types": [
+        "跨税种"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2021-05-18",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "历史期间有效",
+      "applicable_period": "仅适用于娱乐业、广告业文化事业建设费缴费人（后续延续见财税〔2025〕7号）",
+      "applicable_taxpayers": [
+        "上海市文化事业建设费缴费人"
+      ],
+      "applicable_industries": [
+        "文化传媒",
+        "广告业",
+        "娱乐业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202105/t458277.html",
+      "raw_path": "docs/法规原文/上海/SH-CULTURE-FEE-2021-18_上海市财政局国家税务总局上海市税务局中共上海市委宣传部关于继续免征文化事业建设费.html",
+      "raw_sha256": "9d8867dba51e691ad6efe39b2533bb503802dc9c873c5312300a5500373ca457",
+      "text_path": "docs/法规原文/上海/SH-CULTURE-FEE-2021-18_上海市财政局国家税务总局上海市税务局中共上海市委宣传部关于继续免征文化事业建设费.txt",
+      "text_sha256": "bb802e2539109bcda5cd941afaa9b23eca23a020fd6e42a72c943704cd207a39",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-DBF-2020-9",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市残疾人联合会关于印发《上海市残疾人就业保障金征收使用管理实施办法》的通知",
+      "document_no": "沪财发〔2020〕9号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市残疾人联合会",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "社保依据",
+      "tax_types": [
+        "社保依据"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2020-08-18",
+      "effective_from": "2020-09-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2020-09-01起（已先后由沪财发〔2023〕6号、沪财发〔2025〕11号延长有效期）",
+      "applicable_taxpayers": [
+        "上海市行政区域内的用人单位"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202008/t455007.html",
+      "raw_path": "docs/法规原文/上海/SH-DBF-2020-9_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.html",
+      "raw_sha256": "f4f50e19bbe93f89dad9b55e90b3063e60e111f2759a3f7d3c582c30587126ce",
+      "text_path": "docs/法规原文/上海/SH-DBF-2020-9_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.txt",
+      "text_sha256": "721add0c40477f4793465f9e402f1bf4e1d22e577701cdbcbe9243310d32c22e",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-DBF-2023-6",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市残疾人联合会关于延长《上海市残疾人就业保障金征收使用管理实施办法》有效期的通知（2023年）",
+      "document_no": "沪财发〔2023〕6号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市残疾人联合会",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "社保依据",
+      "tax_types": [
+        "社保依据"
+      ],
+      "document_type": "历史失效文件",
+      "publish_date": "2023-08-16",
+      "effective_from": null,
+      "effective_to": "2025-12-31",
+      "observed_validity_status": "历史期间有效",
+      "applicable_period": "2023年至2025年12月31日衔接适用，后续由沪财发〔2025〕11号接续延长",
+      "applicable_taxpayers": [
+        "上海市行政区域内的用人单位"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202308/t468369.html",
+      "raw_path": "docs/法规原文/上海/SH-DBF-2023-6_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.html",
+      "raw_sha256": "7a6e0f2c4fd4e2fda2f18e145bb31db4fbdbd31b8bc200405984b3c80163eaab",
+      "text_path": "docs/法规原文/上海/SH-DBF-2023-6_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.txt",
+      "text_sha256": "0575c5d72fe40e28e1de395203676f67e5f7667ff7bea4a0ad89090871731639",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-DBF-2025-11",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市残疾人联合会关于延长《上海市残疾人就业保障金征收使用管理实施办法》有效期的通知（2025年）",
+      "document_no": "沪财发〔2025〕11号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市残疾人联合会",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "社保依据",
+      "tax_types": [
+        "社保依据"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-12-31",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2026年1月1日起延长沪财发〔2020〕9号有效期",
+      "applicable_taxpayers": [
+        "上海市行政区域内的用人单位"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202601/t479013.html",
+      "raw_path": "docs/法规原文/上海/SH-DBF-2025-11_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.html",
+      "raw_sha256": "4f550b8f73bf99d03c12915622d4a96aa7dabce985da1542f4d8d295ccc54547",
+      "text_path": "docs/法规原文/上海/SH-DBF-2025-11_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.txt",
+      "text_sha256": "a2bff2500ba2182447cbb3fb695dc311e17e581b45c7536820dd782226259bf0",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-DEED-2021-4",
+      "title": "上海市财政局 国家税务总局上海市税务局关于本市契税适用税率标准等事项的通知",
+      "document_no": "沪财发〔2021〕4号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "契税",
+      "tax_types": [
+        "契税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2021-08-19",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2021-09-01起（已由沪财发〔2026〕5号延长有效期）",
+      "applicable_taxpayers": [
+        "在上海市境内转移土地、房屋权属的承受单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qs/202108/t459945.html",
+      "raw_path": "docs/法规原文/上海/SH-DEED-2021-4_上海市财政局国家税务总局上海市税务局关于本市契税适用税率标准等事项的通知.html",
+      "raw_sha256": "d43493acc50b6fc3f2e4a03838590f495cbc7e9ca2d1d47f3857b5468db0075f",
+      "text_path": "docs/法规原文/上海/SH-DEED-2021-4_上海市财政局国家税务总局上海市税务局关于本市契税适用税率标准等事项的通知.txt",
+      "text_sha256": "bccee13ef2e4ef7c7796718a0f0b78b5e4fdf2e4969a7eb6cf093cf33efb580e",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-DEED-2026-5",
+      "title": "上海市财政局 国家税务总局上海市税务局关于延长《关于本市契税适用税率标准等事项的通知》有效期的通知",
+      "document_no": "沪财发〔2026〕5号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "契税",
+      "tax_types": [
+        "契税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2026-07-31",
+      "effective_from": "2026-07-31",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长沪财发〔2021〕4号有效期",
+      "applicable_taxpayers": [
+        "上海市契税纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qs/202608/t481200.html",
+      "raw_path": "docs/法规原文/上海/SH-DEED-2026-5_上海市财政局国家税务总局上海市税务局关于延长《关于本市契税适用税率标准等事项的通.html",
+      "raw_sha256": "d70f86d28090e360351d9912f8e62f0e4adbb5319285e408eda229a160d31d79",
+      "text_path": "docs/法规原文/上海/SH-DEED-2026-5_上海市财政局国家税务总局上海市税务局关于延长《关于本市契税适用税率标准等事项的通.txt",
+      "text_sha256": "a6db16a9d40a0fe44c95e0c87919ac8be37e6fa89f29e52b3ce72a85e7b4c659",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-DEED-REPEAL-2023-10",
+      "title": "上海市人民政府关于废止《关于本市贯彻〈中华人民共和国契税暂行条例〉的若干意见》的通知",
+      "document_no": "沪府发〔2023〕10号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "契税",
+      "tax_types": [
+        "契税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2023-12-28",
+      "effective_from": "2023-12-28",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "废止沪府规〔2020〕9号（废止决定本身现行有效）",
+      "applicable_taxpayers": [
+        "上海市契税纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qs/202401/t470048.html",
+      "raw_path": "docs/法规原文/上海/SH-DEED-REPEAL-2023-10_上海市人民政府关于废止《关于本市贯彻〈中华人民共和国契税暂行条例〉的若干意见》的.html",
+      "raw_sha256": "5c107337124b1de38b9ab8db3a8ec776c6200f023bff90ac30385979fe4c1d35",
+      "text_path": "docs/法规原文/上海/SH-DEED-REPEAL-2023-10_上海市人民政府关于废止《关于本市贯彻〈中华人民共和国契税暂行条例〉的若干意见》的.txt",
+      "text_sha256": "093a233aa25d4143b449976d2afe99170fb1f18fd65809691e7e5252f60bbac8",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-EDU-1993-79",
+      "title": "上海市税务局关于提高本市城市教育费附加征收率的通知",
+      "document_no": "沪税地〔1993〕79号",
+      "issuer": "上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "1993-06-26",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "待核验",
+      "applicable_period": "上海市教育费附加3%征收率历史来源，现行须结合国务院令第588号核验",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/200410/t290672.html",
+      "raw_path": "docs/法规原文/上海/SH-EDU-1993-79_上海市税务局关于提高本市城市教育费附加征收率的通知.html",
+      "raw_sha256": "1bd16aec0c73e543818fa971c59c82d99084d96c459e02f292d9c66cb3f3933a",
+      "text_path": "docs/法规原文/上海/SH-EDU-1993-79_上海市税务局关于提高本市城市教育费附加征收率的通知.txt",
+      "text_sha256": "2cebe6f56617712993ac88c35fe15ab7327a6c686bf6751ecc9b66d98cf1eb32",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-EDU-CREDIT-2020-27",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市发展和改革委员会 上海市教育委员会关于产教融合型企业建设培育试点企业有关政府性基金抵免政策的通知",
+      "document_no": "沪财税〔2020〕27号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市发展和改革委员会 上海市教育委员会",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2020-10-15",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "阶段性优惠",
+      "applicable_period": "仅适用于纳入建设培育试点名单的产教融合型企业",
+      "applicable_taxpayers": [
+        "纳入上海市产教融合型企业建设培育范围的试点企业"
+      ],
+      "applicable_industries": [
+        "产教融合型试点企业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202102/t457040.html",
+      "raw_path": "docs/法规原文/上海/SH-EDU-CREDIT-2020-27_上海市财政局国家税务总局上海市税务局上海市发展和改革委员会上海市教育委员会关于产.html",
+      "raw_sha256": "2aa3e94eaa62b0c387daa4f577ceee65623b7f4485e553a7b4c43d140b525c66",
+      "text_path": "docs/法规原文/上海/SH-EDU-CREDIT-2020-27_上海市财政局国家税务总局上海市税务局上海市发展和改革委员会上海市教育委员会关于产.txt",
+      "text_sha256": "05fb50baa2ee7ea33125041b449595c4df62e54250bb679793fec24f18467183",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-EINVOICE-2023-1",
+      "title": "国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告",
+      "document_no": "国家税务总局上海市税务局通告2023年第1号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用",
+        "增值税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2023-01-20",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "上海市数电发票试点扩围安排（全国推广衔接见国家税务总局公告2024年第11号）",
+      "applicable_taxpayers": [
+        "上海市各类开票及受票纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202301/t465817.html",
+      "raw_path": "docs/法规原文/上海/SH-EINVOICE-2023-1_国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告.html",
+      "raw_sha256": "e71950e6a1e903765d0ca97e6a5f5ad554fcb52ff5774afe9ce8a958e7ecc6fc",
+      "text_path": "docs/法规原文/上海/SH-EINVOICE-2023-1_国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告.txt",
+      "text_sha256": "37af7e9ab9691856731fa7b9138b0391e730b41ad7fadc3321cb2810efa1a4fd",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-FTZ-STAMP-2024",
+      "title": "国家税务总局上海市税务局 上海市财政局 上海自贸区及临港新片区管委会关于试点离岸贸易印花税优惠政策有关事项的公告",
+      "document_no": "国家税务总局上海市税务局 上海市财政局 中国（上海）自由贸易试验区管理委员会 中国（上海）自由贸易试验区临港新片区管理委员会公告2024年第2号",
+      "issuer": "国家税务总局上海市税务局 上海市财政局 中国（上海）自由贸易试验区管理委员会 中国（上海）自由贸易试验区临港新片区管理委员会",
+      "region_code": "CN-31-FTZ",
+      "special_zone_only": true,
+      "classification": "印花税",
+      "tax_types": [
+        "印花税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2024-03-26",
+      "effective_from": "2024-04-01",
+      "effective_to": null,
+      "observed_validity_status": "阶段性优惠",
+      "applicable_period": "2024-04-01起（配合财税〔2024〕8号及财税〔2025〕10号延续）",
+      "applicable_taxpayers": [
+        "注册在上海自贸试验区及临港新片区开展离岸转手买卖业务的企业"
+      ],
+      "applicable_industries": [
+        "离岸贸易（特定区域特定业务）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202403/t471176.html",
+      "raw_path": "docs/法规原文/上海/SH-FTZ-STAMP-2024_国家税务总局上海市税务局上海市财政局上海自贸区及临港新片区管委会关于试点离岸贸易.html",
+      "raw_sha256": "965a2d11ba00c68ad07866eef91ce77f960b5ba128233f4894762872fe8806b2",
+      "text_path": "docs/法规原文/上海/SH-FTZ-STAMP-2024_国家税务总局上海市税务局上海市财政局上海自贸区及临港新片区管委会关于试点离岸贸易.txt",
+      "text_sha256": "0c9532568606f05ae93d4d08828e17f151dc380ff00f8f6f01421ccf6f129e24",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-FTZ-STAMP-NAT-2024-8",
+      "title": "财政部 税务总局关于在中国（上海）自由贸易试验区及临港新片区试点离岸贸易印花税优惠政策的通知",
+      "document_no": "财税〔2024〕8号",
+      "issuer": "财政部 税务总局",
+      "region_code": "CN-31-FTZ",
+      "special_zone_only": true,
+      "classification": "印花税",
+      "tax_types": [
+        "印花税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2024-02-06",
+      "effective_from": "2024-04-01",
+      "effective_to": "2025-03-31",
+      "observed_validity_status": "历史期间有效",
+      "applicable_period": "2024-04-01至2025-03-31（后续由财税〔2025〕10号接续扩大）",
+      "applicable_taxpayers": [
+        "注册在上海自贸试验区及临港新片区开展离岸转手买卖业务的企业"
+      ],
+      "applicable_industries": [
+        "离岸贸易"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202402/t470651.html",
+      "raw_path": "docs/法规原文/上海/SH-FTZ-STAMP-NAT-2024-8_财政部税务总局关于在中国（上海）自由贸易试验区及临港新片区试点离岸贸易印花税优惠.html",
+      "raw_sha256": "0e7053215658380f9d48d3e9bfcf2d8b178ad2894460fed7ed6aa752e93ec73f",
+      "text_path": "docs/法规原文/上海/SH-FTZ-STAMP-NAT-2024-8_财政部税务总局关于在中国（上海）自由贸易试验区及临港新片区试点离岸贸易印花税优惠.txt",
+      "text_sha256": "47b3424a53accdc64907913541173ffbbde22a541b7fd11ca580e84b038f9ea8",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-HOUSING-STD-2024-585",
+      "title": "上海市住房和城乡建设管理委员会 上海市房屋管理局 上海市财政局 国家税务总局上海市税务局关于取消普通住房标准有关事项的通知",
+      "document_no": "沪建房管联〔2024〕585号",
+      "issuer": "上海市住房和城乡建设管理委员会 上海市房屋管理局 上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "契税",
+      "tax_types": [
+        "契税",
+        "增值税",
+        "土地增值税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2024-11-18",
+      "effective_from": "2024-12-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2024-12-01起适用",
+      "applicable_taxpayers": [
+        "上海市住房交易纳税人",
+        "房地产开发企业"
+      ],
+      "applicable_industries": [
+        "房地产业",
+        "个人住房交易"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qs/202411/t474080.html",
+      "raw_path": "docs/法规原文/上海/SH-HOUSING-STD-2024-585_上海市住房和城乡建设管理委员会上海市房屋管理局上海市财政局国家税务总局上海市税务.html",
+      "raw_sha256": "f6f334fd56937273f3acf63e17d10df8c0ea5cf49dd55d1c7c4c38e2776a6805",
+      "text_path": "docs/法规原文/上海/SH-HOUSING-STD-2024-585_上海市住房和城乡建设管理委员会上海市房屋管理局上海市财政局国家税务总局上海市税务.txt",
+      "text_sha256": "e310f2de6f0420071680a30b9c0b644ff5dcb14e9fc0a939c281be8b4f19c022",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-INTEGRATED-FILING-2020-3",
+      "title": "国家税务总局上海市税务局关于实行税种综合申报的公告",
+      "document_no": "国家税务总局上海市税务局公告2020年第3号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用",
+        "印花税",
+        "房产税",
+        "城镇土地使用税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2020-05-28",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "上海市财产和行为税等税种综合申报",
+      "applicable_taxpayers": [
+        "上海市纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202005/t454082.html",
+      "raw_path": "docs/法规原文/上海/SH-INTEGRATED-FILING-2020-3_国家税务总局上海市税务局关于实行税种综合申报的公告.html",
+      "raw_sha256": "62af51dd8f96d4d18d9af70a3d42b30f2fd2be0404a0343894ea82b95abfbda1",
+      "text_path": "docs/法规原文/上海/SH-INTEGRATED-FILING-2020-3_国家税务总局上海市税务局关于实行税种综合申报的公告.txt",
+      "text_sha256": "f899d6f46461b0757b8dd4b4731077bc66fd03ee78499b22dfd1033da60dd819",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-KEYGROUP-2023",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局等关于明确重点群体创业就业税收政策有关税费扣减标准的公告",
+      "document_no": "沪财发〔2023〕11号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市人力资源和社会保障局等",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "跨税种",
+      "tax_types": [
+        "增值税",
+        "城市维护建设税",
+        "企业所得税",
+        "个人所得税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2023-10-11",
+      "effective_from": "2023-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "applicable_period": "2023-01-01至2027-12-31",
+      "applicable_taxpayers": [
+        "重点群体创业者",
+        "招用重点群体的企业"
+      ],
+      "applicable_industries": [
+        "商贸",
+        "服务",
+        "全行业（限符合条件主体）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202310/t468976.html",
+      "raw_path": "docs/法规原文/上海/SH-KEYGROUP-2023_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局等关于明确重点群体.html",
+      "raw_sha256": "cb1c52f014eada6a3b773fd492f2a493af4aa16f6a43cfe1a6703c38a0d2d0bd",
+      "text_path": "docs/法规原文/上海/SH-KEYGROUP-2023_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局等关于明确重点群体.txt",
+      "text_sha256": "1b6f39879f4ecb611c73ece8179865f7a3c71da3e69ae25cb2954cfdef5f6b8e",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LANDUSE-2019-6",
+      "title": "上海市人民政府关于印发《上海市城镇土地使用税实施规定》的通知",
+      "document_no": "沪府规〔2019〕6号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城镇土地使用税",
+      "tax_types": [
+        "城镇土地使用税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2019-01-21",
+      "effective_from": "2019-01-01",
+      "effective_to": "2028-12-31",
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2019纳税年度起，已由沪府〔2023〕63号延长有效期至2028-12-31",
+      "applicable_taxpayers": [
+        "上海市城镇土地使用税纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/201901/t443825.html",
+      "raw_path": "docs/法规原文/上海/SH-LANDUSE-2019-6_上海市人民政府关于印发《上海市城镇土地使用税实施规定》的通知.html",
+      "raw_sha256": "5e65fedeff4fdb303dff1cc8feae98b831397601c77be25a417002575b10f90a",
+      "text_path": "docs/法规原文/上海/SH-LANDUSE-2019-6_上海市人民政府关于印发《上海市城镇土地使用税实施规定》的通知.txt",
+      "text_sha256": "50c86a7ebf4d13310793b66ebfcf4dce67480ff9dfc2ca1cceda842802e3f576",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LANDUSE-2023-63",
+      "title": "上海市人民政府关于延长《上海市城镇土地使用税实施规定》有效期的通知",
+      "document_no": "沪府〔2023〕63号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城镇土地使用税",
+      "tax_types": [
+        "城镇土地使用税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2023-12-08",
+      "effective_from": "2024-01-01",
+      "effective_to": "2028-12-31",
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长沪府规〔2019〕6号至2028-12-31",
+      "applicable_taxpayers": [
+        "上海市城镇土地使用税纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/202403/t471100.html",
+      "raw_path": "docs/法规原文/上海/SH-LANDUSE-2023-63_上海市人民政府关于延长《上海市城镇土地使用税实施规定》有效期的通知.html",
+      "raw_sha256": "05ce2d8e0b3446e03a17f412b8509755dcddf087639495165fa19274e90a8d87",
+      "text_path": "docs/法规原文/上海/SH-LANDUSE-2023-63_上海市人民政府关于延长《上海市城镇土地使用税实施规定》有效期的通知.txt",
+      "text_sha256": "383255b08130e196ac39c1173fba99b21927e9543226cd92432063e36118539a",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LANDUSE-DISAB-2025",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市民政局 上海市残疾人联合会关于延长《关于本市安置残疾人就业单位减免城镇土地使用税的通知》有效期的通知",
+      "document_no": "沪财发〔2025〕6号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市民政局 上海市残疾人联合会",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城镇土地使用税",
+      "tax_types": [
+        "城镇土地使用税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-12-01",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长安置残疾人就业单位减免城镇土地使用税政策有效期",
+      "applicable_taxpayers": [
+        "上海市安置残疾人就业达标单位"
+      ],
+      "applicable_industries": [
+        "全行业（限符合安置比例条件的单位）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/202512/t478530.html",
+      "raw_path": "docs/法规原文/上海/SH-LANDUSE-DISAB-2025_上海市财政局国家税务总局上海市税务局上海市民政局上海市残疾人联合会关于延长《关于.html",
+      "raw_sha256": "d7d76bcf768fc038bf5fb9c3b333528b5cb2528d7fa52eae96677e23b0bec8ca",
+      "text_path": "docs/法规原文/上海/SH-LANDUSE-DISAB-2025_上海市财政局国家税务总局上海市税务局上海市民政局上海市残疾人联合会关于延长《关于.txt",
+      "text_sha256": "5c441f5e6ee5691d16d6a6f45ae683305ed7c47e19199bbf9ac3056002cb72fc",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LANDUSE-RELIEF-2025-9",
+      "title": "上海市财政局 国家税务总局上海市税务局关于城镇土地使用税困难减免有关事项的公告",
+      "document_no": "沪财发〔2025〕9号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城镇土地使用税",
+      "tax_types": [
+        "城镇土地使用税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-12-31",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2026-01-01起适用",
+      "applicable_taxpayers": [
+        "上海市城镇土地使用税困难减免申请企业"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/202601/t478930.html",
+      "raw_path": "docs/法规原文/上海/SH-LANDUSE-RELIEF-2025-9_上海市财政局国家税务总局上海市税务局关于城镇土地使用税困难减免有关事项的公告.html",
+      "raw_sha256": "33843d48df93ca69d322113985c4e6e28df88e51a17bf96cd8a84c68b7c9f156",
+      "text_path": "docs/法规原文/上海/SH-LANDUSE-RELIEF-2025-9_上海市财政局国家税务总局上海市税务局关于城镇土地使用税困难减免有关事项的公告.txt",
+      "text_sha256": "85d31495779d5ba2890880f1fb0e231f01e044b0668390ec124ac9fe8df62331",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LAT-2024-SETTLE",
+      "title": "国家税务总局上海市税务局 上海市财政局 上海市住房和城乡建设管理委员会等关于明确本市土地增值税清算有关政策适用问题的公告",
+      "document_no": "国家税务总局上海市税务局 上海市财政局 上海市住房和城乡建设管理委员会 上海市房屋管理局 上海市规划和自然资源局公告2024年1号",
+      "issuer": "国家税务总局上海市税务局 上海市财政局 上海市住房和城乡建设管理委员会 上海市房屋管理局 上海市规划和自然资源局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "土地增值税",
+      "tax_types": [
+        "土地增值税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2024-01-04",
+      "effective_from": "2023-12-15",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2023-12-15起（此前已完成清算项目不调整）",
+      "applicable_taxpayers": [
+        "上海市房地产开发企业"
+      ],
+      "applicable_industries": [
+        "房地产业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/tdzzs/202401/t469969.html",
+      "raw_path": "docs/法规原文/上海/SH-LAT-2024-SETTLE_国家税务总局上海市税务局上海市财政局上海市住房和城乡建设管理委员会等关于明确本市.html",
+      "raw_sha256": "7ea5198187029428ecbdd7108682bc90bccc81f97852730b2ac791443a2fd9c9",
+      "text_path": "docs/法规原文/上海/SH-LAT-2024-SETTLE_国家税务总局上海市税务局上海市财政局上海市住房和城乡建设管理委员会等关于明确本市.txt",
+      "text_sha256": "80d299082b59bb97580cb1015c80b2c7017be4cc27a1eeeba380ea56ccc7d757",
+      "attachment_count": 1,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LEDU-2020-35",
+      "title": "上海市人民政府关于本市继续征收地方教育附加的通知",
+      "document_no": "沪府规〔2020〕35号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2020-12-29",
+      "effective_from": "2021-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2021-01-01起适用（已由沪府〔2025〕81号延长有效期）",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202101/t456540.html",
+      "raw_path": "docs/法规原文/上海/SH-LEDU-2020-35_上海市人民政府关于本市继续征收地方教育附加的通知.html",
+      "raw_sha256": "3fe372c8988278d1019cc4af894cfc7d251d14b25dc78a1491fe1777ddf3e39a",
+      "text_path": "docs/法规原文/上海/SH-LEDU-2020-35_上海市人民政府关于本市继续征收地方教育附加的通知.txt",
+      "text_sha256": "a47c5e7f0dba4d19753d555a9666039f9b69aa6f1fb81a437876e2724670f1f9",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LEDU-2021-1",
+      "title": "上海市财政局 国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的通知",
+      "document_no": "沪财发〔2021〕1号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2021-04-28",
+      "effective_from": "2021-05-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2021-05-01起（2021-01-01至04-30参照执行；已由沪财发〔2026〕3号延长有效期）",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人（含外商投资企业、外国企业及外籍个人）"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202105/t458099.html",
+      "raw_path": "docs/法规原文/上海/SH-LEDU-2021-1_上海市财政局国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的.html",
+      "raw_sha256": "19a034698de725ab16c6ddd41d4d3e535cfcc935969df82df1da5fc9e086b5a6",
+      "text_path": "docs/法规原文/上海/SH-LEDU-2021-1_上海市财政局国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的.txt",
+      "text_sha256": "2408f5d91b5c055498361160e9889bff47b46f54b28cf70c2355dac0b4dd918e",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LEDU-2025-81",
+      "title": "上海市人民政府关于延长《上海市人民政府关于本市继续征收地方教育附加的通知》有效期的通知",
+      "document_no": "沪府〔2025〕81号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-12-20",
+      "effective_from": "2025-12-20",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长沪府规〔2020〕35号有效期至后续规定期限",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202512/t478776.html",
+      "raw_path": "docs/法规原文/上海/SH-LEDU-2025-81_上海市人民政府关于延长《上海市人民政府关于本市继续征收地方教育附加的通知》有效期.html",
+      "raw_sha256": "f64fa0342de07b6f48a0cbae01fc710c9ddedab16bf6e6ee76d41ecb3da5ff2e",
+      "text_path": "docs/法规原文/上海/SH-LEDU-2025-81_上海市人民政府关于延长《上海市人民政府关于本市继续征收地方教育附加的通知》有效期.txt",
+      "text_sha256": "31a84ff72052ace1526649c186580a833e41d3f27385d7694cf22e35178f0f0d",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LEDU-2026-3",
+      "title": "上海市财政局 国家税务总局上海市税务局关于延长《上海市地方教育附加征收管理办法》有效期的通知",
+      "document_no": "沪财发〔2026〕3号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2026-04-13",
+      "effective_from": "2026-04-13",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长沪财发〔2021〕1号有效期",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202604/t480141.html",
+      "raw_path": "docs/法规原文/上海/SH-LEDU-2026-3_上海市财政局国家税务总局上海市税务局关于延长《上海市地方教育附加征收管理办法》有.html",
+      "raw_sha256": "065170bec30254ede36d849c5e05c232ec3baafc1bda5fcde91916ea34d6b492",
+      "text_path": "docs/法规原文/上海/SH-LEDU-2026-3_上海市财政局国家税务总局上海市税务局关于延长《上海市地方教育附加征收管理办法》有.txt",
+      "text_sha256": "12d53ae6eefac94a98c151c206ef9d6ad5e435c3de9a70f88865c37bf96ab823",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LINGANG-EIT-2025",
+      "title": "关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定管理办法》的公告",
+      "document_no": "沪财发〔2024〕12号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市经济和信息化委员会等",
+      "region_code": "CN-31-LINGANG",
+      "special_zone_only": true,
+      "classification": "企业所得税",
+      "tax_types": [
+        "企业所得税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2025-01-17",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2025-01-01起（仅限临港新片区重点产业经认定企业）",
+      "applicable_taxpayers": [
+        "注册在临港新片区且通过重点产业企业所得税优惠资格认定的企业"
+      ],
+      "applicable_industries": [
+        "集成电路",
+        "人工智能",
+        "生物医药",
+        "民用航空（限临港新片区）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qysds/202501/t474880.html",
+      "raw_path": "docs/法规原文/上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定.html",
+      "raw_sha256": "327ab7440a44ef1e00671c2a3f4ae30a70148202bd88f1314dcd2f4a7b14cfa8",
+      "text_path": "docs/法规原文/上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定.txt",
+      "text_sha256": "544c5c20f82c5356636250709a3f78f084c2ebecc5de5549922a001d602f4404",
+      "attachment_count": 1,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-LINGANG-SUBST-2023",
+      "title": "关于中国（上海）自由贸易试验区临港新片区重点产业企业实质性生产或研发有关企业所得税问题的公告",
+      "document_no": "国家税务总局上海市税务局 上海市财政局 上海市经济和信息化委员会 中国（上海）自由贸易试验区临港新片区管委会2023年第1号",
+      "issuer": "国家税务总局上海市税务局 上海市财政局 中国（上海）自由贸易试验区临港新片区管理委员会",
+      "region_code": "CN-31-LINGANG",
+      "special_zone_only": true,
+      "classification": "企业所得税",
+      "tax_types": [
+        "企业所得税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2023-06-13",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "临港新片区重点产业15%优惠认定配套口径",
+      "applicable_taxpayers": [
+        "临港新片区重点产业认定企业"
+      ],
+      "applicable_industries": [
+        "集成电路",
+        "人工智能",
+        "生物医药",
+        "民用航空"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/qysds/202306/t467397.html",
+      "raw_path": "docs/法规原文/上海/SH-LINGANG-SUBST-2023_关于中国（上海）自由贸易试验区临港新片区重点产业企业实质性生产或研发有关企业所得.html",
+      "raw_sha256": "73ce4200510273d75060708a14250a7abd4d31d4d1c05aae6029e0aef300cf8b",
+      "text_path": "docs/法规原文/上海/SH-LINGANG-SUBST-2023_关于中国（上海）自由贸易试验区临港新片区重点产业企业实质性生产或研发有关企业所得.txt",
+      "text_sha256": "bea0883d458c35e3159306390b461d147658ada54d1b4ef6bd9f1f99c1c2c1e8",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PD-SERVICE-2025-29",
+      "title": "国家税务总局上海市税务局关于印发《关于推出服务浦东引领区更高水平对外开放税收征管服务措施的意见》的通知",
+      "document_no": "沪税函〔2025〕29号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31-PD",
+      "special_zone_only": true,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-03-24",
+      "effective_from": "2025-03-24",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2025年浦东新区引领区征管服务措施",
+      "applicable_taxpayers": [
+        "浦东新区及对外开放试点企业"
+      ],
+      "applicable_industries": [
+        "外贸",
+        "科创",
+        "全行业（限浦东引领区）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202503/t475808.html",
+      "raw_path": "docs/法规原文/上海/SH-PD-SERVICE-2025-29_国家税务总局上海市税务局关于印发《关于推出服务浦东引领区更高水平对外开放税收征管.html",
+      "raw_sha256": "45506861a8f76e90382dd39e668265f87f8a198956b20d89ebec18163c3355d7",
+      "text_path": "docs/法规原文/上海/SH-PD-SERVICE-2025-29_国家税务总局上海市税务局关于印发《关于推出服务浦东引领区更高水平对外开放税收征管.txt",
+      "text_sha256": "93965d2dbdb9a1ffcbcc24a8683b920f2aa94ef1e074e45ac9ea1fcf1eee9bd5",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PENALTY-EC-2024-3",
+      "title": "国家税务总局上海市税务局等关于发布《华东区域税务行政处罚裁量基准》的公告",
+      "document_no": "国家税务总局上海市税务局 江苏省税务局 浙江省税务局 安徽省税务局 福建省税务局 江西省税务局 山东省税务局 宁波市税务局 厦门市税务局 青岛市税务局公告2024年第3号",
+      "issuer": "国家税务总局上海市税务局等华东区域十省市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用"
+      ],
+      "document_type": "行政处罚裁量基准",
+      "publish_date": "2024-11-25",
+      "effective_from": "2025-01-01",
+      "effective_to": "2026-10-31",
+      "observed_validity_status": "部分有效",
+      "applicable_period": "2025-01-01至2026-10-31为主适用期；2026-11-01起与《全国税务行政处罚裁量基准（2026年版）》不一致的按全国基准执行",
+      "applicable_taxpayers": [
+        "上海市及华东区域纳税人、扣缴义务人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202411/t474202.html",
+      "raw_path": "docs/法规原文/上海/SH-PENALTY-EC-2024-3_国家税务总局上海市税务局等关于发布《华东区域税务行政处罚裁量基准》的公告.html",
+      "raw_sha256": "b7f46c39629a90a68c0c209aa6f1504ff1a711db0740956c50e100845207bce6",
+      "text_path": "docs/法规原文/上海/SH-PENALTY-EC-2024-3_国家税务总局上海市税务局等关于发布《华东区域税务行政处罚裁量基准》的公告.txt",
+      "text_sha256": "451b10167fed9f3a08428c1827a9b4ca138e20df6035fd29ffbf96f1ad388821",
+      "attachment_count": 2,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PIT-DISAB-2025",
+      "title": "上海市财政局 国家税务总局上海市税务局关于本市实施残疾、孤老人员和烈属所得个人所得税减征政策的通知",
+      "document_no": "沪财发〔2025〕10号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "个人所得税",
+      "tax_types": [
+        "个人所得税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-12-30",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "按通知正文规定执行期间",
+      "applicable_taxpayers": [
+        "残疾人",
+        "孤老人员",
+        "烈属"
+      ],
+      "applicable_industries": [
+        "个人（全行业扣缴场景参考）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/202601/t478928.html",
+      "raw_path": "docs/法规原文/上海/SH-PIT-DISAB-2025_上海市财政局国家税务总局上海市税务局关于本市实施残疾、孤老人员和烈属所得个人所得.html",
+      "raw_sha256": "1be2bd1c9727bc7c4747df65bba4ede361bbf4a0b3dbabca8482bf90d2b37590",
+      "text_path": "docs/法规原文/上海/SH-PIT-DISAB-2025_上海市财政局国家税务总局上海市税务局关于本市实施残疾、孤老人员和烈属所得个人所得.txt",
+      "text_sha256": "d0b378f19366611e0b780fe490eeac8a1ccdf98767766808e43252a057e7c295",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PIT-EQUITY-2022-3",
+      "title": "国家税务总局上海市税务局 上海市市场监督管理局关于进一步做好股权变更登记个人所得税完税凭证查验服务工作的通告",
+      "document_no": "国家税务总局上海市税务局 上海市市场监督管理局通告2022年第3号",
+      "issuer": "国家税务总局上海市税务局 上海市市场监督管理局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "个人所得税",
+      "tax_types": [
+        "个人所得税",
+        "征管通用"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2022-12-01",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "个人股东股权变更登记前个税完税凭证查验",
+      "applicable_taxpayers": [
+        "个人股东及股权变更企业"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/202212/t465240.html",
+      "raw_path": "docs/法规原文/上海/SH-PIT-EQUITY-2022-3_国家税务总局上海市税务局上海市市场监督管理局关于进一步做好股权变更登记个人所得税.html",
+      "raw_sha256": "404d8e9c1ee0be66b867119a55fa9e596d3e0c24ec4cfd8f1c7edff113a8b0ab",
+      "text_path": "docs/法规原文/上海/SH-PIT-EQUITY-2022-3_国家税务总局上海市税务局上海市市场监督管理局关于进一步做好股权变更登记个人所得税.txt",
+      "text_sha256": "c045629e5eb25d2c7cded5d32241753ea76473002164c2ddbe351fc5f0085566",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PIT-MAIL-2025-1",
+      "title": "国家税务总局上海市税务局关于办理个人所得税综合所得汇算清缴邮寄申报的通告",
+      "document_no": "国家税务总局上海市税务局通告2025年第1号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "个人所得税",
+      "tax_types": [
+        "个人所得税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-03-01",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "上海市个税综合所得年度汇算清缴邮寄申报",
+      "applicable_taxpayers": [
+        "需在上海市办理个税综合所得汇算清缴的居民个人"
+      ],
+      "applicable_industries": [
+        "个人"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/202503/t475390.html",
+      "raw_path": "docs/法规原文/上海/SH-PIT-MAIL-2025-1_国家税务总局上海市税务局关于办理个人所得税综合所得汇算清缴邮寄申报的通告.html",
+      "raw_sha256": "c047fcdd5cdce348f06a67878988131718757398623b84bcde24fe93a7b88442",
+      "text_path": "docs/法规原文/上海/SH-PIT-MAIL-2025-1_国家税务总局上海市税务局关于办理个人所得税综合所得汇算清缴邮寄申报的通告.txt",
+      "text_sha256": "eab69f3cd802239cc4658471f76bcb1e596e1b5be839f13d90651b2628140657",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PROP-1986-129",
+      "title": "上海市房产税实施细则",
+      "document_no": "沪府发〔1986〕129号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "房产税",
+      "tax_types": [
+        "房产税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "1986-12-23",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "待核验",
+      "applicable_period": "1986年发布，经后续修订沿用（具体减除比例及效力请结合最新修正核验）",
+      "applicable_taxpayers": [
+        "上海市应税房产纳税义务人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/dcs/200503/t289060.html",
+      "raw_path": "docs/法规原文/上海/SH-PROP-1986-129_上海市房产税实施细则.html",
+      "raw_sha256": "05e3b7442d7138578733e29e54d4b07c530f4702b69af87a0ee57c4993122fcc",
+      "text_path": "docs/法规原文/上海/SH-PROP-1986-129_上海市房产税实施细则.txt",
+      "text_sha256": "8994fa57a96e366f177661af5a25d9d19b30e65721f9f5a2c5ee6c8f2a992fd9",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PROP-INDIV-2025-5",
+      "title": "上海市财政局 国家税务总局上海市税务局关于优化调整本市个人住房房产税试点有关政策的通知",
+      "document_no": "沪财发〔2025〕5号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "房产税",
+      "tax_types": [
+        "房产税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-09-16",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2025年优化调整个人住房房产税试点政策",
+      "applicable_taxpayers": [
+        "上海市个人住房房产税试点纳税人（自然人）"
+      ],
+      "applicable_industries": [
+        "个人住房（不适用于企业经营性房产）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/dcs/202509/t477730.html",
+      "raw_path": "docs/法规原文/上海/SH-PROP-INDIV-2025-5_上海市财政局国家税务总局上海市税务局关于优化调整本市个人住房房产税试点有关政策的.html",
+      "raw_sha256": "85cffd8c5945b14792e70b2472eff0affb0ea7f198981a50e7a631466174b8fe",
+      "text_path": "docs/法规原文/上海/SH-PROP-INDIV-2025-5_上海市财政局国家税务总局上海市税务局关于优化调整本市个人住房房产税试点有关政策的.txt",
+      "text_sha256": "7965521aa9d4aca85bfd54accc49abdbeef1722fa85474ed53255519567c0811",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PROP-INDIV-2026-1",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市房屋管理局关于延长《关于本市开展对部分个人住房征收房产税试点若干问题的通知》有效期的通知",
+      "document_no": "沪财发〔2026〕1号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市房屋管理局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "房产税",
+      "tax_types": [
+        "房产税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2026-01-20",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长上海市个人住房房产税试点配套通知有效期",
+      "applicable_taxpayers": [
+        "上海市个人住房房产税试点纳税人（自然人）"
+      ],
+      "applicable_industries": [
+        "个人住房"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/dcs/202601/t479262.html",
+      "raw_path": "docs/法规原文/上海/SH-PROP-INDIV-2026-1_上海市财政局国家税务总局上海市税务局上海市房屋管理局关于延长《关于本市开展对部分.html",
+      "raw_sha256": "24c3bce313edb2beab3b7f95a6646bf8914f3987c82cb0f381a02141cfa12985",
+      "text_path": "docs/法规原文/上海/SH-PROP-INDIV-2026-1_上海市财政局国家税务总局上海市税务局上海市房屋管理局关于延长《关于本市开展对部分.txt",
+      "text_sha256": "0baada5c6fb601ebafc6506fd0e448934e9b4b0bac3ebe2d32bbf7be2317a12d",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-PROP-RELIEF-2024-10",
+      "title": "上海市财政局 国家税务总局上海市税务局关于单位纳税人房产税困难减免有关事项的公告",
+      "document_no": "沪财发〔2024〕10号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "房产税",
+      "tax_types": [
+        "房产税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2024-12-20",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2025-01-01起适用",
+      "applicable_taxpayers": [
+        "上海市单位纳税人（困难减免申请主体）"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/dcs/202412/t474651.html",
+      "raw_path": "docs/法规原文/上海/SH-PROP-RELIEF-2024-10_上海市财政局国家税务总局上海市税务局关于单位纳税人房产税困难减免有关事项的公告.html",
+      "raw_sha256": "9e3dffb6330d4435a8a0df0f5af18cfc9e9f055fe4122e90b740df607491e808",
+      "text_path": "docs/法规原文/上海/SH-PROP-RELIEF-2024-10_上海市财政局国家税务总局上海市税务局关于单位纳税人房产税困难减免有关事项的公告.txt",
+      "text_sha256": "6cd257a35f3c531a0628fe7e2c7a1edeadc2c110c355e6736f8edd4deb198c12",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-RESERVE-2024-3",
+      "title": "上海市财政局 国家税务总局上海市税务局关于本市承担商品储备业务企业享受税收优惠政策的公告",
+      "document_no": "沪财发〔2024〕3号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "印花税",
+      "tax_types": [
+        "印花税",
+        "房产税",
+        "城镇土地使用税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2024-04-02",
+      "effective_from": "2024-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "applicable_period": "2024-01-01至2027-12-31",
+      "applicable_taxpayers": [
+        "上海市承担商品储备业务的企业"
+      ],
+      "applicable_industries": [
+        "批发和零售业（仅限商品储备业务指定企业）",
+        "仓储业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202404/t471313.html",
+      "raw_path": "docs/法规原文/上海/SH-RESERVE-2024-3_上海市财政局国家税务总局上海市税务局关于本市承担商品储备业务企业享受税收优惠政策.html",
+      "raw_sha256": "4faff1695d78943202306cdc8ab1d4c43e8bd74deffc180f4e7dc1073d5eb1c5",
+      "text_path": "docs/法规原文/上海/SH-RESERVE-2024-3_上海市财政局国家税务总局上海市税务局关于本市承担商品储备业务企业享受税收优惠政策.txt",
+      "text_sha256": "58a27a1415038003758fc4b85fda82aeb13bca20bcfc20de3ac73731a2b8cbb3",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-RULING-2025-13",
+      "title": "国家税务总局上海市税务局办公室关于印发《上海市税务局税收事先裁定工作管理办法》的通知",
+      "document_no": "沪税办发〔2025〕13号",
+      "issuer": "国家税务总局上海市税务局办公室",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "征管通用",
+      "tax_types": [
+        "征管通用"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2025-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2025年修订后上海市税收事先裁定管理",
+      "applicable_taxpayers": [
+        "向上海市税务局申请税收事先裁定的企业"
+      ],
+      "applicable_industries": [
+        "全行业（复杂重大交易事项）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202510/t478074.html",
+      "raw_path": "docs/法规原文/上海/SH-RULING-2025-13_国家税务总局上海市税务局办公室关于印发《上海市税务局税收事先裁定工作管理办法》的.html",
+      "raw_sha256": "826a75bf7e2b54d11d04f274711935c2ea75dfe056f0fca41a5fd01fff13446e",
+      "text_path": "docs/法规原文/上海/SH-RULING-2025-13_国家税务总局上海市税务局办公室关于印发《上海市税务局税收事先裁定工作管理办法》的.txt",
+      "text_sha256": "4a3ae655d5a40e3ec62acc1c5b622facda01edb5348918de2474ec932e05017a",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-SI-BASE-2025",
+      "title": "本市调整2025年度社保缴费基数上下限",
+      "document_no": null,
+      "issuer": "上海市人力资源和社会保障局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "社保依据",
+      "tax_types": [
+        "社保依据"
+      ],
+      "document_type": "官方统计数据",
+      "publish_date": "2025-09-18",
+      "effective_from": "2025-07-01",
+      "effective_to": "2026-06-30",
+      "observed_validity_status": "历史期间有效",
+      "applicable_period": "2025年7月1日至2026年6月30日（覆盖2026年1月所属期！）",
+      "applicable_taxpayers": [
+        "上海市参保单位及其职工、灵活就业参保人员"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://rsj.sh.gov.cn/tgsgg_17341/20250918/t0035_1435637.html",
+      "raw_path": "docs/法规原文/上海/SH-SI-BASE-2025_本市调整2025年度社保缴费基数上下限.html",
+      "raw_sha256": "2d6202d591fdfc05ae65cbb2acc4ba3696fd037953745e76827702a8a4bf7e8c",
+      "text_path": "docs/法规原文/上海/SH-SI-BASE-2025_本市调整2025年度社保缴费基数上下限.txt",
+      "text_sha256": "ea262b094eba4f00b11e9f88d9b179561e65ccabe2ae96b6ab407e9b0ea246f9",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-SI-BASE-2026",
+      "title": "本市调整2026年度社保缴费基数上下限",
+      "document_no": null,
+      "issuer": "上海市人力资源和社会保障局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "社保依据",
+      "tax_types": [
+        "社保依据"
+      ],
+      "document_type": "官方统计数据",
+      "publish_date": "2026-08-18",
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2026年7月1日起（不适用于2026年1月所属期！）",
+      "applicable_taxpayers": [
+        "上海市参保单位及其职工、灵活就业参保人员"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://rsj.sh.gov.cn/tgsgg_17341/20260818/t0035_1443203.html",
+      "raw_path": "docs/法规原文/上海/SH-SI-BASE-2026_本市调整2026年度社保缴费基数上下限.html",
+      "raw_sha256": "acc1da4d67d780bc86c50c72a821798bde4545b9c4b84e864cb248685886716f",
+      "text_path": "docs/法规原文/上海/SH-SI-BASE-2026_本市调整2026年度社保缴费基数上下限.txt",
+      "text_sha256": "b61ab20e662acd4a385736eef7d437cc57206bdcc11a97344e7706c94419f61f",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-SI-MERGE-2022",
+      "title": "国家税务总局上海市税务局 上海市人力资源和社会保障局等关于优化本市企业纳税缴费“一件事”做好“五险一金”缴费工资合并申报有关事项的通知",
+      "document_no": "沪税发〔2021〕92号",
+      "issuer": "国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市住房和城乡建设管理委员会 上海市医疗保障局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "社保依据",
+      "tax_types": [
+        "社保依据",
+        "征管通用"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2022-01-01",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "上海市企业五险一金缴费工资年度合并申报",
+      "applicable_taxpayers": [
+        "上海市用人单位"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202201/t461628.html",
+      "raw_path": "docs/法规原文/上海/SH-SI-MERGE-2022_国家税务总局上海市税务局上海市人力资源和社会保障局等关于优化本市企业纳税缴费“一.html",
+      "raw_sha256": "1235b06e29a365cad66819e6d5b004c20b3a1b1741a7270f39993369fecf89b4",
+      "text_path": "docs/法规原文/上海/SH-SI-MERGE-2022_国家税务总局上海市税务局上海市人力资源和社会保障局等关于优化本市企业纳税缴费“一.txt",
+      "text_sha256": "521c548d23b6d5cda6f0fd099ad63b2f3f0318ebbce1d42865191521287d3ecb",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-SIXTWO-2019-10",
+      "title": "上海市人民政府关于对本市增值税小规模纳税人减征部分地方税费的通知",
+      "document_no": "沪府规〔2019〕10号",
+      "issuer": "上海市人民政府",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "跨税种",
+      "tax_types": [
+        "资源税",
+        "城市维护建设税",
+        "房产税",
+        "城镇土地使用税",
+        "印花税",
+        "耕地占用税"
+      ],
+      "document_type": "历史失效文件",
+      "publish_date": "2019-02-19",
+      "effective_from": "2019-01-01",
+      "effective_to": "2021-12-31",
+      "observed_validity_status": "已失效",
+      "applicable_period": "历史期间：2019-01-01至2021-12-31（现行2023-2027年六税两费减半适用财政部税务总局公告2023年第12号）",
+      "applicable_taxpayers": [
+        "上海市增值税小规模纳税人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/201902/t444093.html",
+      "raw_path": "docs/法规原文/上海/SH-SIXTWO-2019-10_上海市人民政府关于对本市增值税小规模纳税人减征部分地方税费的通知.html",
+      "raw_sha256": "8935a35c258437fb1f392b5e279d05c6ebe87e6b63e2fa88455fac2054d0fb9b",
+      "text_path": "docs/法规原文/上海/SH-SIXTWO-2019-10_上海市人民政府关于对本市增值税小规模纳税人减征部分地方税费的通知.txt",
+      "text_sha256": "fc80815fc54b6f22b064d8f7a8fda3037037ad54297c79e9af50c6232e903fd0",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-SME-2024-4",
+      "title": "上海市人民政府办公厅关于印发《上海市减轻企业负担支持中小企业发展若干政策措施》的通知",
+      "document_no": "沪府办规〔2024〕4号",
+      "issuer": "上海市人民政府办公厅",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "跨税种",
+      "tax_types": [
+        "跨税种",
+        "增值税",
+        "企业所得税",
+        "房产税",
+        "城镇土地使用税",
+        "印花税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2024-03-23",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "阶段性优惠",
+      "applicable_period": "2024年发布，各条款适用期限须按具体条目核验",
+      "applicable_taxpayers": [
+        "上海市中小企业",
+        "小微企业",
+        "个体工商户"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202403/t471231.html",
+      "raw_path": "docs/法规原文/上海/SH-SME-2024-4_上海市人民政府办公厅关于印发《上海市减轻企业负担支持中小企业发展若干政策措施》的.html",
+      "raw_sha256": "11bce597648901c87eb810606e7ab941f7961a8da924c637d3fa26fdb94c88f6",
+      "text_path": "docs/法规原文/上海/SH-SME-2024-4_上海市人民政府办公厅关于印发《上海市减轻企业负担支持中小企业发展若干政策措施》的.txt",
+      "text_sha256": "a25af26bb467a51cec968917815b46d206fc036705fe35968f63d0a97e1da18e",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-STAMP-2022-3",
+      "title": "国家税务总局上海市税务局关于印花税纳税期限的公告",
+      "document_no": "国家税务总局上海市税务局公告2022年第3号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "印花税",
+      "tax_types": [
+        "印花税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2022-06-30",
+      "effective_from": "2022-07-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2022-07-01起持续有效",
+      "applicable_taxpayers": [
+        "上海市印花税纳税人（含批发零售商贸企业买卖合同等）"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/yhs/202206/t463184.html",
+      "raw_path": "docs/法规原文/上海/SH-STAMP-2022-3_国家税务总局上海市税务局关于印花税纳税期限的公告.html",
+      "raw_sha256": "97d983c8c2f80a1c3542178c89b9588588bf4ff74ba014e691e0602b7129f7c6",
+      "text_path": "docs/法规原文/上海/SH-STAMP-2022-3_国家税务总局上海市税务局关于印花税纳税期限的公告.txt",
+      "text_sha256": "07c534c7d5ea351ad143076f0978c37fa03423c299f977834136540ec09d47a0",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-UMT-2021-5",
+      "title": "上海市财政局 国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告",
+      "document_no": "沪财发〔2021〕5号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税",
+        "增值税",
+        "消费税"
+      ],
+      "document_type": "规范性文件",
+      "publish_date": "2021-08-30",
+      "effective_from": "2021-09-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2021-09-01起持续有效（已由沪财发〔2026〕6号延长有效期）",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/ykgf/202108/t460049.html",
+      "raw_path": "docs/法规原文/上海/SH-UMT-2021-5_上海市财政局国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告.html",
+      "raw_sha256": "8673a863a61f9ccb425023ab5cf4ffe5d4f6f53ff4c4179254b8c7bef37af2c8",
+      "text_path": "docs/法规原文/上海/SH-UMT-2021-5_上海市财政局国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告.txt",
+      "text_sha256": "c14fbd69f22ea9902859534abf7b59b37ff5265455a4f6976afe5faeb4dd3556",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-UMT-2026-6",
+      "title": "上海市财政局 国家税务总局上海市税务局关于延长《关于城市维护建设税有关征收事项的公告》有效期的通知",
+      "document_no": "沪财发〔2026〕6号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "城市维护建设税",
+      "tax_types": [
+        "城市维护建设税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2026-07-31",
+      "effective_from": "2026-07-31",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "延长沪财发〔2021〕5号有效期（具体终止日以原文为准）",
+      "applicable_taxpayers": [
+        "上海市内缴纳增值税、消费税的单位和个人"
+      ],
+      "applicable_industries": [
+        "全行业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/ykgf/202608/t481199.html",
+      "raw_path": "docs/法规原文/上海/SH-UMT-2026-6_上海市财政局国家税务总局上海市税务局关于延长《关于城市维护建设税有关征收事项的公.html",
+      "raw_sha256": "1a5cfc8b74ed5dc7014c36c29eec0b2cf51e37ad88a0ed40e8174349a231e5c6",
+      "text_path": "docs/法规原文/上海/SH-UMT-2026-6_上海市财政局国家税务总局上海市税务局关于延长《关于城市维护建设税有关征收事项的公.txt",
+      "text_sha256": "f2c97482e372d66cbd03d3d082fc653853e1eea1c070e83359ba05b57c8f5c6b",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-VAT-2026-1",
+      "title": "国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告",
+      "document_no": "国家税务总局上海市税务局公告2026年第1号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "增值税",
+      "tax_types": [
+        "增值税",
+        "城市维护建设税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2026-06-05",
+      "effective_from": "2026-06-05",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "applicable_period": "2026年6月5日起纳入试点纳税人的申报期（不适用于未纳入试点的2026年1月所属期）",
+      "applicable_taxpayers": [
+        "上海市部分纳入试点的增值税纳税人（一般纳税人、小规模纳税人）"
+      ],
+      "applicable_industries": [
+        "全行业（限试点名单）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202606/t480523.html",
+      "raw_path": "docs/法规原文/上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告.html",
+      "raw_sha256": "4d2b5fb25d5b0f379676c54fd89d71d64fb695a3433b24ae06996494b9eb248d",
+      "text_path": "docs/法规原文/上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告.txt",
+      "text_sha256": "5fd3380fe10dd803ce24a0ff93e7596468cf927b08ad905af2911e2c249ab79a",
+      "attachment_count": 3,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-VAT-AGRI-2025-165",
+      "title": "国家税务总局上海市税务局关于下发和调整部分企业农产品增值税进项税额核定扣除标准的通知",
+      "document_no": "沪税函〔2025〕165号",
+      "issuer": "国家税务总局上海市税务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "增值税",
+      "tax_types": [
+        "增值税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2025-12-08",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "待核验",
+      "applicable_period": "以通知具体执行口径为准",
+      "applicable_taxpayers": [
+        "特定农产品加工及试点一般纳税人"
+      ],
+      "applicable_industries": [
+        "农产品加工业",
+        "特定试点企业"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202512/t478547.html",
+      "raw_path": "docs/法规原文/上海/SH-VAT-AGRI-2025-165_国家税务总局上海市税务局关于下发和调整部分企业农产品增值税进项税额核定扣除标准的.html",
+      "raw_sha256": "636f9badcd51a29c483f4bd524be219ced75514a65fec1cbd7e3c7070c09610e",
+      "text_path": "docs/法规原文/上海/SH-VAT-AGRI-2025-165_国家税务总局上海市税务局关于下发和调整部分企业农产品增值税进项税额核定扣除标准的.txt",
+      "text_sha256": "155353fc874f72360bd92abf5a1552e5ad82f6bf08901b346d46f11e4dc1ebda",
+      "attachment_count": 1,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    },
+    {
+      "id": "SH-VETERAN-2023-9",
+      "title": "上海市财政局 国家税务总局上海市税务局 上海市退役军人事务局关于明确自主就业退役士兵创业就业税收政策有关税费扣减标准的公告",
+      "document_no": "沪财发〔2023〕9号",
+      "issuer": "上海市财政局 国家税务总局上海市税务局 上海市退役军人事务局",
+      "region_code": "CN-31",
+      "special_zone_only": false,
+      "classification": "跨税种",
+      "tax_types": [
+        "增值税",
+        "城市维护建设税",
+        "企业所得税",
+        "个人所得税"
+      ],
+      "document_type": "公告及通知",
+      "publish_date": "2023-09-27",
+      "effective_from": "2023-01-01",
+      "effective_to": "2027-12-31",
+      "observed_validity_status": "阶段性优惠",
+      "applicable_period": "2023-01-01至2027-12-31",
+      "applicable_taxpayers": [
+        "自主就业退役士兵",
+        "吸纳退役士兵就业的企业"
+      ],
+      "applicable_industries": [
+        "商贸",
+        "服务",
+        "全行业（限符合条件主体）"
+      ],
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202310/t468967.html",
+      "raw_path": "docs/法规原文/上海/SH-VETERAN-2023-9_上海市财政局国家税务总局上海市税务局上海市退役军人事务局关于明确自主就业退役士兵.html",
+      "raw_sha256": "8c011ccb337746238286025c60f1c867934a17ffd4c5dec51ba8202edfb69a30",
+      "text_path": "docs/法规原文/上海/SH-VETERAN-2023-9_上海市财政局国家税务总局上海市税务局上海市退役军人事务局关于明确自主就业退役士兵.txt",
+      "text_sha256": "59ac4001f451f85846ab285e5c99e82ab13de61335c0d5f738b0e351021a5222",
+      "attachment_count": 0,
+      "content_gaps": [],
+      "human_review_status": "pending"
+    }
+  ]
+}
