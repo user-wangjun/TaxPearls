@@ -6717,7 +6717,11 @@
           "sha256": "5e6ad77fd64b6b75577c260d49020c21e114a12cc7f75216f7c1e42e7624963d",
           "bytes": 49152,
           "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/202608/P020260824532587315016.xls",
-          "label": "P020260824532587315016.xls"
+          "label": "P020260824532587315016.xls",
+          "text_path": "全国补充/NAT-DOC-CLEANUP-2026-18_国家税务总局关于公布失效废止的部分税务规范性文件目录的公告_附件1.txt",
+          "text_sha256": "6030534fae2682fbc848a6b1654c1ef087a19c024302a175d88565f4f309c98b",
+          "text_extractor": "xlrd:all_sheets",
+          "text_chars": 10840
         }
       ],
       "embedded_assets": [],
@@ -7329,7 +7333,11 @@
           "sha256": "cc7dea6cd82bbf2f83c536ee33af0d2251d8bad993f200925f0ab58e6c4ab343",
           "bytes": 94720,
           "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202610/P020261008577408129962.xls",
-          "label": "P020261008577408129962.xls"
+          "label": "P020261008577408129962.xls",
+          "text_path": "全国补充/NAT-PENALTY-2026-20_国家税务总局关于发布《全国税务行政处罚裁量基准（2026年版）》的公告_附件1.txt",
+          "text_sha256": "525e96ca9c48129f1143397bcc2ea13a6cc31f01ee8c2130ffb98cb8c2bdbbb4",
+          "text_extractor": "xlrd:all_sheets",
+          "text_chars": 36634
         }
       ],
       "embedded_assets": [],
@@ -9055,7 +9063,11 @@
           "sha256": "5c0df2dab0f808750b41a76f9a6568be6c735a5a138874b366b7da91834f8744",
           "bytes": 12819,
           "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/P020260202556061624905.xlsx",
-          "label": "P020260202556061624905.xlsx"
+          "label": "P020260202556061624905.xlsx",
+          "text_path": "全国补充/NAT-VAT-2026-5_国家税务总局关于发布《出口业务增值税和消费税退（免）税管理办法》的公告_附件2.txt",
+          "text_sha256": "d9649aa35593ff7de262667fe704a7de50044bb804e51ea3be49fe0220baafd6",
+          "text_extractor": "openpyxl:all_sheets",
+          "text_chars": 2695
         }
       ],
       "embedded_assets": [],
@@ -9425,10 +9437,10 @@
       "raw_bytes": 29311,
       "encoding": "UTF-8",
       "text_path": "广东补充/GD-DG-DBF-2025_关于开展2025年征收残疾人就业保障金工作的通告（东莞市）.txt",
-      "text_sha256": "fe8be65e0702cde63404be4f1eadabb0dd599b41af57f11389249ccb8835f382",
-      "text_chars": 2420,
-      "text_line_count": 90,
-      "extractor_selector": "body",
+      "text_sha256": "4b20545d1d146c6fdbd2bd7950cdd016c35409c1bd968e1df715f942512d7dfc",
+      "text_chars": 1935,
+      "text_line_count": 34,
+      "extractor_selector": "#zoomcon",
       "page_metadata": {
         "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0",
         "SiteName": "国家税务总局东莞市税务局",
@@ -9521,10 +9533,10 @@
       "raw_bytes": 23076,
       "encoding": "UTF-8",
       "text_path": "广东补充/GD-DG-PROPLAND-2024_国家税务总局东莞市税务局关于房产税和城镇土地使用税缴纳期限的公告.txt",
-      "text_sha256": "0ee5a2a8b48c3b30574039b4ab72f7167900865426f0bfccf3d251198d40413c",
-      "text_chars": 941,
-      "text_line_count": 71,
-      "extractor_selector": "body",
+      "text_sha256": "966a48cdd72f1cf9819b30241cf15877c6a701d27ad78820429a26963f536863",
+      "text_chars": 420,
+      "text_line_count": 8,
+      "extractor_selector": "#zoomcon",
       "page_metadata": {
         "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0",
         "SiteName": "国家税务总局东莞市税务局",
@@ -9619,10 +9631,10 @@
       "raw_bytes": 22291,
       "encoding": "UTF-8",
       "text_path": "广东补充/GD-FS-PROPLAND-2018_国家税务总局佛山市税务局关于房产税和城镇土地使用税纳税期限的公告.txt",
-      "text_sha256": "883908c1de847830e0e39ca56b4c565b5875d5ad07412b5d2090a93bdc4c7001",
-      "text_chars": 925,
-      "text_line_count": 65,
-      "extractor_selector": "body",
+      "text_sha256": "6ad21c0b5c9ef7ebf7a0fde8d02d4440adf0007b47b3234af4093233cb2d1631",
+      "text_chars": 420,
+      "text_line_count": 7,
+      "extractor_selector": "#zoomcon",
       "page_metadata": {
         "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0",
         "SiteName": "国家税务总局广东省税务局",
@@ -9716,10 +9728,10 @@
       "raw_bytes": 26772,
       "encoding": "UTF-8",
       "text_path": "广东补充/GD-GZ-LAT-2025_国家税务总局广州市税务局关于明确土地增值税预计增值率测算方法及公布土地增值税扣除.txt",
-      "text_sha256": "e9e72ebc611a9dedd0529db4480d27f490a3f3a0c96adf4a302db76eb03381ca",
-      "text_chars": 1822,
-      "text_line_count": 83,
-      "extractor_selector": "body",
+      "text_sha256": "8455140413d36150f25a109ccc42f14b9152133b06029438a39cbbb57f400ec6",
+      "text_chars": 1200,
+      "text_line_count": 22,
+      "extractor_selector": "#zoomcon",
       "page_metadata": {
         "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0",
         "SiteName": "国家税务总局广东省税务局",
@@ -9814,10 +9826,10 @@
       "raw_bytes": 24539,
       "encoding": "UTF-8",
       "text_path": "广东补充/GD-GZ-PROPLAND-2018_广州市地方税务局关于房产税和土地使用税有关税收问题的通知.txt",
-      "text_sha256": "6ed9a872beef4e947a5798dd60e36515606c5c34cda79a71b07fecbc085355d8",
-      "text_chars": 1393,
-      "text_line_count": 74,
-      "extractor_selector": "body",
+      "text_sha256": "1aaf4fd280ecf8bc6d0a29d3f3f40968911ab514687bc311add9023716223bd7",
+      "text_chars": 609,
+      "text_line_count": 9,
+      "extractor_selector": "#zoomcon",
       "page_metadata": {
         "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0",
         "SiteName": "国家税务总局广州市税务局",
@@ -9911,10 +9923,10 @@
       "raw_bytes": 20239,
       "encoding": "UTF-8",
       "text_path": "广东补充/GD-YJ-DBF-GUIDE-2025_广东省2025年残疾人就业保障金政策要点及申报指引.txt",
-      "text_sha256": "ac8d7c9deeb0644f9db41a71a0282a0f6ce55dc5f12349bfef785b28e6fafcf7",
-      "text_chars": 420,
-      "text_line_count": 51,
-      "extractor_selector": "body",
+      "text_sha256": "09c0cdc845cfc2b042824c60f497411bde7ecd28069be935226f9c8419499b9d",
+      "text_chars": 200,
+      "text_line_count": 1,
+      "extractor_selector": "infographic_image_placeholder",
       "page_metadata": {
         "viewport": "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0",
         "SiteName": "国家税务总局广东省税务局",
@@ -9973,7 +9985,9 @@
         ],
         "human_review_status": "pending",
         "ocr_used": false,
-        "content_gaps": [],
+        "content_gaps": [
+          "官方页面正文为图解长图PNG（800x6453），未做OCR，当前仅保留原始HTML与说明占位，不得直接作为规范性条款引用。"
+        ],
         "collection_tool": "scripts/collect_policy_expansion.py",
         "verification_note": "直接从官方HTTPS页面抓取原始字节并计算SHA-256；条款与效力待人工专业复核。"
       },
