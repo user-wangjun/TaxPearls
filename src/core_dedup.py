@@ -107,7 +107,7 @@ def describe(record, task):
         return None
 
 
-def classify(records, task, *, key_for=None, history=None, decisions=None):
+def classify(records, task, *, key_for=None, history=None, decisions=None, lookup=None):
     """Annotate every source; history never removes a current task's valid evidence.
 
     key_for is a tenant/company keyed HMAC in persistence, canonical JSON locally.
@@ -142,6 +142,8 @@ def classify(records, task, *, key_for=None, history=None, decisions=None):
         entry.update(record_key=business, version_key=version)
         row["dedup"] = {"record_key": business, "version_key": version}
         groups[business].append((row, entry))
+    if lookup and groups:
+        history, decisions = lookup(list(groups))
     for business, group in groups.items():
         past = history.get(business, [])
         versions = {e["version_key"] for _, e in group} | {p["version_key"] for p in past}
