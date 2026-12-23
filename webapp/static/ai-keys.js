@@ -429,6 +429,48 @@ function createAIKeyProbes({api, el, $, user}) {
     heading.append(button);
     return query;
   }
+  function addRankSelector(rows, data, key, card, title, token, owner) {
+    const rank = el("select", "probe-rank");
+    rank.setAttribute("aria-label", key.name + " 的调用顺序");
+    data.keys.forEach((_, i) => {
+      const option = el("option", null, "第 " + (i + 1) + " 位");
+      option.value = String(i);
+      rank.append(option);
+    });
+    const row = {key, card, rank};
+    rank.value = String(rows.length);
+    rows.push(row);
+    title.append(rank);
+    rank.addEventListener("change", async () => {
+      const to = Number(rank.value), from = rows.indexOf(row);
+      if (from === to || rank.disabled || !current(token, owner)) return;
+      const next = rows.slice();
+      next.splice(from, 1);
+      next.splice(to, 0, row);
+      rows.forEach(item => { item.rank.disabled = true; });
+      const status = $("aiKeyStatus"), previous = status.textContent;
+      status.textContent = "正在保存调用顺序…";
+      try {
+        const result = await api("/api/admin/ai-keys/order", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({revision:data.order_revision, key_ids:next.map(item => item.key.id)})
+        });
+        if (!current(token, owner)) return;
+        data.order_revision = result.order_revision;
+        rows.splice(0, rows.length, ...next);
+        $("aiKeyCards").replaceChildren(...rows.map(item => item.card));
+        status.textContent = previous;
+      } catch (err) {
+        if (current(token, owner)) status.textContent = "排序失败：" + err.message;
+      } finally {
+        if (current(token, owner)) {
+          rows.forEach((item, i) => { item.rank.value = String(i); item.rank.disabled = false; });
+          rank.focus();
+        }
+      }
+    });
+  }
+
   async function load() {
     if (user()?.role !== "platform_admin") return;
     const token = ++revision, owner = user().id;
@@ -445,7 +487,7 @@ function createAIKeyProbes({api, el, $, user}) {
       temporaryAddress();
       $("aiKeyStatus").textContent = `${data.keys.length} 把密钥 · 业务 AI ${data.enabled ? "已启用" : "未启用，可手动检测"}`;
       if (!data.keys.length) $("aiKeyCards").append(el("p", "muted", "服务端尚未配置密钥，可使用下面的临时密钥检测。"));
-      const balanceQueries = [];
+      const balanceQueries = [], rows = [];
       const providers = new Set(data.keys.map(key => key.detected_balance_protocol));
       const accounts = (data.billing_accounts || []).filter(account => account.configured || providers.has(account.id));
       const billingProviders = new Set(accounts.map(account => account.id));
@@ -456,6 +498,7 @@ function createAIKeyProbes({api, el, $, user}) {
         icon.setAttribute("aria-hidden", "true");
         const info = el("div", "probe-info"), title = el("div", "probe-title"), badge = el("span", "probe-badge");
         badge.setAttribute("role", "status");
+        if (data.keys.length > 1) addRankSelector(rows, data, key, card, title, token, owner);
         title.append(el("h3", null, key.name), badge);
         info.append(title, el("p", "probe-endpoint", key.base_url || "接口配置待核对"),
           el("p", "muted probe-model", key.model + " · " + key.masked_key));

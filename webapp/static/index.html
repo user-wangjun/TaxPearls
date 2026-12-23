@@ -666,8 +666,8 @@
     </section>
     <section class="panel" id="aiKeysPanel">
       <div class="probe-page-header">
-        <div class="probe-heading"><div><h2>AI 密钥检测</h2><p class="muted">分配用途，检查活性与余额。</p></div><div class="probe-header-actions"><button id="btnRefreshAIKeys" type="button" class="btn pdf">刷新</button><button id="btnAddAIKey" type="button" class="btn">＋ 加入密钥</button></div></div>
-        <div class="probe-page-meta"><p id="aiKeyStatus" role="status" aria-live="polite"></p><details class="probe-help"><summary>检测说明</summary><p>仅平台管理员可操作。测活使用合成样本，检查文字与 JSON 调用，可能产生费用；开启思考时耗时与费用可能增加。图片能力尚未检测。结果为检测时点状态。金额按原币种显示，共享账户余额请勿相加。</p></details></div>
+        <div class="probe-heading"><div><h2>AI 密钥检测</h2><p class="muted">同一用途按列表从上到下调用，仅检测的密钥会跳过。</p></div><div class="probe-header-actions"><button id="btnRefreshAIKeys" type="button" class="btn pdf">刷新</button><button id="btnAddAIKey" type="button" class="btn">＋ 加入密钥</button></div></div>
+        <div class="probe-page-meta"><p id="aiKeyStatus" role="status" aria-live="polite"></p></div>
       </div>
       <div id="aiKeyCards" class="probe-grid"></div>
       <section class="sheet probe-temporary" id="aiBillingSection" aria-labelledby="aiBillingTitle" hidden>

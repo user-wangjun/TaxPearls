@@ -226,6 +226,10 @@ class AIKeyDeleteBody(BaseModel):
     revision: str = Field(min_length=1, max_length=64)
 
 
+class AIKeyOrderBody(AIKeyDeleteBody):
+    key_ids: list[str] = Field(min_length=1, max_length=30)
+
+
 class AIModelsBody(BaseModel):
     model_config = ConfigDict(extra='forbid')
     base_url: str = Field(min_length=1, max_length=500)
@@ -316,6 +320,19 @@ def ai_key_catalog(session: str | None = Cookie(default=None, alias=COOKIE_NAME)
         return ai_keys.catalog(settings, store, user)
     except ValueError:
         raise HTTPException(503, 'AI 环境配置无效，请检查服务端配置。') from None
+
+
+@app.post('/api/admin/ai-keys/order')
+def ai_key_order(body: AIKeyOrderBody, request: Request,
+                 session: str | None = Cookie(default=None, alias=COOKIE_NAME)):
+    user = _user(session)
+    _allow(user, 'platform_admin')
+    _ai_key_origin(request)
+    try:
+        settings = _environment_settings.AISettings.from_env()
+    except ValueError:
+        raise HTTPException(503, 'AI 环境配置无效，请检查服务端配置。') from None
+    return ai_keys.reorder(store, user, settings, body.key_ids, body.revision)
 
 
 @app.post('/api/admin/ai-keys/models')

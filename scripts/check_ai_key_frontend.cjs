@@ -63,6 +63,36 @@ function harness() {
 }
 
 (async () => {
+  {
+    const order = harness();
+    const list = order.$("aiKeyCards");
+    const loading = order.controller.load();
+    const base = {...order.catalog.keys[0], balance_protocol:"disabled"};
+    order.pending.shift().resolve({...order.catalog, order_revision:"v1",
+      keys:[base, {...base,id:"key-two",name:"second"}, {...base,id:"key-three",name:"third"}]});
+    await loading;
+    const third = list.children[2], rank = third.querySelector(".probe-rank");
+    rank.value = "0";
+    const moving = rank.events.change();
+    const request = order.pending.shift();
+    assert.equal(request.url, "/api/admin/ai-keys/order");
+    assert.deepEqual(JSON.parse(request.options.body), {revision:"v1",key_ids:["key-three","key-one","key-two"]});
+    assert.ok(rank.disabled);
+    request.resolve({order_revision:"v2"});
+    await moving;
+    assert.equal(list.children[0],third);
+    assert.deepEqual(Array.from(list.children, card=>card.querySelector(".probe-rank").value), ["0","1","2"]);
+    rank.value = "2";
+    const retry = rank.events.change();
+    const failed = order.pending.shift();
+    assert.equal(JSON.parse(failed.options.body).revision,"v2");
+    failed.reject(new Error("请刷新"));
+    await retry;
+    assert.equal(rank.value,"0");
+    assert.equal(list.children[0],third);
+    assert.match(order.$("aiKeyStatus").textContent,/请刷新/);
+    assert.equal(order.pending.length,0);
+  }
   const custom = harness();
   custom.$("aiKeyAddProvider").value = "custom";
   custom.$("aiKeyAddProvider").events.change();

@@ -62,6 +62,8 @@ def migrate(db):
         db.execute("ALTER TABLE ai_service_keys ADD COLUMN api_protocol TEXT NOT NULL DEFAULT 'auto'")
     if 'balance_credentials' not in columns:
         db.execute('ALTER TABLE ai_service_keys ADD COLUMN balance_credentials TEXT')
+    db.execute('''CREATE TABLE IF NOT EXISTS ai_key_priority
+                  (credential_id TEXT PRIMARY KEY, sort_order INTEGER NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS ai_model_capabilities
                   (credential_id TEXT NOT NULL,model TEXT NOT NULL,capability TEXT NOT NULL,
                    checked_at TEXT NOT NULL,PRIMARY KEY(credential_id,model))''')
@@ -193,7 +195,36 @@ def _entries(settings, db):
                         'balance_credentials': json.loads(row['balance_credentials']) if row['balance_credentials'] else {}})
     for entry in entries:
         entry['usages'] = selected_usages(entry['usage'])
+    priority = {row['credential_id']: row['sort_order'] for row in db.execute('SELECT * FROM ai_key_priority')}
+    if priority:
+        entries.sort(key=lambda entry: priority.get(credential_id(entry['settings']), float('inf')))
+    else:
+        # Preserve dedicated-before-shared routing until an administrator sets an order.
+        entries.sort(key=lambda entry: entry['usage'] == 'all')
     return entries
+
+
+def order_revision(items):
+    snapshot = [(ai_probes.identity(item['settings']), item['revision']) for item in items]
+    return hashlib.sha256(json.dumps(snapshot).encode()).hexdigest()
+
+
+def reorder(store, user, settings, key_ids, revision):
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        current_actor(db, user, {'platform_admin'})
+        items = _entries(settings, db)
+        if order_revision(items) != revision:
+            raise HTTPException(409, '密钥列表已变更，请刷新后重新排序。')
+        lookup = {ai_probes.identity(item['settings']): item for item in items}
+        if len(key_ids) != len(items) or set(key_ids) != set(lookup):
+            raise HTTPException(422, '请为所有密钥指定不重复的顺序。')
+        ordered = [lookup[key] for key in key_ids]
+        db.execute('DELETE FROM ai_key_priority')
+        db.executemany('INSERT INTO ai_key_priority(credential_id,sort_order) VALUES (?,?)',
+                       [(credential_id(item['settings']), i) for i, item in enumerate(ordered)])
+        store._log(db, user, 'ai_keys_reordered', 'ai_key', 'pool', json.dumps(key_ids))
+    return {'order_revision': order_revision(ordered)}
 
 
 def in_pool(item, settings):
@@ -213,10 +244,9 @@ def apply(settings, store=None, *, usage='all'):
     with store.connect() as db:
         items = _entries(settings, db)
         valid = {ai_probes.identity(entry['settings']) for entry in items if _reasoning_valid(db, entry['settings'])}
-    dedicated = [entry for entry in items if entry['usage'] != 'all' and usage in entry['usages']]
-    shared = [entry for entry in items if entry['usage'] == 'all' and in_pool(entry['settings'], settings)]
-    selected = (dedicated[0]['settings'] if dedicated else shared[0]['settings'] if shared else settings)
-    candidates = [*dedicated, *shared]
+    candidates = [entry for entry in items
+                  if (in_pool(entry['settings'], settings) if entry['usage'] == 'all' else usage in entry['usages'])]
+    selected = candidates[0]['settings'] if candidates else settings
     keys = tuple(dict.fromkeys(entry['settings'].api_key for entry in candidates
                               if same_profile(entry['settings'], selected) and ai_probes.identity(entry['settings']) in valid))
     return replace(selected, enabled=settings.enabled, api_key=keys[0] if keys else '', backup_api_keys=keys[1:])
@@ -233,7 +263,8 @@ def catalog(settings, store, user):
     items = entries(settings, store)
     logs = store.list_ai_key_probes(user, [ai_probes.identity(entry['settings']) for entry in items])
     data = ai_probes.catalog(replace(settings, api_key='', backup_api_keys=()), [])
-    data.update(usages=[{'id': key, 'name': name} for key, name in USES.items()],
+    data.update(order_revision=order_revision(items),
+                usages=[{'id': key, 'name': name} for key, name in USES.items()],
                 billing_accounts=ai_probes.billing_accounts(),
                 balance_credential_providers=[{'id': key, **value} for key, value in ai_balances.CLOUDS.items()],
                 default_base_url=settings.base_url, default_model=settings.model,
@@ -355,6 +386,7 @@ def update(store, user, settings, key_id, revision, *, name=None, key='', base_u
         if selected_usages(usage) and sum(bool(item['usages']) and same_profile(item['settings'], target) for item in others) >= 10:
             raise HTTPException(409, '同一服务配置的主备密钥最多 10 把。')
         if oldcid != cid:
+            db.execute('UPDATE ai_key_priority SET credential_id=? WHERE credential_id=?', (cid, oldcid))
             db.execute('INSERT OR IGNORE INTO ai_key_exclusions(id,created_at) VALUES (?,?)', (oldcid, store_now()))
         db.execute('DELETE FROM ai_service_keys WHERE id=?', (oldcid,))
         db.execute('DELETE FROM ai_key_exclusions WHERE id=?', (cid,))
@@ -392,6 +424,7 @@ def remove(store, user, settings, key_id, revision):
         cid = credential_id(target['settings'])
         # Exclusion also prevents an environment credential from reappearing on restart.
         db.execute('INSERT OR IGNORE INTO ai_key_exclusions(id,created_at) VALUES (?,?)', (cid, store_now()))
+        db.execute('DELETE FROM ai_key_priority WHERE credential_id=?', (cid,))
         db.execute('DELETE FROM ai_service_keys WHERE id=?', (cid,))
         db.execute('DELETE FROM ai_model_capabilities WHERE credential_id=?', (cid,))
         store._log(db, user, 'ai_key_removed', 'ai_key', key_id)
