@@ -48,6 +48,12 @@ class PublicKnowledgeStartupTests(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT count(*) FROM users').fetchone()[0], 0)
                 self.assertEqual({r[0] for r in db.execute('SELECT id FROM knowledge_point')}, knowledge_points)
                 self.assertEqual(db.execute("SELECT count(*) FROM TaxRule WHERE review_status='approved'").fetchone()[0], 0)
+                summary = main.app.state.public_knowledge['imported']['verification']
+                self.assertGreater(summary['reviews_inserted'], 0)
+                self.assertEqual(summary['skipped_missing'], 0)
+                self.assertEqual(db.execute("SELECT count(*) FROM PolicyReview WHERE reviewed_by=?",
+                                            ('ai-official-source-verification',)).fetchone()[0],
+                                 summary['reviews_inserted'])
             teacher = self.store.create_user('teacher@startup.test', password, '启动测试教师', 'org_admin', 'campus')
             student = self.store.create_user('student@startup.test', password, '启动测试学生', 'student', 'campus')
             with self.store.connect() as db:

@@ -100,6 +100,17 @@ class AiPolicyVerificationOverlayTests(unittest.TestCase):
             )
             nr_before = db.execute("SELECT count(*) FROM Clause WHERE extraction_status='needs_review'").fetchone()[0]
 
+            # The policy hash alone cannot attest to edited text or a changed clause location.
+            target = next(e for e in self.overlay["entries"] if e["short_id"] == "GD-DG-PROPLAND-2024")
+            db.execute("SAVEPOINT tampered")
+            db.execute("UPDATE Clause SET content='正文与归档不符' WHERE policy_id=? AND extraction_status='parsed'",
+                       (target["policy_id"],))
+            with self.assertRaisesRegex(ValueError, "Clause snapshot mismatch"):
+                apply_overlay(db, dict(self.overlay, entries=[target]), packages=(self.base_payload, self.exp_payload))
+            self.assertEqual(db.execute("SELECT count(*) FROM PolicyReview").fetchone()[0], 0)
+            db.execute("ROLLBACK TO tampered")
+            db.execute("RELEASE tampered")
+
             # Dry run changes nothing
             dry = apply_overlay(db, self.overlay, dry_run=True)
             self.assertEqual(dry["reviews_inserted"], len(self.overlay["entries"]))
@@ -166,6 +177,8 @@ class AiPolicyVerificationOverlayTests(unittest.TestCase):
 
             # Second apply must be strictly idempotent
             with db:
+                import_package(db, self.base_payload, ROOT)
+                import_package(db, self.exp_payload, ROOT)
                 second = apply_overlay(db, self.overlay)
             self.assertEqual(second["policies_updated"], 0)
             self.assertEqual(second["fields_backfilled"], 0)

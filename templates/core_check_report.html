@@ -183,7 +183,16 @@ tr{break-inside:avoid}
 </tbody></table>
 </div></div>
 <div class="detail-row"><h3>法规依据</h3><div class="detail-content"><ul class="policy-references">
-{% for p in slot|report_evidence %}<li>{% if p.source_url and p.source_url.startswith(('https://','http://')) %}<a href="{{ p.source_url }}" target="_blank" rel="noopener noreferrer">{{ p.clause_id|clause_reference(slot) }}</a>{% else %}{{ p.clause_id|clause_reference(slot) }}{% endif %}{% if p.document_no %}（{{ p.document_no }}）{% endif %}{% if p.applicability=='needs_review' %}<span class="assessment"> · {% if p.date_evidence and p.date_evidence.auto_verified_not_human_approved and p.date_evidence.observed_validity_status %}来源标注“{{ p.date_evidence.observed_validity_status }}”{% if p.effective_from %}，适用起日 {{ p.effective_from }}{% endif %}{% if p.effective_to %}，截止 {{ p.effective_to }}{% endif %}。{% endif %}政策线索，尚未核实为本项依据</span>{% elif p.applicability=='context_only' %}<span class="assessment"> · 背景参考，须结合本项条件核对</span>{% endif %}</li>{% else %}<li>法规依据尚未核实。</li>{% endfor %}
+{% for p in slot|report_evidence %}<li>{% if p.source_url and p.source_url.startswith(('https://','http://')) %}<a href="{{ p.source_url }}" target="_blank" rel="noopener noreferrer">{{ p.clause_id|clause_reference(slot) }}</a>{% else %}{{ p.clause_id|clause_reference(slot) }}{% endif %}{% if p.document_no %}（{{ p.document_no }}）{% endif %}
+{% if p.source_verification %}
+<span class="assessment"> · 来源自动核对（{{ p.source_verification.as_of }}）显示{{ p.source_verification.status }}。
+{% if not p.source_verification.period_known %}本期适用性待核实。{% endif %}
+{% if not p.source_verification.clause_checked %}条款原文待复核。{% endif %}
+{% if p.applicability=='context_only' %}仅作背景参考。{% elif p.applicability=='needs_review' or not p.required %}政策线索，尚未核实为本项依据。{% endif %}</span>
+{% elif p.applicability=='needs_review' %}
+<span class="assessment"> · {% if p.date_evidence and p.date_evidence.auto_verified_not_human_approved and p.date_evidence.observed_validity_status %}来源标注“{{ p.date_evidence.observed_validity_status }}”{% if p.effective_from %}，适用起日 {{ p.effective_from }}{% endif %}{% if p.effective_to %}，截止 {{ p.effective_to }}{% endif %}。{% endif %}政策线索，尚未核实为本项依据</span>
+{% elif p.applicability=='context_only' %}<span class="assessment"> · 背景参考，须结合本项条件核对</span>{% endif %}</li>
+{% else %}<li>法规依据尚未核实。</li>{% endfor %}
 </ul></div></div>
 <div class="detail-row"><h3>{{ '处理建议' if item.status in ['issue','needs_review'] else '后续事项' }}</h3><div class="detail-content"><p>{{ item.advice }}</p>
 {% set needed=supplements.by_check.get(rid) %}

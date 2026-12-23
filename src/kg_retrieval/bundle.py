@@ -4,6 +4,7 @@ import json
 from time import perf_counter
 
 from src import tax_conditions
+from src.ai_policy_verification import REVIEWER
 from src.policy_paths import database_directory
 from src.public_policy_package import citation_view
 from . import applicability, keyword_search, relation_search, semantic_search, passages
@@ -212,6 +213,16 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     has_reviews = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='PolicyReview'").fetchone()
     source_reviews = ([dict(r) for r in db.execute('SELECT * FROM PolicyReview WHERE coverage_start<=? AND coverage_end>=?',
                                                   (task['period_start'], task['period_end']))] if has_reviews else [])
+    automatic = {}
+    if has_reviews:
+        for pid, raw in db.execute(
+            "SELECT policy_id,evidence_json FROM PolicyReview AS a WHERE reviewed_by=? "
+            "AND NOT EXISTS (SELECT 1 FROM PolicyReview h WHERE h.policy_id=a.policy_id AND h.reviewed_by<>?)",
+            (REVIEWER, REVIEWER),
+        ):
+            receipt = json.loads(raw)
+            if receipt.get("is_human_review") is False:
+                automatic[pid] = receipt
     for cid in sorted(set(closure["clause_ids"]) | optional_ids):
         clause, policy = clause_record(db, cid)
         decision = applicability.check(clause, policy, task, closure["relationships"], source_cache=source_cache,
@@ -238,7 +249,19 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
         selection = passages.select(record['text'], matches.get(cid, []),
                                     required=cid in required or bool(record.get('citation_corrections')), dependency=cid in dependency_ids)
         record.update(selection)
-        if cid in linked and record.get("date_evidence", {}).get("auto_verified_not_human_approved"):
+        auto = automatic.get(policy["policy_id"])
+        if auto and cid in (linked.keys() | required):
+            state = {"in_force": "有效", "expired": "已失效", "repealed": "已废止",
+                     "partially_modified": "部分修改", "not_yet_effective": "尚未生效"}.get(auto.get("effective_state"))
+            if state:
+                record["source_verification"] = {
+                    "status": state, "as_of": auto.get("verified_on"),
+                    "period_known": bool(decision["effective_from"] and
+                                         (decision["effective_to"] or decision.get("coverage_review"))),
+                    "clause_checked": clause["extraction_status"] == "verified",
+                }
+                record["reasons"] = [*record["reasons"], f"来源自动核对状态：{state}，不代表本项规则已审核。"]
+        elif cid in linked and record.get("date_evidence", {}).get("auto_verified_not_human_approved"):
             dates = record["date_evidence"]
             record["reasons"] = [*record["reasons"], "来源自动核对记录：" +
                                  dates.get("observed_validity_status", "效力待核对") + "（非人工审核结论）"]
