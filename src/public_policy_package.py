@@ -9,6 +9,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 
+from src.ai_policy_verification import REVIEWER, apply_overlay
 from src.policy_paths import database_directory, resolve_path, source_identity, check_text_location
 from webapp import policy_graph as pg
 
@@ -94,8 +95,9 @@ def bootstrap(store, rules_dir, *, repository=None):
     extra = json.loads(expansion.with_name('manifest.json').read_bytes())
     if digest(expansion.read_bytes()) != extra['compressed_sha256']:
         raise ValueError('增量政策包哈希不一致，自动初始化已停止。')
-    package_hash = digest(pg.canonical([manifest, extra]).encode())
-    content_hash = digest(pg.canonical([manifest['content_sha256'], extra['content_sha256']]).encode())
+    verification = expansion.with_name('ai_official_verification.json').read_bytes()
+    package_hash = digest(pg.canonical([manifest, extra, digest(verification)]).encode())
+    content_hash = digest(pg.canonical([manifest['content_sha256'], extra['content_sha256'], digest(verification)]).encode())
     # Startup runs before workers and requests. The lock also protects repeated
     # startup attempts in this process; SQLite rechecks the marker after BEGIN.
     with store._lock:
@@ -129,6 +131,7 @@ def bootstrap(store, rules_dir, *, repository=None):
                 return {'status': 'current', 'content_sha256': content_hash}
             imported = import_package(db, payload, repository)
             imported['expansion'] = import_package(db, addition, repository)
+            imported['verification'] = apply_overlay(db, json.loads(verification), packages=(payload, addition))
             pg.sync_rules(db, rules)
             education = teaching(db, rules)
             db.execute('''CREATE TABLE IF NOT EXISTS public_knowledge_installation (
@@ -248,6 +251,7 @@ _REVISION_FIELDS = {
     'Policy': ('document_no', 'effective_from', 'effective_to', 'date_evidence_json', 'source_metadata_json'),
     'Clause': ('sort_index',),
     'TaxRule': ('valid_to',),
+    'Relationship': ('evidence_clause_id',),
 }
 
 
@@ -297,7 +301,9 @@ def import_package(db, payload, repository):
         if target.exists() and target.read_bytes() != raw:
             raise ValueError('已有留存原文内容冲突，未覆盖。')
         files[name] = raw
-    supplements, expirations = [], []
+    supplements, expirations, anchors = [], [], []
+    ai_fields = {r[0]: json.loads(r[1]).get('field_backfills', {}) for r in db.execute(
+        'SELECT policy_id,evidence_json FROM PolicyReview WHERE reviewed_by=?', (REVIEWER,))}
     for table, key in pg.IDS.items():
         columns = {r[1] for r in db.execute(f'PRAGMA table_info("{table}")')}
         pending[table], kept[table] = [], 0
@@ -319,12 +325,17 @@ def import_package(db, payload, repository):
             existing = db.execute(f'SELECT * FROM "{table}" WHERE "{key}"=?', (row[key],)).fetchone()
             if existing:
                 comparable = row
+                if table == 'Policy' and row[key] in ai_fields:
+                    # Accept only the exact additions recorded by our own verification receipt.
+                    fields = ai_fields[row[key]]
+                    comparable = {**row, **{k: fields[k] for k in ('document_no', 'publish_date')
+                                            if not row.get(k) and fields.get(k) and existing[k] == fields[k]}}
                 if (table == 'Policy' and row[key] == SIX_TAXES_POLICY_ID
                         and row.get('tax_types_json')
                         and json.loads(row['tax_types_json']) == list(SIX_TAXES_CLASSIFICATION)):
                     # Older packages shipped this mixed policy without a classification.
                     # Preserve any explicit local classification and all local source reviews.
-                    comparable = {**row, 'tax_types_json': existing['tax_types_json']}
+                    comparable = {**comparable, 'tax_types_json': existing['tax_types_json']}
                     if existing['tax_types_json'] is None:
                         classify_six_taxes = row['tax_types_json']
                 if not _same_row(table, existing, comparable):
@@ -334,6 +345,8 @@ def import_package(db, payload, repository):
                             supplements.append(comparable)
                         elif table == 'TaxRule' and existing['review_status'] == 'candidate':
                             expirations.append(comparable)
+                        elif table == 'Relationship' and existing['review_status'] == 'candidate':
+                            anchors.append(comparable)
                     else:
                         updated = _supplement_policy(existing, comparable) if table == 'Policy' else None
                         if not updated:
@@ -350,6 +363,9 @@ def import_package(db, payload, repository):
     created = []
     db.execute('SAVEPOINT public_policy_package')
     try:
+        for item in anchors:
+            db.execute("UPDATE Relationship SET evidence_clause_id=:evidence_clause_id "
+                       "WHERE relationship_id=:relationship_id AND review_status='candidate'", item)
         for item in expirations:
             db.execute("UPDATE TaxRule SET valid_to=:valid_to WHERE rule_id=:rule_id "
                        "AND review_status='candidate' AND reviewed_by IS NULL", item)

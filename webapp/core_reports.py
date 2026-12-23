@@ -268,6 +268,7 @@ def check_result(slot):
     risk = ai.get('risk_assessment') or package.get('risk_assessment') or {}
     pending = bool(slot.get('stale') or package['bundle_status'] != 'ready' or package.get('gaps')
                    or fact.get('status') != 'FACT_CONFIRMED'
+                   or (package.get('assessment') or {}).get('fact_state') in ('pending', 'missing')
                    or ai and (not ai.get('validated') or ai.get('status') == 'needs_review'
                               or any(c.get('type') == 'insufficient_evidence' for c in
                                      (ai.get('batch_summary') or {}).get('assessments', ai.get('assessments', []))))
@@ -280,6 +281,8 @@ def check_result(slot):
         difference = False
     if slot.get('stale'):
         status, label = 'needs_review', '资料已变化，须重新检查'
+    elif (package.get('assessment') or {}).get('fact_state') == 'triggered' and package['check']['disposition'] != 'excluded':
+        status, label = 'issue', '触发业务筛查，性质待核实'
     elif difference:
         status, label = 'issue', '已确认数据差异，问题性质待核实'
     elif not pending and (risk.get('status') == 'RISK_CANDIDATE' or package['check']['disposition'] == 'condition_met'):
@@ -304,6 +307,14 @@ def check_result(slot):
         'passed': '本项核对未发现异常。',
         'excluded': '本项不适用于当前业务情况。',
     }
+    assessment = package.get('assessment') if not slot.get('stale') else None
+    if assessment and status == 'passed' and not assessment['basis_confirmed']:
+        status, pending = 'needs_review', True
+    if assessment and status == 'needs_review':
+        label = assessment['business']
+        descriptions[status] = assessment['review']
+        if assessment['fact_state'] not in ('missing', 'pending'):
+            advice = '保留已核对的业务数据，复核适用条款、规则及关联关系后再作风险判断。'
     return {'status': status, 'label': label, 'pending': pending, 'advice': advice,
             'description': descriptions[status]}
 
@@ -336,7 +347,17 @@ def report_result(report):
     else:
         status, label = 'passed', '本次检查通过'
         message = '本次检查范围内未发现异常。未运行项目不作结论。'
-    return {'status': status, 'label': label, 'message': message, 'blockers': blockers,
+    assessed = [s['bundle']['assessment'] for s in report['checks'].values()
+                if not s.get('stale') and s['bundle'].get('assessment')]
+    business = {}
+    if assessed:
+        for a in assessed:
+            key = a['fact_state']
+            business[key] = business.get(key, 0) + 1
+        if status == 'incomplete':
+            label = '业务核对结果已生成，风险结论待复核'
+            message = '业务差异与政策适用性分别列示，数值一致仅说明本项核对相符。'
+    return {'status': status, 'label': label, 'message': message, 'blockers': blockers, 'business': business,
             'issues': issues, 'pending': pending, 'passed': passed,
             'excluded': sum(item['status'] == 'excluded' for item in items)}
 
@@ -367,6 +388,8 @@ def report_gaps(gaps, slot=None):
     """Summarize review blockers for readers without exposing diagnostic fields."""
     grouped = {}
     labels = {
+        'supporting_validity_review': '补充材料仅作佐证，仍需核实与本期业务的关系。',
+        'supporting_source_review': '补充材料的来源或提取内容待核实。',
         'budget_unsplittable': '本项自动分析未完成，需人工复核。',
         'metric_missing': '请补充或核对本项所需数据。',
         'comparability_pending': '不同材料的统计口径尚未核对一致。',
@@ -392,7 +415,10 @@ def report_gaps(gaps, slot=None):
     for gap in gaps:
         message = labels.get(gap.get('code'), '本项仍有资料或依据待复核。')
         if slot is not None and gap.get('code') in basis_review:
-            message = '本项判断依据尚待确认。'
+            if slot.get('bundle', {}).get('assessment') and gap['code'] in {'rule_unapproved', 'relationship_pending'}:
+                message = '筛查规则与条款的对应关系仍需正式审核。'
+            elif not slot.get('bundle', {}).get('assessment'):
+                message = '本项判断依据尚待确认。'
         if gap.get('code') == 'metric_missing':
             reason = gap.get('message') or ''
             if '单位' in reason:
@@ -435,6 +461,16 @@ def summary(checks):
     result = {"total": len(checks), "clues": 0, "not_met": 0, "excluded": 0, "needs_review": 0}
     for slot in checks.values():
         package = slot["bundle"]
+        if package.get('assessment') and not slot.get('stale'):
+            state = package['assessment']['fact_state']
+            facts = result.setdefault('business', {})
+            facts[state] = facts.get(state, 0) + 1
+            if state in ('difference', 'triggered') and package['check']['disposition'] != 'excluded':
+                result['clues'] += 1
+                continue
+            if package['check']['disposition'] != 'excluded' and check_result(slot)['status'] == 'needs_review':
+                result['needs_review'] += 1
+                continue
         if package["check"]["rule_id"] == "VAT-R01" and not slot.get("stale"):
             risk = (slot.get("ai") or {}).get("risk_assessment", package.get("risk_assessment", {}))
             key = {"NO_RISK_SIGNAL": "not_met", "RISK_CANDIDATE": "clues", "NOT_APPLICABLE": "excluded"}.get(risk.get("status"), "needs_review")

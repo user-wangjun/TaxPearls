@@ -26,7 +26,7 @@
       "official_doc": "国家税务总局公告2026年第18号（附件1.xls，共144条失效废止目录）",
       "verified_repealed_baseline_ids": [],
       "verified_repealed_expansion_ids": [],
-      "note": "已完成对基线155份及增量95份政策文号与标题的自动交叉比对，未命中全文废止清单；附件Excel已提取为可检索TXT。"
+      "note": "已完成对基线155份及增量96份政策文号与标题的自动交叉比对，未命中全文废止清单；附件Excel已提取为可检索TXT。"
     }
   },
   "policy_overrides": {
@@ -226,8 +226,8 @@
     },
     "SH-RULING-2025-13": {
       "effective_from": "2025-10-24",
-      "verification_method": "manual_pending",
-      "evidence_quote": "第二十五条“本办法自印发之日起施行。”同时废止沪税办发〔2023〕33号。",
+      "verification_method": "auto_official_page",
+      "evidence_quote": "官方原始HTML页头载明“发文日期：2025-10-24”及“2025年10月24日”，第二十五条“本办法自印发之日起施行。”同时废止沪税办发〔2023〕33号。",
       "taxpayer_types": [
         "large_enterprise_applicant"
       ],
@@ -259,7 +259,7 @@
       "effective_from": "2025-12-01",
       "observed_validity_status": "全文有效",
       "verification_method": "auto_official_page",
-      "evidence_quote": "官网页头“状态：全文有效”；正文未单列适用起始日，扣除标准见附件1汇总表。",
+      "evidence_quote": "官网页头“状态：全文有效”；附件1官方PDF第1页载明“自 2025 年 12 月 1 日起利用农产品生产的相关产品的进项税额扣除按照本次核定的农产品扣除标准执行”，第2页落款“2025年12月8日印发”。",
       "taxpayer_types": [
         "agri_deduction_listed_enterprise"
       ],
@@ -356,11 +356,20 @@
     "GD-YJ-DBF-GUIDE-2025": {
       "effective_from": null,
       "verification_method": "manual_pending",
-      "evidence_quote": "官方页面正文区域为图解长图PNG（800x6453），未包含可提取正文文本。",
+      "evidence_quote": "官方页面正文为图解长图PNG（800x6453），已归档原图并转录主要文字；插画、界面截图及对话未逐字收录，仅作办税参考。",
       "taxpayer_types": [
         "employer"
       ],
-      "pending_reason": "图解长图尚未OCR，不得直接作为规范性条款引用；范围明确排除深圳（CN-44-SZ）。"
+      "pending_reason": "图解指导类资料未单列生效日期，且插画/截图/对话未逐字收录，仅作办税参考；范围明确排除深圳（CN-44-SZ）。"
+    },
+    "GD-SZ-DEED-2004": {
+      "observed_validity_status": "待核验",
+      "verification_method": "manual_pending",
+      "evidence_quote": "深圳政府公报原文（深财〔2004〕7号）第八条载明“本通知自2004年1月1日起执行”，且全文依据已于2021-09-01废止的《中华人民共和国契税暂行条例》制定，征收机关仍为市财政局。",
+      "taxpayer_types": [
+        "shenzhen_deed_taxpayer"
+      ],
+      "pending_reason": "依据已废止之《契税暂行条例》且属计划单列市深圳市（CN-44-SZ）独立口径；本环境未查到深圳市正式废止或替换公告文号，不能自行推断废止日期，单独列为无法确认待人工核验。"
     }
   }
 }

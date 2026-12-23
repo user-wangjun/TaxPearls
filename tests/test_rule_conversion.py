@@ -640,9 +640,14 @@ class BindingHTTPTests(unittest.TestCase):
         self.assertEqual(report.status_code,200,report.text)
         url='/api/enterprise/input-tasks/'+task['id']+'/reports/'+str(report.json()['version'])
         html=self.client.get(url).text
-        self.assertIn('现有资料或适用依据尚不足以完成本项判断',html)
-        self.assertIn('暂无法完成本项检查',html)
-        self.assertIn('本项判断依据尚待确认',html)
+        assessment = result['bundle']['assessment']
+        self.assertEqual(assessment['fact_state'], 'within_tolerance')
+        self.assertFalse(assessment['basis_confirmed'])
+        self.assertIn('存在差异，未超过筛查阈值', html)
+        self.assertNotIn('核对两侧数值一致', html)
+        self.assertIn('税务风险待复核', html)
+        self.assertIn('政策适用性', html)
+        self.assertIn('筛查规则与条款的对应关系仍需正式审核',html)
         self.assertNotIn('TaxRule',html)
         self.assertNotIn('布尔数值',html)
         self.assertNotIn('子条件1计算',html)
