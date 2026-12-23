@@ -149,8 +149,14 @@ tr{break-inside:avoid}
 <div class="metric"><strong>{{ result.issues }}</strong><span>需处理问题</span></div>
 <div class="metric"><strong>{{ result.passed }}</strong><span>本项通过</span></div>
 <div class="metric"><strong>{{ result.excluded }}</strong><span>不适用</span></div>
-<div class="metric"><strong>{{ result.pending }}</strong><span>待检查或复核</span></div>
+<div class="metric"><strong>{{ result.pending }}</strong><span>{{ '风险待复核' if result.business else '待检查或复核' }}</span></div>
 </div>
+{% if result.business %}
+<p class="material-status"><b>业务核对</b>
+{% for state, label in [('equal','数值一致'),('within_tolerance','差异在容差内'),('clear','未触发筛查'),('triggered','触发筛查'),('difference','存在差额'),('missing','缺少数据'),('pending','口径待确认')] %}
+{% if result.business.get(state) %}{{ label }} {{ result.business[state] }} 项　{% endif %}
+{% endfor %}</p>
+{% endif %}
 {% if result.issues and result.pending %}<p class="scope-note">问题数量包含数据差异和待核实线索；其中尚需复核的项目也计入待检查或复核数量。</p>{% endif %}
 <p class="material-status"><b>资料状态</b>{{ {'ready_for_analysis':'已整理，可按项目核查','needs_completion':'仍有资料待补充或核对','parsing':'正在解析'}.get(report.processing.status,'待核对') }}。</p>
 <p class="scope-note">本报告不构成税务鉴证或法律意见，不替代税务机关认定。数据差异和风险线索不直接等同于违法违规。</p>
@@ -164,12 +170,18 @@ tr{break-inside:avoid}
 <article id="check-{{ loop.index }}" class="check{% if long_text|length>1200 or visible_facts|length>5 or b.gaps|report_gaps(slot)|length>4 or slot|report_evidence|length>6 %} long-check{% endif %}">
 <header class="check-header"><h2><span class="check-number">{{ '%02d'|format(loop.index) }}</span>{{ b.check.topic }}</h2><span class="status {{ item.status }}">{{ item.label }}</span></header>
 <div class="check-body">
-<div class="detail-row"><h3>{{ '问题说明' if item.status in ['issue','needs_review'] else '检查结果' }}</h3><div class="detail-content">
+<div class="detail-row"><h3>{{ '核对口径' if b.assessment and item.status == 'needs_review' else '问题说明' if item.status in ['issue','needs_review'] else '检查结果' }}</h3><div class="detail-content">
 <p>{{ item.description }}</p>
 {% if b.fact_assessment %}{% set f=b.fact_assessment %}{% set risk=slot.ai.risk_assessment if slot.ai and slot.ai.risk_assessment else b.risk_assessment %}
 {% if f.amount is not none and f.status=='FACT_CONFIRMED' %}<p class="amount">已核实差额：{{ f.amount }} {{ f.unit or '' }}<span class="assessment">（开票减申报，不是应补税额）</span></p>{% endif %}
 {% for t in f.calculation_trace %}<p>计算：{{ t.left_value }} − {{ t.right_value }} = {{ t.result }}。{{ t.definition }}</p>{% endfor %}
+{% if b.assessment and not slot.stale %}
+<p class="assessment"><b>业务事实</b>　{{ b.assessment.business }}</p>
+<p class="assessment"><b>政策适用性</b>　{{ b.assessment.policy }}</p>
+<p class="assessment"><b>风险判定</b>　{{ b.assessment.risk }}</p>
+{% else %}
 <p class="assessment">事实核验：{{ {'FACT_CONFIRMED':'事实已核实','FACT_UNVERIFIED':'事实待核实','FACT_INCOMPLETE':'资料不足','NOT_COMPARABLE':'当前不可直接比较'}.get(f.status,'待复核') }}；{{ {'RISK_CANDIDATE':'待核查风险线索','NEEDS_REVIEW':'风险仍待核查','NEEDS_MORE_DATA':'需补充资料','NO_RISK_SIGNAL':'本项未触发风险线索','NOT_APPLICABLE':'本项不适用'}.get(risk.status,'风险仍待核查') }}。</p>
+{% endif %}
 {% endif %}
 {% for g in b.gaps|report_gaps(slot) %}<p class="gap-note">待补充/复核：{{ g.message }}</p>{% endfor %}
 {% for claim in analysis %}{% if claim.text %}<p>{{ claim.text }}</p>{% endif %}{% endfor %}
@@ -184,11 +196,12 @@ tr{break-inside:avoid}
 </div></div>
 <div class="detail-row"><h3>法规依据</h3><div class="detail-content"><ul class="policy-references">
 {% for p in slot|report_evidence %}<li>{% if p.source_url and p.source_url.startswith(('https://','http://')) %}<a href="{{ p.source_url }}" target="_blank" rel="noopener noreferrer">{{ p.clause_id|clause_reference(slot) }}</a>{% else %}{{ p.clause_id|clause_reference(slot) }}{% endif %}{% if p.document_no %}（{{ p.document_no }}）{% endif %}
+{% if p.link_review %}<span class="assessment"> · {{ p.link_review.label }}，{{ p.link_review.scope }}。</span>{% endif %}
 {% if p.source_verification %}
 <span class="assessment"> · 来源自动核对（{{ p.source_verification.as_of }}）显示{{ p.source_verification.status }}。
 {% if not p.source_verification.period_known %}本期适用性待核实。{% endif %}
 {% if not p.source_verification.clause_checked %}条款原文待复核。{% endif %}
-{% if p.applicability=='context_only' %}仅作背景参考。{% elif p.applicability=='needs_review' or not p.required %}政策线索，尚未核实为本项依据。{% endif %}</span>
+{% if p.applicability=='context_only' %}仅作背景参考。{% elif p.applicability=='needs_review' or not p.required or (b.assessment and not b.assessment.basis_confirmed) %}政策线索，尚未核实为本项依据。{% endif %}</span>
 {% elif p.applicability=='needs_review' %}
 <span class="assessment"> · {% if p.date_evidence and p.date_evidence.auto_verified_not_human_approved and p.date_evidence.observed_validity_status %}来源标注“{{ p.date_evidence.observed_validity_status }}”{% if p.effective_from %}，适用起日 {{ p.effective_from }}{% endif %}{% if p.effective_to %}，截止 {{ p.effective_to }}{% endif %}。{% endif %}政策线索，尚未核实为本项依据</span>
 {% elif p.applicability=='context_only' %}<span class="assessment"> · 背景参考，须结合本项条件核对</span>{% endif %}</li>

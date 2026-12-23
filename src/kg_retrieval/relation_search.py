@@ -15,9 +15,12 @@ _LINK_PATH = Path(__file__).resolve().parents[2] / "data/policy-expansion/rule_l
 CONTEXT_LINKS = json.loads(_LINK_PATH.read_text(encoding="utf-8")) if _LINK_PATH.exists() else {}
 
 
-def linked_context(db, rule_code):
+def linked_context(db, rule_code, review=None):
     result = {}
-    for clause_id in CONTEXT_LINKS.get(rule_code, ()):
+    links = review['links'] if review else CONTEXT_LINKS.get(rule_code, ())
+    for clause_id in links:
+        if review and links[clause_id] in ('unrelated', 'historical'):
+            continue
         if db.execute("SELECT 1 FROM Clause WHERE clause_id=?", (clause_id,)).fetchone():
             clause, policy = clause_record(db, clause_id)
             result[clause_id] = candidate(clause, policy, "relation", reason="规则关联政策线索，待审核")
@@ -30,6 +33,9 @@ def rule_context(db, rule_id):
     exceptions = rows(db, "Exception", "rule_id=?", (rule_id,))
     metric_ids = {value for c in conditions for value in (c["left_metric_id"], c.get("right_metric_id")) if value}
     edges = rows(db, "Relationship", "(from_type='TaxRule' AND from_id=?) OR (to_type='TaxRule' AND to_id=?)", (rule_id, rule_id))
+    from .rule_review import active_edge, review_for
+    review = review_for(rule)
+    edges = [edge for edge in edges if active_edge(review, edge)]
     metric_ids |= {e["to_id"] for e in edges if e["from_type"] == "TaxRule" and e["to_type"] == "Metric" and e["relation_type"] == "USES_METRIC"}
     metrics = {mid: by_id(db, "Metric", "metric_id", mid) for mid in sorted(metric_ids)}
     required = {}

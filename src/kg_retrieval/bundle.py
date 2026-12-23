@@ -4,6 +4,7 @@ import json
 from time import perf_counter
 
 from src import tax_conditions
+from . import rule_review
 from src.ai_policy_verification import REVIEWER
 from src.policy_paths import database_directory
 from src.public_policy_package import citation_view
@@ -25,6 +26,8 @@ def content_hash(package, *, legacy_scores=False):
                 for match in item["retrieval_matches"]]}
             if "retrieval_matches" in item else item for item in core[field]
         ]
+    if 'assessment' in package:
+        core['assessment'] = package['assessment']
     core["gaps"] = sorted(core["gaps"], key=canonical)
     core["relationships"] = sorted(core["relationships"], key=canonical)
     if package.get("supporting_materials"):
@@ -177,7 +180,8 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     source_bound = bool(required and (rule.get('conversion_json') or reviewed_screen_basis))
     closure = relation_search.dependency_closure(db, required if source_bound else selected_ids | required)
     optional_ids = selected_ids - set(closure['clause_ids']) if source_bound else set()
-    linked = relation_search.linked_context(db, rule.get('rule_code'))
+    review = rule_review.review_for(rule)
+    linked = relation_search.linked_context(db, rule.get('rule_code'), review) if review else {}
     optional_ids.update(linked.keys() - set(closure['clause_ids']))
     # Preserve all required, parent and change-chain sources. Only optional
     # retrieval matches with reliable structural boundaries may be excerpted.
@@ -227,8 +231,17 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
         clause, policy = clause_record(db, cid)
         decision = applicability.check(clause, policy, task, closure["relationships"], source_cache=source_cache,
                                        source_root=database_directory(db), source_reviews=source_reviews)
+        link = rule_review.scope_check(review, clause)
+        if link and link['role'] in ('unrelated', 'historical'):
+            decision.update(status='excluded', reasons=[link['scope']])
+        if link and link['role'] in ('pending', 'conditional') and decision['status'] != 'excluded':
+            decision['status'] = 'needs_review'
+            decision['reasons'].append(link['scope'])
+        if link and link['role'] == 'background' and decision['status'] == 'applicable':
+            decision.update(status='context_only', context_kind='supporting_basis')
+            decision['reasons'].append(link['scope'])
         paths = context["required"].get(cid, [])
-        if paths and all(path.get("review_status", "approved") != "approved" for path in paths):
+        if decision["status"] != "excluded" and paths and all(path.get("review_status", "approved") != "approved" for path in paths):
             decision["status"] = "needs_review"
             decision["reasons"].append("与本检查的关联关系尚未审核。")
         decisions[cid] = decision
@@ -241,6 +254,8 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
                   "applicability": decision["status"], "reasons": decision["reasons"], "segments": decision["segments"],
                   "required": cid in required, "retrieval_matches": matches.get(cid, []),
                   "review_status": clause["extraction_status"]}
+        if link:
+            record['link_review'] = link
         if decision.get('coverage_review'):
             record['coverage_review'] = decision['coverage_review']
         for field in ('tax_types_json', 'scope_json', 'date_evidence_json', 'source_metadata_json'):
@@ -360,5 +375,7 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     bundle["execution"]["elapsed_ms"] = round((perf_counter() - started) * 1000, 3)
     bundle["analysis_readiness"] = bundle["bundle_status"]
     bundle["analysis_mode"] = "evidence_assessment" if bundle["bundle_status"] == "ready" else "review_only"
+    if review:
+        bundle['assessment'] = rule_review.assess(bundle, review, supplied_facts)
     bundle["content_hash"] = content_hash(bundle)
     return bundle
