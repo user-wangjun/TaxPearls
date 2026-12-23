@@ -124,6 +124,33 @@ class RuleReviewTests(unittest.TestCase):
         self.b['check']['fact_evaluation'] = 'TRUE'
         self.assertEqual(review.business(self.b, {})[0], 'triggered')
 
+    def test_confirmed_basis_does_not_override_pending_facts_or_failed_ai(self):
+        for code, state in [('R-025', 'pending'), ('VAT-R01', 'equal')]:
+            with self.subTest(code=code):
+                b = deepcopy(self.b)
+                rule = review.CATALOG['rules'][code]
+                b['check'].update(rule_id=rule['rule_id'], rule_code=code, disposition='condition_not_met')
+                b.update(gaps=[], bundle_status='ready', risk_assessment={'status': 'NO_RISK_SIGNAL'})
+                b['policy_evidence'] = [{'link_review': {'role': 'direct'}, 'required': True,
+                                         'applicability': 'applicable'}]
+                slot = {'bundle': b}
+                if code == 'R-025':
+                    b['task']['taxpayer_type'] = 'small_scale'
+                    b['facts'] = [{'name': name, 'value': '100000', 'state': 'known'}
+                                  for name in ('小规模.计税期全部应税销售额', '小规模.适用起征点限额')]
+                else:
+                    b['fact_assessment']['amount'] = '0'
+                    slot['ai'] = {'validated': False, 'batches': [{'status': 'failed'}]}
+                b['assessment'] = review.assess(b, rule, {})
+                self.assertTrue(b['assessment']['basis_confirmed'])
+                self.assertEqual(core_reports.check_result(slot)['status'], 'needs_review')
+                counts = core_reports.summary({code: slot})
+                self.assertEqual(counts['business'], {state: 1})
+                self.assertEqual((counts['needs_review'], counts['not_met']), (1, 0))
+                if code == 'VAT-R01':
+                    slot['ai'] = {'validated': True}
+                    self.assertEqual(core_reports.summary({code: slot})['not_met'], 1)
+
     def test_background_and_search_hits_cannot_approve_a_rule(self):
         self.b.update(gaps=[], bundle_status='ready', risk_assessment={'status': 'NO_RISK_SIGNAL'})
         item = {'link_review': {'role': 'background'}, 'required': True, 'applicability': 'applicable'}

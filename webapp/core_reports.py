@@ -268,6 +268,7 @@ def check_result(slot):
     risk = ai.get('risk_assessment') or package.get('risk_assessment') or {}
     pending = bool(slot.get('stale') or package['bundle_status'] != 'ready' or package.get('gaps')
                    or fact.get('status') != 'FACT_CONFIRMED'
+                   or (package.get('assessment') or {}).get('fact_state') in ('pending', 'missing')
                    or ai and (not ai.get('validated') or ai.get('status') == 'needs_review'
                               or any(c.get('type') == 'insufficient_evidence' for c in
                                      (ai.get('batch_summary') or {}).get('assessments', ai.get('assessments', []))))
@@ -467,7 +468,7 @@ def summary(checks):
             if state in ('difference', 'triggered') and package['check']['disposition'] != 'excluded':
                 result['clues'] += 1
                 continue
-            if not package['assessment']['basis_confirmed'] and package['check']['disposition'] != 'excluded':
+            if package['check']['disposition'] != 'excluded' and check_result(slot)['status'] == 'needs_review':
                 result['needs_review'] += 1
                 continue
         if package["check"]["rule_id"] == "VAT-R01" and not slot.get("stale"):
