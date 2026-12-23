@@ -150,7 +150,8 @@ def fingerprint(meta, options, snapshot):
 def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=None, retry_job=None, vat_review=None, review=None, change_log=None):
     """Retained originals, core snapshot and queue admission commit atomically."""
     from webapp.core_inputs import latest
-    view = batches.read(store, user, task_id, current_only=True)
+    view = batches.read(store, user, task_id, current_only=True,
+                        observe_history=False)
     if view['revision'] != revision:
         raise AccessDenied('任务版本已变化，请重新读取。', 409)
     saved = latest(view, writable=True)
@@ -219,6 +220,8 @@ def submit(store, user, task_id, revision, *, ai=False, payload=None, uploads=No
             batches._event(db, batch, user, 'supplement', {'files': files, 'previous_revision': revision})
         input_revision = batches._save_revision(db, batch, user, 'analysis', payload, cipher=cipher)
         from webapp import core_record_index
+        # Repair missing legacy indexes on admission, never in the read-only worker comparison.
+        core_record_index.backfill(db, user, skip=task_id)
         core_record_index.index_payload(db, batch, payload, input_revision)
         if review and review.get('dialog_id') and not db.execute(
                 "SELECT 1 FROM material_events WHERE id=? AND batch_id=? AND action='check_dialog'",
@@ -405,7 +408,8 @@ def save_file(store, job, file_id, doc, *, reused=False):
 
 def run(store, job, snapshot, config):
     from webapp.core_inputs import latest
-    view = batches.read(store, queue.actor(job), job['batch_id'], current_only=True)
+    view = batches.read(store, queue.actor(job), job['batch_id'], current_only=True,
+                        observe_history=False)
     if view['revision'] != job['input_revision']:
         raise AccessDenied('材料版本已变化。',409)
     payload = deepcopy(latest(view, writable=True))
@@ -444,20 +448,20 @@ def run(store, job, snapshot, config):
         result.setdefault('check_reviews', {})[vat.RULE] = checked
         if vat.RULE in result.get('tax_checks', {}):
             result['tax_checks'][vat.RULE]['stale'] = True
-    # Cross-task deduplication is prepared before sealing; a final signature
-    # check prevents concurrent historical changes from publishing an old view.
+    # Compare once against a read snapshot bound to job['input_revision'].
     from webapp import core_record_index
     with store.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
+        db.execute('BEGIN')
         batch = queue.check_claim(db, job)
         core_record_index.compare(db, batch, queue.actor(job), result, persist=False)
     batches.prepare_revision(result)
     cipher = batches._seal(batches._json(result), batches._context(job['org_id'],job['batch_id'],'revision:analysis',job['input_revision'] + 1))
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
+        # Recheck this task under the write lock. Cross-task changes are
+        # refreshed on detail reads and before formal analysis.
         batch = queue.check_claim(db, job)
         batches._require_active_core(db, batch)
-        core_record_index.require_current(db, batch, queue.actor(job), result, persist=False)
         result_revision = batches._save_revision(db,batch,queue.actor(job),'analysis',result,job_id=job['id'],cipher=cipher)
         core_record_index.index_payload(db, batch, result, result_revision)
         if review:

@@ -211,6 +211,26 @@ class RecordIndexAPITests(unittest.TestCase):
         self.assertEqual(third["processing"]["deduplication"]["counts"]["conflict"], 1)
         self.assertEqual(self.read(second)["processing"]["deduplication"]["counts"]["conflict"], 1)
 
+    def test_read_only_comparison_opens_only_matching_sources_across_chunks(self):
+        from webapp import core_record_index
+        first = self.upload(self.create(), "invoice_detail")
+        self.changed_invoice(self.create(), number="22345678901234567890")
+        target = self.create()
+        payload = {"task": target["task"], "processing": {
+            "records": [invoice(str(n), invoice_no=str(30000000000000000000 + n)) for n in range(400)]
+                       + [invoice("match", amount="100.0123")],
+            "issues": [],
+        }}
+        with self.store.connect() as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            batch = material_batches._authorize(db, self.admin, target["id"])
+            with patch.object(material_batches, "_open", wraps=material_batches._open) as opened:
+                result = core_record_index.compare(db, batch, self.admin, payload, persist=False)
+            self.assertEqual(opened.call_count, 1)
+        self.assertEqual(result["counts"]["new"], 400)
+        self.assertEqual(result["records"][-1]["historical_sources"][0]["task_id"], first["id"])
+
     def test_exclusion_removes_only_its_source_membership(self):
         first = self.upload(self.create(), "invoice_detail")
         second = self.upload(self.create(), "invoice_detail")

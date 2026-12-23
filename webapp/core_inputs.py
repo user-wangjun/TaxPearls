@@ -278,7 +278,8 @@ def register(app, get_store, get_user, allow, static_dir):
         return value
 
     def read(user, task_id):
-        return project(batches.read_current(get_store(), user, task_id))
+        return project(batches.read_current(get_store(), user, task_id,
+                                            observe_history=False))
 
     @app.post("/api/enterprise/input-tasks/{task_id}/deduplication/resolve")
     async def resolve_duplicate(task_id: str, request: Request,
@@ -358,7 +359,8 @@ def register(app, get_store, get_user, allow, static_dir):
 
     @app.get("/api/enterprise/input-tasks/{task_id}")
     def detail(task_id: str, session: str | None = Cookie(default=None, alias="taxpearls_session")):
-        return read(actor(session), task_id)
+        # Detail shows live conflicts. Queue responses only need the stored snapshot.
+        return project(batches.read_current(get_store(), actor(session), task_id))
 
     @app.get("/api/enterprise/input-tasks/{task_id}/jobs")
     def jobs_status(task_id: str, session: str | None = Cookie(default=None, alias="taxpearls_session")):
@@ -374,7 +376,8 @@ def register(app, get_store, get_user, allow, static_dir):
         if set(value) != {'expected_revision'} or type(value.get('expected_revision')) is not int:
             raise HTTPException(422, '请提供当前任务版本。')
         # The saved job mode is part of its retry signature, not fresh consent.
-        view = batches.read(get_store(), user, task_id, current_only=True)
+        view = batches.read(get_store(), user, task_id, current_only=True,
+                            observe_history=False)
         latest(view, writable=True)
         with get_store().connect() as db:
             row = db.execute('SELECT * FROM material_jobs WHERE id=? AND batch_id=?', (job_id, task_id)).fetchone()
@@ -443,7 +446,8 @@ def register(app, get_store, get_user, allow, static_dir):
         task_id: str, request: Request, session: str | None = Cookie(default=None, alias="taxpearls_session")
     ):
         user = actor(session)
-        view = batches.read(get_store(), user, task_id, current_only=True)
+        view = batches.read(get_store(), user, task_id, current_only=True,
+                            observe_history=False)
         payload = deepcopy(latest(view, writable=True))
         try:
             async with multipart(

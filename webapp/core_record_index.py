@@ -1,6 +1,6 @@
 """Encrypted cross-task record identity, versions and currently active sources.
 
-All callers hold a write transaction and live business permission. The index is
+Callers hold a transaction and live business permission. The index is
 rebuildable from retained task revisions; it never edits completed task snapshots.
 Opaque keyed identifiers, not taxpayer IDs/amounts/positions, enter SQL indexes.
 """
@@ -54,7 +54,7 @@ def context(record, version, kind):
     return batches._json(["core-business-record-v1", record, version, kind])
 
 
-def authorized_tasks(db, actor):
+def authorized_tasks(db, actor, *, ids=None, needs_index=False):
     current_actor(db, actor, batches.ROLES)
     sql = ("SELECT b.* FROM material_batches b JOIN core_input_tasks ci ON ci.id=b.id "
            "LEFT JOIN clients c ON c.id=b.client_id AND c.org_id=b.org_id WHERE b.org_id=? "
@@ -63,6 +63,13 @@ def authorized_tasks(db, actor):
     if actor["role"] == "accountant":
         sql += " AND ((b.client_id IS NULL AND b.owner_id=?) OR c.accountant_id=?)"
         args.extend([actor["id"], actor["id"]])
+    if ids is not None:
+        sql += " AND b.id IN (" + ",".join("?" for _ in ids) + ")"
+        args.extend(ids)
+    if needs_index:
+        sql += (" AND NOT EXISTS (SELECT 1 FROM core_business_index_tasks i "
+                "WHERE i.batch_id=b.id AND i.revision=b.revision AND i.algorithm=?)")
+        args.append(core_dedup.VERSION)
     return [dict(row) for row in db.execute(sql, args)]
 
 
@@ -113,12 +120,9 @@ def index_payload(db, batch, payload, revision):
 
 def backfill(db, actor, *, skip=None):
     """Index all authorized legacy tasks, without the history UI's 100-row limit."""
-    candidates = authorized_tasks(db, actor)
+    candidates = authorized_tasks(db, actor, needs_index=True)
     for batch in candidates:
         if batch["id"] == skip:
-            continue
-        indexed = db.execute("SELECT revision,algorithm FROM core_business_index_tasks WHERE batch_id=?", (batch["id"],)).fetchone()
-        if indexed and indexed["revision"] == batch["revision"] and indexed["algorithm"] == core_dedup.VERSION:
             continue
         row = db.execute("SELECT kind,payload_cipher FROM material_revisions WHERE batch_id=? AND revision=?", (batch["id"], batch["revision"])).fetchone()
         if row is None:
@@ -127,30 +131,54 @@ def backfill(db, actor, *, skip=None):
             batch["org_id"], batch["id"], "revision:" + row["kind"], batch["revision"])))
         if payload.get("core_task"):
             index_payload(db, batch, payload, batch["revision"])
-    return {b["id"] for b in candidates}
+
+
+def _chunks(values):
+    for start in range(0, len(values), 400):
+        yield values[start:start + 400]
+
+
+def _history(db, batch, actor, scope, record_keys):
+    """Only fetch matches for these business identities. Authorize before opening sources."""
+    history, decisions = {}, {}
+    for keys_part in _chunks(record_keys):
+        # Drive the join from current keys. With IN (...) SQLite can instead
+        # walk the entire company scope for each chunk of a multi-row upload.
+        placeholders = ",".join("(?)" for _ in keys_part)
+        rows = db.execute(
+            "SELECT r.record_key,r.decision_cipher,s.batch_id,s.file_id,s.source_record_id,s.version_key,s.source_cipher "
+            f"FROM (VALUES {placeholders}) AS wanted "
+            "CROSS JOIN core_business_records r ON r.record_key=wanted.column1 "
+            "LEFT JOIN core_business_sources s "
+            "ON s.record_key=r.record_key AND s.active=1 AND s.batch_id<>? "
+            "WHERE r.scope_key=? AND (s.batch_id IS NOT NULL OR r.decision_cipher IS NOT NULL)",
+            (*keys_part, batch["id"], scope)).fetchall()
+        choices = {}
+        for row in rows:
+            business = row["record_key"]
+            if row["decision_cipher"] and business not in choices:
+                choices[business] = json.loads(batches._open(row["decision_cipher"], context(business, "", "decision")))
+        ids = {r["batch_id"] for r in rows if r["batch_id"]} | {d["chosen_in"] for d in choices.values()}
+        allowed = {b["id"] for part in _chunks(list(ids)) for b in authorized_tasks(db, actor, ids=part)}
+        decisions.update({key: d for key, d in choices.items() if d["chosen_in"] in allowed})
+        for row in rows:
+            if row["batch_id"] not in allowed:
+                continue
+            business = row["record_key"]
+            source = json.loads(batches._open(row["source_cipher"], context(business, row["version_key"],
+                                [row["batch_id"], row["file_id"], row["source_record_id"]])))
+            history.setdefault(business, []).append(source)
+    return history, decisions
 
 
 def compare(db, batch, actor, payload, *, revision=None, persist=True):
     """Classify against a single serializable snapshot, including completed tasks."""
-    allowed = backfill(db, actor, skip=batch["id"])
     if persist:
+        backfill(db, actor, skip=batch["id"])
         index_payload(db, batch, payload, revision if revision is not None else batch["revision"])
     scope, key_for = keys(batch["org_id"], payload["task"])
-    history, decisions = {}, {}
-    for entity in db.execute("SELECT * FROM core_business_records WHERE scope_key=?", (scope,)):
-        business = entity["record_key"]
-        if entity["decision_cipher"]:
-            decision = json.loads(batches._open(entity["decision_cipher"], context(business, "", "decision")))
-            if decision.get("chosen_in") in allowed:
-                decisions[business] = decision
-        for row in db.execute("SELECT * FROM core_business_sources WHERE record_key=? AND active=1 AND batch_id<>?",
-                              (business, batch["id"])):
-            if row["batch_id"] not in allowed:
-                continue
-            source = json.loads(batches._open(row["source_cipher"], context(business, row["version_key"],
-                                [row["batch_id"], row["file_id"], row["source_record_id"]])))
-            history.setdefault(business, []).append(source)
-    result = core_dedup.apply(payload["processing"], payload["task"], key_for=key_for, history=history, decisions=decisions)
+    result = core_dedup.apply(payload["processing"], payload["task"], key_for=key_for,
+                              lookup=lambda ids: _history(db, batch, actor, scope, ids))
     # New tasks never inherit unselected historical records. Readbacks can expose
     # later conflicts without rewriting an earlier revision or frozen report.
     if payload.get("tax_checks"):
@@ -161,10 +189,9 @@ def compare(db, batch, actor, payload, *, revision=None, persist=True):
 
 def observe(db, batch, actor, payload):
     """Read-time overlay for active tasks; completion snapshots remain exact."""
-    if payload.get("completion"):
-        backfill(db, actor)
+    if payload.get("completion") or not payload["processing"].get("records"):
         return
-    compare(db, batch, actor, payload)
+    compare(db, batch, actor, payload, persist=False)
 
 
 def signature(payload):

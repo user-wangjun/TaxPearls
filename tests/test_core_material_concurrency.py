@@ -18,7 +18,7 @@ from src import core_materials, core_dedup
 from src.settings import AISettings
 from tests import test_core_inputs as fixtures
 from tests.test_core_inputs import book
-from webapp import app as module, core_material_jobs as core_jobs, material_jobs as jobs
+from webapp import app as module, core_material_jobs as core_jobs, core_record_index, material_jobs as jobs
 from webapp.storage import Store
 
 
@@ -101,6 +101,40 @@ class CoreConcurrencyTests(unittest.TestCase):
         self.assertEqual(len(records),8)
         self.assertEqual(sum(core_dedup.usable(record) for record in records),2)
         self.assertTrue(any(i['code']=='duplicate_file' for i in result['processing']['notices']))
+
+    def test_worker_does_not_repeat_history_compare_when_task_revision_is_unchanged(self):
+        task = self.create()
+        with patch.object(core_record_index, 'compare', wraps=core_record_index.compare) as compare:
+            task = self.enqueue(task, names=('one.xlsx',))
+            compare.assert_not_called()
+            self.worker.run_once()
+            compare.assert_called_once()
+            self.assertIs(compare.call_args.kwargs['persist'], False)
+        result = self.read(task)
+        self.assertEqual(result['jobs'][0]['state'], 'done')
+        self.assertEqual(result['revision'], task['revision'] + 1)
+
+    def test_supplement_after_comparison_supersedes_old_result_and_runs_new_revision(self):
+        task = self.enqueue(names=('one.xlsx',))
+        prepare = core_jobs.batches.prepare_revision
+        newer = []
+
+        def supplement(result):
+            prepare(result)
+            if result['processing']['status'] != 'parsing':
+                newer.append(self.enqueue(task, names=('two.xlsx',)))
+
+        with patch.object(core_jobs.batches, 'prepare_revision', side_effect=supplement):
+            self.worker.run_once()
+        current = self.read(task)
+        self.assertEqual(current['revision'], newer[0]['revision'])
+        self.assertEqual([j['state'] for j in current['jobs']], ['queued', 'superseded'])
+        self.assertIsNone(current['jobs'][1]['result_revision'])
+        self.worker.run_once()
+        result = self.read(task)
+        self.assertEqual(result['jobs'][0]['state'], 'done')
+        self.assertEqual(result['revision'], current['revision'] + 1)
+        self.assertEqual({d['name'] for d in result['documents']}, {'one.xlsx', 'two.xlsx'})
 
     def test_partial_failure_retry_reuses_success_and_configuration_invalidates_cache(self):
         task = self.enqueue(names=('good.xlsx','fail.xlsx'))
