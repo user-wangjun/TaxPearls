@@ -468,7 +468,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       stage("正在读取本轮资料并组装检查依据…");
       const controller=new AbortController();activeCheck=controller;let timer;
       const watch=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),300000);};
-      const completed=new Set();watch();
+      const completed=new Set(),saved=new Set();let partial=false;watch();
       try{await api("/api/knowledge/check-runs",{...json({task_id:id,expected_revision:current.revision,
         rule_ids:rules.map(rule=>rule.rule_id),region_code:region,use_ai:true,agent_max_rounds:3}),signal:controller.signal,
         onEvent:event=>{
@@ -476,19 +476,26 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
           if(event.type==="started")stage(`正在进行 AI 分析（最多同时 ${event.concurrency} 项）…`);
           if(event.type!=="result")return;
           const result=event.result;current.revision=result.revision;(current.tax_checks??={})[event.rule_id]=result;
+          if(result.saved && result.bundle?.check?.rule_id===event.rule_id && !result.stale)saved.add(event.rule_id);
           if(event.completed)completed.add(event.rule_id);
           checkProgress.done=completed.size;checkProgress.pending=rules.filter(rule=>!completed.has(rule.rule_id)).map(rule=>rule.name);
           stage(`已保存 ${completed.size}/${rules.length} 项检查结果，其余项目正在处理…`);
         }});}
-      catch(error){if(controller.signal.aborted&&valid())throw new Error("AI 分析等待超时，服务端可能仍在处理。请重新读取最新任务确认结果，避免重复发起检查。");throw error;}
+      catch(error){
+        if(controller.signal.aborted&&valid())throw new Error("AI 分析等待超时，服务端可能仍在处理。请重新读取最新任务确认结果，避免重复发起检查。");
+        // Only a full set of saved rule results can support a report after a batch failure.
+        if(error.status!==502||!rules.every(r=>saved.has(r.rule_id)))throw error;
+        partial=true;
+      }
       finally{clearTimeout(timer);if(activeCheck===controller)activeCheck=null;}
       if(!valid())return current;
-      if(completed.size!==rules.length)throw new Error("部分检查尚未完成，请重新读取已保存结果后继续。");
+      if(!partial&&completed.size!==rules.length)throw new Error("部分检查尚未完成，请重新读取已保存结果后继续。");
       stage("正在保存并核对检查结果…");
       const fresh=await api(base+"/"+encodeURIComponent(id));if(!valid())return current;
-      current=fresh;stage("检查已完成，正在生成检查报告…");
+      if(fresh.revision!==current.revision)throw new Error("资料已变化，请重新读取后检查。");
+      current=fresh;stage("正在生成检查报告…");
       const report=reportForTask();report.creating=true;
-      try{await saveReport(fresh,report);if(!valid())return current;checkProgress.message="检查流程已完成，报告已生成，请查看报告和待复核事项。";}
+      try{await saveReport(fresh,report);if(!valid())return current;checkProgress.message=partial?`业务核对结果已保存，报告已生成。仍有 ${rules.length-completed.size} 项 AI 分析未完成，需复核。`:"检查流程已完成，报告已生成，请查看报告和待复核事项。";}
       catch(error){if(valid()){report.createError=error.message;checkProgress.message="检查结果已保存，报告尚未生成，请点击生成检查报告重试。";}}
       finally{report.creating=false;}
       if(!valid())return current;

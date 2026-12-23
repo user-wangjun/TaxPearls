@@ -1,0 +1,779 @@
+{
+  "clauses": {
+    "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a:一、": {
+      "title": "国家税务总局关于发布《增值税及附加税费申报表》及有关征管事项的公告",
+      "label": "一、",
+      "scope": "全国申报表版本，须按启用日期和适用对象区分",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5254020/content.html",
+      "text_sha256": "f67d57a8eb197712b7de2e39319f8440bcb2a7f9d941b3ba113d0cb3fec6fc1b"
+    },
+    "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:一、": {
+      "title": "国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告",
+      "label": "一、",
+      "scope": "上海申报试点，仅限纳入试点的纳税人",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202606/t480523.html",
+      "text_sha256": "5d1c8b5b1ba86a265b1b50191fa30eb09aac1a00909f1dbc54a1383e8b6a62da"
+    },
+    "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": {
+      "title": "中华人民共和国税收征收管理法",
+      "label": "第二十五条",
+      "scope": "如实申报义务，不规定差异阈值",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5195081/content.html",
+      "text_sha256": "27384386bd7c3c7fa7782443ff0c04ad228707333466a3d02bbcf0f4053027e8"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第二十一条",
+      "scope": "留抵结转或退还，不规定账面收入或开票额",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "4d516f2d2b3bd2e67cefd6fbad4b0d48ddffe4ae539180d797f8cf01174860c9"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第二十八条",
+      "scope": "纳税义务时间，用于解释跨期差异",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "f3cdf0b28a17d91c80f866cd2ad3c405cc8f37d01a258e48c7e70dd3bf210eb4"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第十六条",
+      "scope": "进销项的定义及计算口径",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "f76b21ebece2acf6dca9583b2ad814f2d21c3800665a64c2b244fba5405f3bc1"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第十四条",
+      "scope": "一般及简易计税方法",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "7d6021162913e5c7caae0af1ddea458164113bded84544228ebd02526b3f2aaa"
+    },
+    "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、": {
+      "title": "财政部 税务总局关于增值税进项税额抵扣等有关事项的公告",
+      "label": "一、",
+      "scope": "特定购进项目的抵扣凭证和计算要求",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247494/content.html",
+      "text_sha256": "ec1d6c170691ec6cf0320e8aa6cb8c27ace3e8aa4902c73115b00ded34e3c907"
+    },
+    "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第九条": {
+      "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+      "label": "附件1/第九条",
+      "scope": "混合用途长期资产的调整条件",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479294.html",
+      "text_sha256": "ee19238c9b44b5e4f1738623d2980ff7a99423b9b2252da4a2cb0605c5a99522"
+    },
+    "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee:第九条": {
+      "title": "中华人民共和国个人所得税法",
+      "label": "第九条",
+      "scope": "所得人及扣缴义务人身份",
+      "source_url": "https://www.chinatax.gov.cn/n810219/n810744/n3752930/n3752974/c3970366/content.html",
+      "text_sha256": "316cfc61fb2ad97f4c03eb95992b29d738c9c836bcf79c3dd63c13df25324e1d"
+    },
+    "SH-SI-BASE-2025:organized:988d8b08928aee66b820:未分条正文": {
+      "title": "本市调整2025年度社保缴费基数上下限",
+      "label": "未分条正文",
+      "scope": "上海社保缴费基数上下限，不规定人数或个税工资",
+      "source_url": "https://rsj.sh.gov.cn/tgsgg_17341/20250918/t0035_1435637.html",
+      "text_sha256": "ea262b094eba4f00b11e9f88d9b179561e65ccabe2ae96b6ab407e9b0ea246f9"
+    },
+    "SH-SI-BASE-2026:organized:b26f97b860458a939a94:未分条正文": {
+      "title": "本市调整2026年度社保缴费基数上下限",
+      "label": "未分条正文",
+      "scope": "上海社保缴费基数调整，不规定申报人数",
+      "source_url": "https://rsj.sh.gov.cn/tgsgg_17341/20260818/t0035_1443203.html",
+      "text_sha256": "b61ab20e662acd4a385736eef7d437cc57206bdcc11a97344e7706c94419f61f"
+    },
+    "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924:一、": {
+      "title": "国家税务总局上海市税务局 上海市人力资源和社会保障局等关于优化本市企业纳税缴费“一件事”做好“五险一金”缴费工资合并申报有关事项的通知",
+      "label": "一、",
+      "scope": "上海缴费工资合并申报流程，不能推断工资相等",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202201/t461628.html",
+      "text_sha256": "efca14ac46afd74a2e473f32d4066ae75feb91ef01710e4005c3f501df69b995"
+    },
+    "SOCIAL-INSURANCE-LAW-2018:organized:ca4ccaac87d689ea78dd:第五十八条": {
+      "title": "中华人民共和国社会保险法",
+      "label": "第五十八条",
+      "scope": "用工后的参保登记义务",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5192937/content.html",
+      "text_sha256": "39b6f8f2b22d5811f4776874cf1187801f2402dad7e79380b8fd89ce045ba69e"
+    },
+    "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": {
+      "title": "中华人民共和国会计法（2024年）",
+      "label": "第九条",
+      "scope": "按实际业务核算，未规定筛查公式和容差",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjfxcgc/kjfqw/202408/t20240814_3941788.htm",
+      "text_sha256": "1a7b7d795378fb3d018c8bcd469294d17c46708c2350b052b33846d1115caae9"
+    },
+    "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": {
+      "title": "中华人民共和国会计法（2024年）",
+      "label": "第二十条",
+      "scope": "账簿与财务报告编制要求，未规定内部预警值",
+      "source_url": "https://kjs.mof.gov.cn/zt/kjfxcgc/kjfqw/202408/t20240814_3941788.htm",
+      "text_sha256": "efecddff895d229e5202b779b479b6a95e8ed865f936f74b4bbe18a28c9f250c"
+    },
+    "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383:一、": {
+      "title": "国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告",
+      "label": "一、",
+      "scope": "上海新设纳税人数电发票试点范围",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/202301/t465817.html",
+      "text_sha256": "9fc0980cb46c21d091a6ac4580234ce375783c41cc925de97592f93e575b6f4b"
+    },
+    "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第二十三条": {
+      "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+      "label": "附件1/第二十三条",
+      "scope": "长期资产抵扣凭证归档与台账",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479294.html",
+      "text_sha256": "6e6ad23ccafa4f261209c2a0e29c8b18437209caa3c482c16c98f44cdca7f8f3"
+    },
+    "NAT-VAT-ABNORMAL-2019-38:organized:b16ca9a59af812a28ca9:一、": {
+      "title": "国家税务总局关于异常增值税扣税凭证管理等有关事项的公告",
+      "label": "一、",
+      "scope": "异常凭证认定范围，需有对应凭证事实",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194894/content.html",
+      "text_sha256": "de05561b2a42434ae8b7ef7b0f969cfa7fcf0e734b6529c789bcfe845dcdfc7b"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十三条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第二十三条",
+      "scope": "小规模纳税人起征点边界",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "be17840c1b349e6756664f68c104b3f34a7134fd6f860f1278012ae5740d2d55"
+    },
+    "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6:一、": {
+      "title": "关于增值税法施行后增值税优惠政策衔接事项的公告",
+      "label": "一、",
+      "scope": "按纳税期间区分起征点标准",
+      "source_url": "https://www.mof.gov.cn/jrttts/202602/t20260203_3983175.htm",
+      "text_sha256": "0a733d24f4cc3d60d31a524121be494a61e86f5afb83a8b198001441bf92b821"
+    },
+    "migration:snapshot:a378ddc809e3f7720ed9691d15568c31": {
+      "title": "国家税务总局关于起征点标准等增值税征管事项的公告",
+      "label": "已采官方原文快照",
+      "scope": "放弃免税开具专票的范围，归档快照需复核",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5247426/content.html",
+      "text_sha256": "fdc5f58020ba431dfd2479b4ab0c9b1946081907e0f7201c761840fd02118047"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十一条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第十一条",
+      "scope": "简易计税基本征收率",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "b29b2ee672544c751cd8af142396925d6ba8442edb52bdc230876e49454f9d65"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十二条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第十二条",
+      "scope": "不同征收率分别核算",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "c2ecf6be669b67df771d357565f75148b5041d7c92e0562013e25b68c7988798"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第九条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第九条",
+      "scope": "小规模纳税人销售额标准",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "ab74aecb93e13554336e1f523b54093e398028f9b59517736b3a9f074b380883"
+    },
+    "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:六、": {
+      "title": "国家税务总局关于增值税一般纳税人登记管理有关事项的公告",
+      "label": "六、",
+      "scope": "一般纳税人生效时间及例外",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html",
+      "text_sha256": "9f06bcaa67adc085bb24723b53fb89426c91b9c529e6fcc45e52f9c455430c98"
+    },
+    "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:四、": {
+      "title": "国家税务总局关于增值税一般纳税人登记管理有关事项的公告",
+      "label": "四、",
+      "scope": "办理登记的程序，不定义滚动期间",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html",
+      "text_sha256": "19530f1afcafb830249d94365465d2014a1656b259c968039131cb12c4bfbadb"
+    },
+    "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:附件2/五、": {
+      "title": "国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告",
+      "label": "附件2/五、",
+      "scope": "上海试点表上期留抵栏次，需复核附件",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202606/t480523.html",
+      "text_sha256": "4773a326addfd0c672b10e9875cccc26f2a4ac37b19707516f81e0dcdac38ddd"
+    },
+    "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第七条": {
+      "title": "财政部 税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告",
+      "label": "附件1/第七条",
+      "scope": "长期资产发生损失或用途变化后的调整",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202602/t479294.html",
+      "text_sha256": "106238f21b1a4be9f9177ebd329945f3542e2995fde54bcb542fca2c25ece7f1"
+    },
+    "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十二条": {
+      "title": "中华人民共和国增值税法",
+      "label": "第二十二条",
+      "scope": "不得抵扣项目范围",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html",
+      "text_sha256": "2a371021b7039575e3df93afeda0fec585922b9990dd2457241334e99691a3e5"
+    },
+    "VAT-REG-2025:organized:db32eac8b14f42bc26c5:第二十三条": {
+      "title": "中华人民共和国增值税法实施条例",
+      "label": "第二十三条",
+      "scope": "共用进项分摊范围和年度清算",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5246349/content.html",
+      "text_sha256": "3684343346fab7917374a9bdc2b354eba7462db91da22ba9530e964f6209c32d"
+    },
+    "VAT-REG-2025:organized:db32eac8b14f42bc26c5:第二十四条": {
+      "title": "中华人民共和国增值税法实施条例",
+      "label": "第二十四条",
+      "scope": "购进货物和服务已抵扣后发生特定情形的扣减",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5246349/content.html",
+      "text_sha256": "7e0bbbde502111d369ca47343ec05e8416c05174cef27b826e69aee12dff7c13"
+    },
+    "SH-EDU-1993-79:organized:9dfa69ac9f7342889117:未分条正文": {
+      "title": "上海市税务局关于提高本市城市教育费附加征收率的通知",
+      "label": "未分条正文",
+      "scope": "上海教育费附加历史计征率，须结合现行计税依据",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/200410/t290672.html",
+      "text_sha256": "2cebe6f56617712993ac88c35fe15ab7327a6c686bf6751ecc9b66d98cf1eb32"
+    },
+    "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:第三条": {
+      "title": "上海市财政局 国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的通知",
+      "label": "第三条",
+      "scope": "上海地方教育附加计征依据和征收率",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202105/t458099.html",
+      "text_sha256": "58f31ba044225fa241247b4b2c573d05a51fc2c1669278df6451bf3c3198eb5e"
+    },
+    "SH-LEDU-2025-81:organized:ea40a60b7e5b537da711:未分条正文": {
+      "title": "上海市人民政府关于延长《上海市人民政府关于本市继续征收地方教育附加的通知》有效期的通知",
+      "label": "未分条正文",
+      "scope": "地方教育附加继续征收文件延长，须区分被延期文件",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202512/t478776.html",
+      "text_sha256": "31a84ff72052ace1526649c186580a833e41d3f27385d7694cf22e35178f0f0d"
+    },
+    "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214:未分条正文": {
+      "title": "上海市财政局 国家税务总局上海市税务局关于延长《上海市地方教育附加征收管理办法》有效期的通知",
+      "label": "未分条正文",
+      "scope": "上海地方教育附加征收管理办法延续",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/fssr/202604/t480141.html",
+      "text_sha256": "12d53ae6eefac94a98c151c206ef9d6ad5e435c3de9a70f88865c37bf96ab823"
+    },
+    "SH-SIXTWO-2019-10:organized:78ccb73bf8889c753be9:未分条正文": {
+      "title": "上海市人民政府关于对本市增值税小规模纳税人减征部分地方税费的通知",
+      "label": "未分条正文",
+      "scope": "上海历史减免期间，仅供历史查询",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zhsszc/201902/t444093.html",
+      "text_sha256": "fc80815fc54b6f22b064d8f7a8fda3037037ad54297c79e9af50c6232e903fd0"
+    },
+    "SH-UMT-2021-5:organized:e246218e4cd1d4fcba75:一、": {
+      "title": "上海市财政局 国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告",
+      "label": "一、",
+      "scope": "上海城建税税率取决于所在地",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/ykgf/202108/t460049.html",
+      "text_sha256": "1d546ec4e21ad5b5bc63d74292e7eb14f3f7f5e5d79fbe73c18df246d1f33b5f"
+    },
+    "SH-UMT-2026-6:organized:1e0475199cab7e1d823a:未分条正文": {
+      "title": "上海市财政局 国家税务总局上海市税务局关于延长《关于城市维护建设税有关征收事项的公告》有效期的通知",
+      "label": "未分条正文",
+      "scope": "上海城建税征收公告延续",
+      "source_url": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/ykgf/202608/t481199.html",
+      "text_sha256": "f2c97482e372d66cbd03d3d082fc653853e1eea1c070e83359ba05b57c8f5c6b"
+    },
+    "migration:snapshot:bf1d836dda1fb712450825fc1f678084": {
+      "title": "关于进一步支持小微企业和个体工商户发展有关税费政策的公告",
+      "label": "已采官方原文快照",
+      "scope": "特定主体减免，先复核资格、期间及原件",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5210453/content.html",
+      "text_sha256": "0b79cb6cfd3eaec939f560afc14fae10ca0470c2db50bbd3dbc9ad04d340fd16"
+    },
+    "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6:三、": {
+      "title": "关于增值税法施行后增值税优惠政策衔接事项的公告",
+      "label": "三、",
+      "scope": "简易计税减征及交易例外，不能由基本征收率推定",
+      "source_url": "https://www.mof.gov.cn/jrttts/202602/t20260203_3983175.htm",
+      "text_sha256": "fcef1d7299c3ec4d1b2eb3077fca4a0bf7a4eba901485409ef36d68156355b42"
+    },
+    "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:三、": {
+      "title": "国家税务总局关于增值税一般纳税人登记管理有关事项的公告",
+      "label": "三、",
+      "scope": "累计期间、销售额调整及排除事项",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html",
+      "text_sha256": "2433412f5e903667ae66c6f9965edb473a95afd522ab4585aa64d6d7b4350d0f"
+    },
+    "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:一、": {
+      "title": "国家税务总局关于增值税一般纳税人登记管理有关事项的公告",
+      "label": "一、",
+      "scope": "超标登记范围和可选择例外",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5246538/content.html",
+      "text_sha256": "8f7ce828baeeafae87ab8fb56b0b6ede2a7a3bb95a1049383c49200b7744657d"
+    },
+    "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第二条": {
+      "title": "中华人民共和国城市维护建设税法",
+      "label": "第二条",
+      "scope": "城市维护建设税计税依据及扣减",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html",
+      "text_sha256": "3eeda99662f10be18c1e4d66cdeafa6f912d1bdcde6f909feec4a1dba1bfc3fd"
+    },
+    "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第五条": {
+      "title": "中华人民共和国城市维护建设税法",
+      "label": "第五条",
+      "scope": "城市维护建设税计税依据乘适用税率",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html",
+      "text_sha256": "202aa0b3f4dd127d7602e0e357a0e5caecca1af60c40af9b87bdfdeeef033a12"
+    },
+    "UMCT-2021-26:organized:641a1902fe696b51702a:一、": {
+      "title": "国家税务总局关于城市维护建设税征收管理有关事项的公告",
+      "label": "一、",
+      "scope": "实缴增值税和消费税的口径及调整",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194992/content.html",
+      "text_sha256": "a6cf1c8bfe3678d8c8ca65721a8c571e3f2dd39f29602fc6e2013f7e64d5cd83"
+    },
+    "UMCT-2021-26:organized:641a1902fe696b51702a:三、": {
+      "title": "国家税务总局关于城市维护建设税征收管理有关事项的公告",
+      "label": "三、",
+      "scope": "免抵税额核准与申报时间",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194992/content.html",
+      "text_sha256": "98576daec90254f065388e6ef800f389cb343689cf7ab419edbe60f9788ea893"
+    },
+    "UMCT-2021-26:organized:641a1902fe696b51702a:四、": {
+      "title": "国家税务总局关于城市维护建设税征收管理有关事项的公告",
+      "label": "四、",
+      "scope": "核实所在地对应适用税率",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194992/content.html",
+      "text_sha256": "f2afaf113bb9f0bac460bc84a6e0409562a5d175a14a2f15027fbe5bbf588057"
+    },
+    "UMCT-2021-28:organized:dce8fa3602e285564773:一、": {
+      "title": "财政部 税务总局关于城市维护建设税计税依据确定办法等事项的公告",
+      "label": "一、",
+      "scope": "税基扣减与实际缴纳口径",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5194989/content.html",
+      "text_sha256": "56d9afeca96a1cf21a6ccd995988a3a3cce3c8429efbaaf2b3c950f1997b98cd"
+    },
+    "UMCT-2021-28:organized:dce8fa3602e285564773:二、": {
+      "title": "财政部 税务总局关于城市维护建设税计税依据确定办法等事项的公告",
+      "label": "二、",
+      "scope": "两项教育附加与城建税计征依据的关系",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5194989/content.html",
+      "text_sha256": "116cf7c428975bea840720179ec0d31ce9ac274f851da2a6a4321f99d4455d7e"
+    },
+    "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第一条": {
+      "title": "中华人民共和国城市维护建设税法",
+      "label": "第一条",
+      "scope": "城建税纳税主体",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html",
+      "text_sha256": "5b8f9b6ebe427c37c83cb4f93c7db4943955ac973bdba55c755cabaa4f5c5e38"
+    },
+    "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第四条": {
+      "title": "中华人民共和国城市维护建设税法",
+      "label": "第四条",
+      "scope": "按纳税人所在地判断税率",
+      "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html",
+      "text_sha256": "15d6675650c177583f689c17e9412124d53df373a83bf9ea91706baff8704254"
+    },
+    "EDU-SURCHARGE-2011:organized:0cbcd0957721b2b633a3:第三条": {
+      "title": "征收教育费附加的暂行规定",
+      "label": "第三条",
+      "scope": "教育费附加计征依据和附加率",
+      "source_url": "https://xzfg.moj.gov.cn/law/download?LawID=102&type=pdf",
+      "text_sha256": "5e7f51a88c3e2b107a0b72727cebb4636cfc7d66982516dfe37cf42115702291"
+    }
+  },
+  "rules": {
+    "R-001": {
+      "rule_id": "R-001@2.0:converted:568992b575463176",
+      "name": "账面收入与增值税销售额差异",
+      "review": "核对账面收入和申报销售额，先调节未开票、价外费用和确认时点。偏离比例仅供筛查。",
+      "links": {
+        "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a:一、": "conditional",
+        "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:一、": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-002": {
+      "rule_id": "R-002@2.0:converted:4c2657ad2682f439",
+      "name": "一般计税应纳税额账申勾稽",
+      "review": "销项扣除可抵扣进项，另核期初留抵、转出及抵扣调整。长期资产另核用途。",
+      "links": {
+        "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、": "conditional",
+        "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第九条": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "direct"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-003": {
+      "rule_id": "R-003@2.0:converted:1a0970bae9c200f5",
+      "name": "增值税税负率偏离参考区间",
+      "review": "实际税负率只与同地区、行业、期间的可比区间比较。如实申报义务不提供参考区间。",
+      "links": {
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-004": {
+      "rule_id": "R-004@2.0:converted:24977ae8c53ca102",
+      "name": "个税申报人数与社保人数差异",
+      "review": "扣缴与参保对象可能不同，先核人员范围和入离职日期。缴费基数不能证明人数应相等。",
+      "links": {
+        "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee:第九条": "background",
+        "SH-SI-BASE-2025:organized:988d8b08928aee66b820:未分条正文": "unrelated",
+        "SH-SI-BASE-2026:organized:b26f97b860458a939a94:未分条正文": "unrelated",
+        "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924:一、": "conditional",
+        "SOCIAL-INSURANCE-LAW-2018:organized:ca4ccaac87d689ea78dd:第五十八条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-005": {
+      "rule_id": "R-005@2.0:converted:bf59c8dc6a3e73bb",
+      "name": "销项税额账申差异",
+      "review": "先调节纳税义务时间与账面期间，再比销项税额。留抵不参与销项核对。",
+      "links": {
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "background"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-006": {
+      "rule_id": "R-006@2.0:converted:0c96cc8a2bdc43b0",
+      "name": "进项税额账申差异",
+      "review": "核对抵扣凭证、确认期间和调整项。销项纳税时点不能直接判定进项归属。",
+      "links": {
+        "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、": "conditional",
+        "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第九条": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "background"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-007": {
+      "rule_id": "R-007@2.0:converted:572708e996ba4ee0",
+      "name": "利润表收入与总账收入不符",
+      "review": "同一主体和期间的利润表营业收入与总账收入比较，核对收入科目范围。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-008": {
+      "rule_id": "R-008@2.0:converted:d7c3ee49b9e607fc",
+      "name": "利润表成本与总账成本不符",
+      "review": "主营及其他业务成本应取数完整，缺少科目不能默认为零。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-009": {
+      "rule_id": "R-009@2.0:converted:b66618b6f89be6cc",
+      "name": "资产负债表平衡关系不符",
+      "review": "按同一时点核对资产与负债、所有者权益合计。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-010": {
+      "rule_id": "R-010@2.0:converted:cd944c6aba6fc4fd",
+      "name": "净利润与利润总额所得税勾稽不符",
+      "review": "检查利润总额减所得税费用与净利润的关系，留意报表口径。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-011": {
+      "rule_id": "R-011@2.0:converted:e177fe2b37bd6fe4",
+      "name": "未分配利润变动勾稽不符",
+      "review": "用期初、期末未分配利润核对净利润、分配、提取和其他调整。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-012": {
+      "rule_id": "R-012@2.0:converted:a8d6d59f743ebd72",
+      "name": "现金流量净增加额勾稽不符",
+      "review": "四项现金流量合计须含汇率影响，现金范围包含现金等价物。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-013": {
+      "rule_id": "R-013@2.0:converted:1ce28532a912a639",
+      "name": "存货收发存金额勾稽不符",
+      "review": "期初加入库减出库并计入其他调整，核对期末存货。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-014": {
+      "rule_id": "R-014@2.0:converted:cd6ea52d990aaa29",
+      "name": "存货采购进项与采购成本税率不符",
+      "review": "仅比较可抵扣采购和加权税率，需核实混合采购范围。留抵和销项时点不参与。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background",
+        "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、": "conditional",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "unrelated"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-015": {
+      "rule_id": "R-015@2.0:converted:a34a9f57c5594750",
+      "name": "账面收入与银行回款调节不符",
+      "review": "回款经往来、预收、税额及跨期调节后才可与收入比较。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-016": {
+      "rule_id": "R-016@2.0:converted:bfe8c01d3be8b9dd",
+      "name": "申报销售额与开票调节不符",
+      "review": "申报销售额与销项发票净额加未开票及其他调整比较，试点范围需确认。",
+      "links": {
+        "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383:一、": "conditional",
+        "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:一、": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "unrelated"
+      },
+      "taxpayer_types": []
+    },
+    "R-017": {
+      "rule_id": "R-017@2.0:converted:e43a332428231b1f",
+      "name": "申报进项与抵扣凭证调节不符",
+      "review": "凭证确认和其他调整合计与申报进项核对。异常凭证及长期资产须另有证据。",
+      "links": {
+        "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、": "conditional",
+        "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第二十三条": "conditional",
+        "NAT-VAT-ABNORMAL-2019-38:organized:b16ca9a59af812a28ca9:一、": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十六条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "background"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-018": {
+      "rule_id": "R-018@2.0:converted:e0a1d2e806344b9e",
+      "name": "工资表与个税工资申报差异",
+      "review": "核对工资薪金申报与应申报工资，区别社保缴费工资及个税口径。",
+      "links": {
+        "PIT-LAW-2018:organized:df7160ca2cfcf25ffdee:第九条": "background",
+        "SH-SI-BASE-2025:organized:988d8b08928aee66b820:未分条正文": "unrelated",
+        "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924:一、": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-019": {
+      "rule_id": "R-019@2.0:converted:e4a67ac6fd9d7fa4",
+      "name": "采购开票与销项开票规模偏离（联动存货）",
+      "review": "采购与销项净额差异及扣除存货增加后的差异须同时超过筛查值，不据此认定虚开。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-020": {
+      "rule_id": "R-020@2.0:converted:3bf7b8d7745df496",
+      "name": "毛利率同比变动超过阈值",
+      "review": "同口径比较两期毛利率，收入为零时无法计算。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-021": {
+      "rule_id": "R-021@2.0:converted:379ca4b87a973809",
+      "name": "毛利率偏离参考区间",
+      "review": "毛利率需匹配可追溯的行业参照及期间。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-022": {
+      "rule_id": "R-022@2.0:converted:24fa662fa1bc41a2",
+      "name": "营业收入同比异常波动",
+      "review": "收入同比需同口径上年同期数据，基期为零需另行核对。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-023": {
+      "rule_id": "R-023@2.0:converted:9f14a73b25f92860",
+      "name": "期间费用收入比异常",
+      "review": "按营业收入核对三项费用占比，正常区间属于内部参数。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-024": {
+      "rule_id": "R-024@2.0:converted:f3aa1d911e7e9fcd",
+      "name": "连续亏损且资产持续扩张",
+      "review": "连续亏损与资产增长须同时核实，月报不可直接替代年度数据。",
+      "links": {
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第九条": "background",
+        "ACCOUNTING-LAW-2024:organized:4689146ed3410894fd02:第二十条": "background"
+      },
+      "taxpayer_types": []
+    },
+    "R-025": {
+      "rule_id": "R-025@2.0:converted:ab9d4bd66f891e1f",
+      "name": "小规模免税起征点与专票边界核对",
+      "review": "先核计税周期、差额扣除和专票放弃免税范围。恰在起征点时单独复核。",
+      "links": {
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十三条": "direct",
+        "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6:一、": "direct",
+        "migration:snapshot:a378ddc809e3f7720ed9691d15568c31": "pending"
+      },
+      "taxpayer_types": [
+        "small_scale"
+      ]
+    },
+    "R-026": {
+      "rule_id": "R-026@2.0:converted:a714aa949eaf4160",
+      "name": "小规模应纳税额计税勾稽",
+      "review": "分档核对简易计税及减免，减征、特殊征收率须另核项目资格与适用期间。",
+      "links": {
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十一条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十二条": "direct",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第十四条": "direct",
+        "VAT-TRANSITION-2026-10:organized:4b3bc107cb1c1b6114d6:三、": "conditional"
+      },
+      "taxpayer_types": [
+        "small_scale"
+      ]
+    },
+    "R-027": {
+      "rule_id": "R-027@2.0:converted:949778e93d3ca73d",
+      "name": "小规模连续累计销售额超500万预警",
+      "review": "按连续经营期核对累计额、调整及例外。登记手续与生效日不能替代累计口径。",
+      "links": {
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第九条": "direct",
+        "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:六、": "background",
+        "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:四、": "background",
+        "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:三、": "direct",
+        "VAT-REGISTER-2026-2:organized:216f6764baa4baef72da:一、": "conditional"
+      },
+      "taxpayer_types": [
+        "small_scale"
+      ]
+    },
+    "R-028": {
+      "rule_id": "R-028@2.0:converted:7069655f0f3ba84a",
+      "name": "留抵税额跨期连续性核对",
+      "review": "上期期末留抵扣除退税等核减后与本期期初比较，试点表栏次需复核。",
+      "links": {
+        "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33:附件2/五、": "pending",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "direct"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-029": {
+      "rule_id": "R-029@2.0:converted:4a4e6f836bf2bbc4",
+      "name": "不得抵扣进项税额转出勾稽",
+      "review": "区分直接不得抵扣、共用分摊和已抵扣后转出，长期资产及年度清算单独复核。",
+      "links": {
+        "NAT-VAT-2026-13:organized:802d1d3103d5eb723799:一、": "background",
+        "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第七条": "conditional",
+        "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f:附件1/第九条": "conditional",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十二条": "direct",
+        "VAT-REG-2025:organized:db32eac8b14f42bc26c5:第二十三条": "direct",
+        "VAT-REG-2025:organized:db32eac8b14f42bc26c5:第二十四条": "direct"
+      },
+      "taxpayer_types": [
+        "general"
+      ]
+    },
+    "R-030": {
+      "rule_id": "R-030@2.0:converted:d22a3dd5360a4839",
+      "name": "附加税费同源计提与减免核对",
+      "review": "区分城建税与两项附加，核实所在地、实际税基、消费税、减免资格及有效期。",
+      "links": {
+        "SH-EDU-1993-79:organized:9dfa69ac9f7342889117:未分条正文": "conditional",
+        "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:第三条": "conditional",
+        "SH-LEDU-2025-81:organized:ea40a60b7e5b537da711:未分条正文": "background",
+        "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214:未分条正文": "background",
+        "SH-SIXTWO-2019-10:organized:78ccb73bf8889c753be9:未分条正文": "historical",
+        "SH-UMT-2021-5:organized:e246218e4cd1d4fcba75:一、": "conditional",
+        "SH-UMT-2026-6:organized:1e0475199cab7e1d823a:未分条正文": "background",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "migration:snapshot:bf1d836dda1fb712450825fc1f678084": "pending",
+        "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第二条": "direct",
+        "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第五条": "direct",
+        "UMCT-2021-26:organized:641a1902fe696b51702a:一、": "direct",
+        "UMCT-2021-26:organized:641a1902fe696b51702a:三、": "conditional",
+        "UMCT-2021-26:organized:641a1902fe696b51702a:四、": "conditional",
+        "UMCT-2021-28:organized:dce8fa3602e285564773:一、": "direct",
+        "UMCT-2021-28:organized:dce8fa3602e285564773:二、": "direct",
+        "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第一条": "background",
+        "UMCT-LAW-2020:organized:ff902d411415f6fd846a:第四条": "conditional",
+        "EDU-SURCHARGE-2011:organized:0cbcd0957721b2b633a3:第三条": "direct"
+      },
+      "taxpayer_types": []
+    },
+    "VAT-R01": {
+      "rule_id": "VAT-R01",
+      "name": "销项发票与申报销售额差异",
+      "review": "同一主体、期间及口径下核对开票与申报净额。跨期及未开票项目另行调节。",
+      "links": {
+        "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a:一、": "conditional",
+        "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383:一、": "conditional",
+        "TAX-COLLECTION-LAW-2015:organized:c47f560c3d8ae679e90c:第二十五条": "background",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十一条": "unrelated",
+        "VAT-LAW-2024:organized:da766ebf3e43ac652632:第二十八条": "direct"
+      },
+      "taxpayer_types": []
+    }
+  }
+}

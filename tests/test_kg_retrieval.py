@@ -1438,6 +1438,14 @@ class CoreReportTests(unittest.TestCase):
         slot['bundle']['policy_leads'] = [{**evidence, 'applicability': 'needs_review'}]
         lead_html = env.get_template('core_check_report.html').render(report=report)
         self.assertIn('政策线索，尚未核实为本项依据', lead_html)
+        slot['bundle']['policy_leads'][0]['source_verification'] = {
+            'status': '有效', 'as_of': '2026-12-22', 'period_known': False, 'clause_checked': False,
+        }
+        auto_html = env.get_template('core_check_report.html').render(report=report)
+        self.assertIn('来源自动核对（2026-12-22）显示有效', auto_html)
+        self.assertIn('本期适用性待核实', auto_html)
+        self.assertIn('条款原文待复核', auto_html)
+        self.assertIn('政策线索，尚未核实为本项依据', auto_html)
         slot['bundle']['policy_leads'] = []
         slot['bundle']['policy_evidence'] = [{**evidence, 'applicability': 'context_only'}]
         context_html = env.get_template('core_check_report.html').render(report=report)

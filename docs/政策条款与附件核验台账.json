@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:14:53+08:00",
+  "generated_at": "2026-12-23T00:51:01+08:00",
   "total_clauses": 965,
   "parsed_clauses": 834,
   "needs_review_clauses": 131,
@@ -75,14 +75,14 @@
       "from_doc_id": "SH-LEDU-2021-1",
       "to_doc_id": "SH-LEDU-2020-35",
       "matched_document_no": "沪府规〔2020〕35号",
-      "evidence_clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:前言与版本说明",
+      "evidence_clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:第一条",
       "context": "substantive_reference"
     },
     {
       "from_doc_id": "SH-LEDU-2021-1",
       "to_doc_id": "SH-LEDU-2020-35",
       "matched_document_no": "沪府规〔2020〕35号",
-      "evidence_clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:第一条",
+      "evidence_clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:前言与版本说明",
       "context": "substantive_reference"
     },
     {

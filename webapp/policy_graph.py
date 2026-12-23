@@ -145,6 +145,16 @@ def _check_relationship(db, row):
             raise ValueError("条件没有使用该指标。")
 
 
+def _screen_link(db, review, clause_id):
+    from src.kg_retrieval.rule_review import scope_check
+
+    link = scope_check(review, get(db, "Clause", clause_id))
+    if not link or link['role'] not in ('direct', 'background', 'conditional'):
+        raise ValueError("条款未通过当前规则的用途核对，不能批准关联。")
+    _verified_source(db, clause_id)
+    return link['role']
+
+
 def validate_rule(db, rule_id, *, approval=False):
     rule = get(db, "TaxRule", rule_id)
     items = [dict(r) for r in db.execute('SELECT * FROM "Condition" WHERE rule_id=?', (rule_id,))]
@@ -178,6 +188,10 @@ def validate_rule(db, rule_id, *, approval=False):
     links = [dict(r) for r in db.execute(
         "SELECT * FROM Relationship WHERE (from_type='TaxRule' AND from_id=?) "
         "OR (to_type='TaxRule' AND to_id=?)", (rule_id, rule_id))]
+    from src.kg_retrieval.rule_review import active_edge, review_for
+
+    review = review_for(rule)
+    links = [edge for edge in links if active_edge(review, edge)]
     for edge in links:
         _check_relationship(db, edge)
         if edge.get("evidence_clause_id"):
@@ -186,6 +200,20 @@ def validate_rule(db, rule_id, *, approval=False):
             sources.add(edge["from_id"])
         if edge["relation_type"] == "DERIVES_RULE" and rule["rule_type"] != "policy_rule":
             raise ValueError("内部筛查只能引用政策背景，不能伪装为条款推导的法定阈值。")
+    if review:
+        # An approver must explicitly review the chosen context edges first.
+        # Never turn a search pointer or a previously rejected edge into approval.
+        roles = set()
+        for edge in links:
+            if edge["review_status"] == "rejected":
+                raise ValueError("存在已拒绝的关联，请先核对规则版本。")
+            if edge["relation_type"] != "PROVIDES_CONTEXT":
+                continue
+            if edge["review_status"] != "approved":
+                raise ValueError("请先逐条审核所选政策关联并填写依据。")
+            roles.add(_screen_link(db, review, edge["from_id"]))
+        if not roles or ('direct' in review['links'].values() and 'direct' not in roles):
+            raise ValueError("缺少已单独审核的政策关联，背景条款不能代替直接依据。")
     if rule["rule_type"] == "policy_rule" and not sources:
         raise ValueError("政策规则缺少经核验的原文条款。")
     for clause_id in sources:
@@ -295,8 +323,11 @@ def approve_rule(db, rule_id, reviewer):
     now = datetime.now(timezone.utc).isoformat()
     db.execute("UPDATE TaxRule SET review_status='approved', reviewed_by=?, reviewed_at=?, updated_at=? WHERE rule_id=?",
                (reviewer, now, now, rule_id))
+    from src.kg_retrieval.rule_review import review_for
     db.execute("UPDATE Relationship SET review_status='approved' WHERE "
-               "(from_type='TaxRule' AND from_id=?) OR (to_type='TaxRule' AND to_id=?)", (rule_id, rule_id))
+               "(? OR relation_type<>'PROVIDES_CONTEXT') AND "
+               "((from_type='TaxRule' AND from_id=?) OR (to_type='TaxRule' AND to_id=?))",
+               (review_for(rule) is None, rule_id, rule_id))
     return get(db, "TaxRule", rule_id)
 
 
@@ -434,6 +465,14 @@ def review_relationships(db, relationship_ids, *, decision="approved", reviewer,
             _check_relationship(db, row)
             rel_type = row["relation_type"]
             category = relationship_category(rel_type)
+            if rel_type == "PROVIDES_CONTEXT" and decision == "approved":
+                from src.kg_retrieval.rule_review import review_for
+
+                review = review_for(get(db, "TaxRule", row["to_id"]))
+                if review:
+                    if not clean_note:
+                        raise ValueError("审核企业筛查关联须填写条款适用说明。")
+                    _screen_link(db, review, row["from_id"])
             if category == "change":
                 if not allow_change_relations:
                     raise ValueError("修订/废止/解释/补充关系须显式开启变更边审验并提供核对说明。")
