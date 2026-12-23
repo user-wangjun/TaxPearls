@@ -224,7 +224,8 @@ def reorder(store, user, settings, key_ids, revision):
         db.executemany('INSERT INTO ai_key_priority(credential_id,sort_order) VALUES (?,?)',
                        [(credential_id(item['settings']), i) for i, item in enumerate(ordered)])
         store._log(db, user, 'ai_keys_reordered', 'ai_key', 'pool', json.dumps(key_ids))
-    return {'order_revision': order_revision(ordered)}
+        saved_items = _entries(settings, db)
+    return {'order_revision': order_revision(saved_items)}
 
 
 def in_pool(item, settings):
