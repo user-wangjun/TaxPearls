@@ -40,21 +40,43 @@ class AiPolicyVerificationOverlayTests(unittest.TestCase):
     def test_01_overlay_provenance_and_exclusions(self):
         self.assertIs(self.overlay["is_human_review"], False)
         self.assertEqual(self.overlay["reviewer"], "ai-official-source-verification")
+        self.assertEqual(self.overlay["schema_version"], 2)
         self.assertEqual(self.overlay["summary"]["total_eligible"], len(self.overlay["entries"]))
         short_ids = {e["short_id"] for e in self.overlay["entries"]}
-        # Genuinely unconfirmed policies must NEVER be marked verified in the overlay
-        for excluded in ("SH-SI-MERGE-2022", "GD-SZ-DEED-2004", "GD-YJ-DBF-GUIDE-2025"):
-            self.assertNotIn(excluded, short_ids, f"Should remain unverified: {excluded}")
-        # Future policies MUST carry explicit effective_state='not_yet_effective' and stay SQLite 'unverified'
+        field_only_ids = {e["short_id"] for e in self.overlay["field_only_verified_records"]}
+        # Every policy is accounted for across entries + field_only_verified_records
+        self.assertEqual(len(self.overlay["entries"]) + len(self.overlay["field_only_verified_records"]), 251)
+        # Genuinely unconfirmable normative validity policies must stay in field_only_verified_records (SQLite unverified)
+        for excluded in ("GD-d0c519fbc46f13a301e3", "GD-SZ-DEED-2004", "GD-YJ-DBF-GUIDE-2025"):
+            self.assertNotIn(excluded, short_ids, f"Should remain SQLite unverified: {excluded}")
+            self.assertIn(excluded, field_only_ids, f"Should have field-level record: {excluded}")
         by_sid = {e["short_id"]: e for e in self.overlay["entries"]}
+        # SH-SI-MERGE-2022: validity_status confirmed 'in_force' while effective_dates stays independently pending_verification
+        sh_merge = by_sid["SH-SI-MERGE-2022"]
+        self.assertEqual(sh_merge["mapped_validity_status"], "in_force")
+        self.assertIsNone(sh_merge["effective_from"])
+        self.assertEqual(sh_merge["field_verification"]["validity_status"]["status"], "confirmed")
+        self.assertEqual(sh_merge["field_verification"]["effective_dates"]["status"], "pending_verification")
+        # Future policies MUST carry explicit effective_state='not_yet_effective' and stay SQLite 'unverified'
         for future_sid in ("NAT-VAT-RETURN-2026-24", "CAS-PRESENTATION-2026"):
             self.assertIn(future_sid, by_sid)
             self.assertEqual(by_sid[future_sid]["effective_state"], "not_yet_effective")
             self.assertEqual(by_sid[future_sid]["mapped_validity_status"], "unverified")
             self.assertEqual(by_sid[future_sid]["observed_validity_status"], "尚未生效")
+        required_dims = {
+            "official_source_authenticity",
+            "text_attachment_completeness",
+            "docno_publish_date",
+            "effective_dates",
+            "validity_status",
+            "historical_period_applicability",
+        }
         for entry in self.overlay["entries"]:
             self.assertIs(entry["is_human_review"], False)
             self.assertTrue(entry["official_evidence_urls"])
+            self.assertEqual(set(entry["field_verification"].keys()), required_dims)
+            self.assertNotIn("依据已归档官方页面元数据核验", entry["quote"])
+            self.assertNotIn("SQLite入库保持unverified待人工复核", entry["quote"])
             for url in entry["official_evidence_urls"]:
                 parsed = urlparse(url)
                 self.assertEqual(parsed.scheme, "https", f"Expected https URL: {url}")

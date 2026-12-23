@@ -19,6 +19,8 @@ import re
 import sys
 from urllib.parse import urlparse
 
+from bs4 import BeautifulSoup
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -526,6 +528,187 @@ BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS: dict[str, dict] = {
         "urls": ["https://pnr.sz.gov.cn/xxgk/ztzl/jycs/wjyjd/dcdj/content/post_11228242.html"],
         "note": "深圳市规划和自然资源局房地产交易税费一览表引用该省人大公告作为现行契税征收依据。",
     },
+    # Deep official-source verification batch (10 previously unverified baseline policies)
+    "LAND-SALT-1989-141:organized:58679e65874bcfe213e2": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/cztdsys/200402/t287101.html",
+            "https://znhd.neimenggu.chinatax.gov.cn:8443/znhdzsknsrd/detail?id=374287",
+        ],
+        "quote": "文号：国税地〔1989〕141号 发文单位：国家税务局 发文日期：1989-12-22 状态：全文有效",
+        "note": "上海市税务局政策法规库明确标注：发文日期1989-12-22，状态全文有效；盐场、盐矿生产厂房办公生活区照章征税，盐滩矿井暂免征收（快照原记文号国税地字〔1989〕第141号，官方库写作国税地〔1989〕141号）。",
+    },
+    "VAT-COVERAGE-51d8b6fc613f60bebcd9db56:organized:0a0ec046dba49fff4a09": {
+        "status": "repealed",
+        "verified_effective_to": "2018-02-28",
+        "observed": "已废止（2018-03-01由税总发〔2017〕124号废止）",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102424/c5219484/content.html",
+        ],
+        "quote": "本通知自2018年3月1日起执行……《国家税务总局关于做好增值税普通发票一窗式票表比对准备工作的通知》（国税发〔2005〕141号）……同时废止。",
+        "note": "国家税务总局税总发〔2017〕124号明确自2018-03-01起废止国税发〔2005〕141号（最后有效日2018-02-28）；原文件自身生效起始日未在正文载明，effective_from 保持为空。",
+    },
+    "VAT-COVERAGE-61a0b19cdd97d4fa4906ee42:organized:a6fd1a7ec132ce3ac407": {
+        "status": "in_force",
+        "verified_publish_date": "2012-04-06",
+        "verified_effective_from": "2012-07-01",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203766/content.html",
+            "https://znhd.neimenggu.chinatax.gov.cn:8443/znhdzsknsrd/detail?id=320344",
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/zzs/202512/t478547.html",
+        ],
+        "quote": "发文日期：2012-04-06 有效性：全文有效 生效日期：2012-07-01；一、自2012年7月1日起，以购进农产品为原料生产销售液体乳及乳制品、酒及酒精、植物油的增值税一般纳税人，纳入农产品增值税进项税额核定扣除试点范围……",
+        "note": "国家税务总局政策法规库收录（成文日期2012-04-06）；税务税费知识库2026-02-05更新标注全文有效，并提示依财政部 税务总局公告2026年第10号，其中现行有效的增值税优惠政策在2026-01-01至2027-12-31继续实施；上海税务局沪税函〔2025〕165号（2025-12-08）仍作为现行依据引用。",
+    },
+    "VAT-COVERAGE-74503f8c2d1b3bf385d9d655:organized:5f10362482c1eca15920": {
+        "status": "in_force",
+        "verified_publish_date": "2013-08-26",
+        "observed": "有效",
+        "urls": [
+            "https://guangdong.chinatax.gov.cn/gdsw/ssfggds/201309/894e22c288744ceb93f1dd090ad3d92a.shtml",
+        ],
+        "quote": "广东省国家税务局公告2013年第12号 发布机构: 广东省国家税务局 发文日期: 2013-08-26 有效级别: 有效",
+        "note": "广东省税务局政策法规库明确标注发文日期2013-08-26、有效级别为有效；正文未单列生效起始日，effective_from 独立保持待核实（不以发文日期推定）。",
+    },
+    "VAT-COVERAGE-7a5842cc40e61f31461bbd45:organized:24f1b7976c975073c7eb": {
+        "status": "partially_modified",
+        "verified_publish_date": "2016-03-23",
+        "verified_effective_from": "2016-05-01",
+        "observed": "部分有效（部分条款已停止执行或被替代）",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203752/content.html",
+            "https://szs.mof.gov.cn/zhengcefabu/202512/t20251230_3980793.htm",
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247434/content.html",
+        ],
+        "quote": "本通知附件规定的内容，除另有规定执行时间外，自2016年5月1日起执行。｜财政部税务总局公告2025年第17号：本公告自2026年1月1日起施行。《财政部国家税务总局关于全面推开营业税改征增值税试点的通知》（财税〔2016〕36号）附件3《营业税改征增值税试点过渡政策的规定》第五条第一款同步停止执行。",
+        "note": "2016-03-23成文，自2016-05-01起执行；财政部 税务总局公告2025年第17号明确附件3第五条第一款自2026-01-01起停止执行，2026年第10号公告亦就增值税法施行后相关衔接事项作出替代规定。因系重大过渡性基础文件，具体条款适用须逐条核对2026年衔接文件。",
+    },
+    "VAT-COVERAGE-8ac2ec6ee19a19596f7461a4:organized:c40c80003f949010e345": {
+        "status": "in_force",
+        "verified_publish_date": "2013-08-28",
+        "verified_effective_from": "2013-09-01",
+        "observed": "有效",
+        "urls": [
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2013-09/09/content_093890be821d497c93d814e8fa0aec7c.shtml",
+            "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5204292/content.html",
+            "https://znhd.neimenggu.chinatax.gov.cn:8443/znhdzsknsrd/detail?id=317852",
+        ],
+        "quote": "发布机构: 财政部国家税务总局 发文日期: 2013-08-28 有效级别: 有效｜一、自2013年9月1日起，各省、自治区、直辖市、计划单列市税务部门可商同级财政部门……选择部分行业开展核定扣除试点工作。",
+        "note": "广东省税务局政策法规库明确标注发文日期2013-08-28、有效级别有效；正文第一条载明自2013-09-01起执行，且2025-2026年地方税务文件持续引用。",
+    },
+    "VAT-COVERAGE-c22382d11d6794d1b2170ded:organized:ee4d7a63f3fa6cf25618": {
+        "status": "in_force",
+        "verified_publish_date": "2012-07-17",
+        "verified_effective_from": "2012-07-01",
+        "observed": "全文有效",
+        "urls": [
+            "https://guangdong.chinatax.gov.cn/gdsw/zjfg/2012-07/30/content_8d33d0ca8ce4452385991b01fa7c171d.shtml",
+        ],
+        "quote": "发布机构: 国家税务总局 发文日期: 2012-07-17 有效级别: 全文有效｜八、本公告自2012年7月1日起施行。",
+        "note": "广东省税务局政策法规库明确标注发文日期2012-07-17、有效级别全文有效；第八条载明自2012-07-01起施行。",
+    },
+    "VAT-COVERAGE-f6fd68d3b400dc94223fbcae:organized:65948d22346c76b606bb": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [
+            "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5193640/content.html",
+        ],
+        "quote": "全文有效 成文日期：2004-08-30",
+        "note": "国家税务总局政策法规库明确标注：全文有效，成文日期2004-08-30；正文未载明具体生效起始日，effective_from 独立保持待核实。",
+    },
+    "migration:policy:85d9f05804940de11c71013693a03847": {
+        "status": "in_force",
+        "verified_publish_date": "2021-09-29",
+        "verified_effective_from": "2021-09-29",
+        "observed": "全文有效（修改决定）",
+        "urls": [
+            "https://www.gd.gov.cn/zzzq/zxzc/content/post_4991515.html",
+        ],
+        "quote": "《广东省人民政府关于废止和修改部分省政府规章的决定》已经2021年9月9日十三届广东省人民政府第160次常务会议审议通过，现予公布，自公布之日起施行。2021年9月29日",
+        "note": "留存官方原文摘录明确公布日与施行日均为2021-09-29（网站上网日2021-11-02不作生效日）；广东省政府2026年粤府令第324号亦引用该2021-09-29修订决定。",
+    },
+    "migration:policy:9e3fc6cfb311bf09845e606bd20561af": {
+        "status": "in_force",
+        "verified_publish_date": "2021-09-29",
+        "observed": "全文有效（2021修订文本）",
+        "urls": [
+            "https://www.hengqin.gov.cn/lab/flfg/szfgz/content/post_3518376.html",
+            "https://guangdong.chinatax.gov.cn/gdsw/gfxwjmms/2021-08/19/content_be1951be030544bd84dd5991f9d4433a.shtml",
+        ],
+        "quote": "（1986年12月31日粤府〔1986〕168号公布 根据2021年9月29日广东省人民政府令第289号修改）……第十四条 本细则自一九八七年一月一日起施行。",
+        "note": "横琴粤澳深度合作区法规库及留存官方PDF原文核实：2021-09-29依粤府令第289号修订公布（原始1986年公布、1987-01-01施行）；修订公布日与原细则施行日分别记载，effective_from 不混填。",
+    },
+}
+
+# Field-level verified expansion policies where individual fields (e.g. effective_from)
+# remain independently pending_verification while validity_status IS officially confirmed.
+EXPANSION_FIELD_LEVEL_VERIFICATIONS: dict[str, dict] = {
+    "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924": {
+        "status": "in_force",
+        "observed": "全文有效",
+        "urls": [
+            "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/nsfw/202201/t461628.html",
+            "https://shanghai.chinatax.gov.cn/public/pdf/202201/P020220107436149352817.pdf",
+        ],
+        "quote": "文号：沪税发〔2021〕92号 发文单位：国家税务总局上海市税务局 上海市人力资源和社会保障局 上海市住房和城乡建设管理委员会 上海市医疗保障局 发文日期：2021-12-31 状态：全文有效",
+        "note": "上海市税务局政策法规库明确标注“状态：全文有效”，成文/发文日期2021-12-31（网页发布时间2022-01-07；快照publish_date记为2022-01-01存在差异，已记录待快照统一）。正文仅写“每年4-6月”，未载明具体生效起始日，effective_from 独立保留 pending_verification（不以发文或发布日期推定）。",
+        "effective_dates_status": "pending_verification",
+        "effective_dates_evidence": "正文仅表述“每年4-6月，企业可登录上海‘一网通办’……”，未载明具体生效起始日或失效日。",
+        "docno_publish_note": "文号沪税发〔2021〕92号已确认；官网标注发文日期2021-12-31、网页发布时间2022-01-07（快照字段为2022-01-01，以官方发文日期为准并保留差异说明）。",
+    },
+}
+
+# Policies whose normative validity_status genuinely cannot be promoted to SQLite
+# in_force/repealed/expired/partially_modified, yet still receive explicit
+# 6-dimension field-level verification records.
+FIELD_ONLY_VERIFICATION_NOTES: dict[str, dict] = {
+    "GD-d0c519fbc46f13a301e3": {
+        "official_source_status": "confirmed",
+        "official_source_evidence": "国家税务总局广东省税务局官网政策法规库收录，原网页字节SHA-256核验通过。",
+        "text_attachment_status": "partial_needs_review",
+        "text_attachment_evidence": "正文已完整归档；附件《农产品增值税进项税额核定扣除标准汇总表（2015年第2批）.xls》含61户企业454个产品（5个工作表），已提取单元格待人工表格复核（extracted_needs_table_review）。",
+        "docno_publish_status": "confirmed",
+        "docno_publish_evidence": "文号粤国税函〔2015〕1134号，发文日期2015-12-30，发文机关广东省国家税务局。",
+        "effective_dates_status": "pending_verification",
+        "effective_dates_evidence": "正文与网页元数据均未载明具体生效起始日与截止日，不以发文日期推定。",
+        "validity_status_state": "pending_verification",
+        "validity_status_evidence": "广东省税务局原网页“有效级别:”字段为空，且属2015年第2批特定61户企业核定批复文件，未查到官方废止清单或延续确认。",
+        "historical_status": "pending_verification",
+        "historical_evidence": "仅面向名单内61户广东农产品试点纳税人，不构成普遍适用规则。",
+        "quote": "粤国税函〔2015〕1134号 发布机构: 广东省国家税务局 发文日期: 2015-12-30 有效级别: （官方页面留空）｜现将蒙牛乳制品清远有限责任公司等61户企业共454个产品扣除标准的核定结果予以下发（见附件）。",
+    },
+    "GD-SZ-DEED-2004": {
+        "official_source_status": "confirmed",
+        "official_source_evidence": "深圳市人民政府公报2004年第13期（总第383期）官方页面，原网页字节SHA-256核验通过。",
+        "text_attachment_status": "confirmed",
+        "text_attachment_evidence": "政府公报正文HTML完整归档，条款偏移与文本哈希全部通过校验。",
+        "docno_publish_status": "confirmed",
+        "docno_publish_evidence": "深财〔2004〕7号，2004-03-22，深圳市财政局。",
+        "effective_dates_status": "partial",
+        "effective_dates_evidence": "正文载明effective_from=2004-01-01；effective_to 缺少正式废止公告，保持为空。",
+        "validity_status_state": "pending_verification",
+        "validity_status_evidence": "上位法《中华人民共和国契税暂行条例》已由《契税法》替代废止，但本环境未检索到深圳市财政/税务部门针对深财〔2004〕7号的正式废止或替换公告文号，不能自行推断废止日期。",
+        "historical_status": "historical_reference_only",
+        "historical_evidence": "仅作深圳市（CN-44-SZ）2004年起历史契税征管参考，不得直接用于2025/2026所属期。",
+        "quote": "深财〔2004〕7号 深圳市财政局关于契税征收管理若干具体事项的通知 (2004年3月22日) 为贯彻执行《关于严格执行国家契税政策有关问题的通知》（深府〔2003〕230号），根据《中华人民共和国契税暂行条例》及其细则和《广东省契税实施办法》的有关规定……",
+    },
+    "GD-YJ-DBF-GUIDE-2025": {
+        "official_source_status": "confirmed",
+        "official_source_evidence": "国家税务总局广东省税务局官网“图解税收”栏目发布（来源标明广东税务微信公众号），原网页SHA-256核验通过。",
+        "text_attachment_status": "partial_needs_review",
+        "text_attachment_evidence": "原网页主内容为800×6453长图PNG，插画/截图/对话未逐字OCR人工校对。",
+        "docno_publish_status": "partial",
+        "docno_publish_evidence": "发布日期2025-07-29已确认；属图解宣传指引，无正式发文字号。",
+        "effective_dates_status": "not_applicable",
+        "effective_dates_evidence": "非规范性文件，不设定法定生效/失效日期。",
+        "validity_status_state": "guidance_only",
+        "validity_status_evidence": "属税务机关图解办税参考资料，不能等同于规范性文件法律效力，SQLite validity_status 保持 unverified。",
+        "historical_status": "guidance_reference_only",
+        "historical_evidence": "2025年广东省（不含深圳CN-44-SZ）残保金申报参考指引，具体法律依据须溯源财税〔2015〕72号等规范性文件。",
+        "quote": "广东省2025年残疾人就业保障金政策要点及申报指引 发布时间：2025-07-29 10:53:18 来源：广东税务微信公众号（当前位置：首页 > 政策文件 > 图解税收）",
+    },
 }
 
 
@@ -562,6 +745,9 @@ def _map_to_sqlite_status(
             return "in_force", True, f"baseline_official_page_header:{vo}"
         return "unverified", False, "no_explicit_official_status_recorded"
     # Expansion package
+    if pid in EXPANSION_FIELD_LEVEL_VERIFICATIONS:
+        st = EXPANSION_FIELD_LEVEL_VERIFICATIONS[pid]["status"]
+        return st, True, "expansion_field_level_official_gov_cn_verified"
     if verif_method == "manual_pending" or obs_status == "待核验":
         return "unverified", False, "manual_pending_or_missing_official_evidence"
     if obs_status == "尚未生效" or (eff_from and eff_from > as_of):
@@ -582,6 +768,238 @@ def _map_to_sqlite_status(
         return "in_force", True, "official_in_force_verified"
     return "unverified", False, "unmapped_status"
 
+
+def _extract_official_excerpt(raw_path: Path | None, clist: list[dict], cached_bytes: bytes | None = None) -> tuple[str, str]:
+    """Extract verbatim validity/effective/repeal excerpts from archived official HTML/YAML and clauses."""
+    snippets: list[str] = []
+    source_kind = ""
+    if raw_path and raw_path.is_file():
+        suffix = raw_path.suffix.lower()
+        data = cached_bytes if cached_bytes is not None else raw_path.read_bytes()
+        text = ""
+        for enc in ("utf-8", "gb18030", "gbk"):
+            try:
+                text = data.decode(enc)
+                break
+            except Exception:
+                continue
+        if text and suffix in (".html", ".htm"):
+            soup = BeautifulSoup(text, "html.parser")
+            clean = " ".join(soup.get_text(" ").split())
+            for pat in (
+                r"发布机构\s*[:：]\s*[^:：]{2,40}?\s+发文日期\s*[:：]\s*\d{4}-\d{2}-\d{2}\s+有效级别\s*[:：]\s*[^\s]{2,24}",
+                r"有效级别\s*[:：]\s*[^\s]{2,24}",
+                r"状态\s*[:：]\s*(?:全文有效|部分有效|已废止|全文失效废止|已失效|失效|无效|有效|常年有效|条款失效)[^\s]{0,20}",
+                r"(?:有效性|效力状态)\s*[:：]\s*[^\s]{2,24}",
+                r"(?:全文|部分条款)?失效废止[。；]?参见[：:][^。]{0,110}",
+                r"文号\s*[:：]\s*[^ ]{4,40}\s+发文单位\s*[:：]\s*[^ ]{2,40}\s+发文日期\s*[:：]\s*\d{4}-\d{2}-\d{2}",
+                r"成文日期\s*[:：]\s*\d{4}-\d{2}-\d{2}",
+                r"发布时间\s*[:：]\s*\d{4}-\d{2}-\d{2}",
+            ):
+                m = re.search(pat, clean)
+                if m:
+                    s = m.group(0).strip()
+                    if s and all(s not in x and x not in s for x in snippets):
+                        snippets.append(s)
+                        source_kind = "official_html_excerpt"
+                    if len(snippets) >= 2:
+                        break
+        elif text and suffix in (".yaml", ".yml"):
+            for pat in (
+                r"自\d{4}年\d{1,2}月\d{1,2}日起(?:施行|执行|实施)[^\"'\r\n]{0,40}",
+                r"自公布之日起施行[^\"'\r\n]{0,30}",
+            ):
+                m = re.search(pat, text)
+                if m:
+                    snippets.append(m.group(0).strip())
+                    source_kind = "official_yaml_excerpt"
+                    break
+
+    blob = " ".join(" ".join(c["content"].split()) for c in sorted(clist, key=lambda x: x["sort_index"]))
+    for pat in (
+        r"[^。；\n]{0,25}(?:自\s*)?(?:\d{4}年\d{1,2}月\d{1,2}日|发布之日|公布之日|印发之日|本公告发布之日)起(?:施行|执行|实施|生效|[，,]本市[^。；\n]{0,60})[^。；\n]{0,60}[。；]?",
+        r"[^。；\n]{0,20}(?:执行期限|有效期|执行至|期限为|申报年审[：:]?)[^。；\n]{0,50}\d{4}年\d{1,2}月\d{1,2}日[^。；\n]{0,30}[。；]?",
+        r"[^。；\n]{0,25}(?:同时废止|予以废止|停止执行|相应废止|全文废止|部分废止)[^。；\n]{0,80}[。；]?",
+    ):
+        m = re.search(pat, blob)
+        if m:
+            s = m.group(0).strip()
+            if s and all(s[:24] not in x for x in snippets):
+                snippets.append(s)
+                source_kind = "official_html_and_clause_excerpt" if source_kind == "official_html_excerpt" else (source_kind or "clause_verbatim_excerpt")
+            if len(snippets) >= 3:
+                break
+    return " ｜ ".join(snippets[:3]), source_kind
+
+
+def _is_generic_quote(q: str) -> bool:
+    q = (q or "").strip()
+    if not q:
+        return True
+    return any(
+        marker in q
+        for marker in (
+            "依据已归档官方页面元数据核验",
+            "依据官方页面(",
+            "依据官方来源(",
+            "SQLite入库保持unverified待人工复核",
+        )
+    )
+
+
+def _build_field_verification(
+    rec: dict,
+    *,
+    urls: list[str],
+    eff_from: str | None,
+    eff_to: str | None,
+    cov_start: str | None,
+    cov_end: str | None,
+    quote: str,
+    note: str,
+    field_only: dict | None = None,
+    exp_override: dict | None = None,
+) -> dict:
+    """Build explicit 6-dimension field-level verification status without guessing."""
+    if field_only:
+        return {
+            "official_source_authenticity": {
+                "status": field_only["official_source_status"],
+                "urls": urls,
+                "evidence": field_only["official_source_evidence"],
+            },
+            "text_attachment_completeness": {
+                "status": field_only["text_attachment_status"],
+                "clause_count": rec["clause_count"],
+                "clause_needs_review_count": rec["clause_needs_review_count"],
+                "raw_hash_verified": rec["raw_hash_verified"],
+                "clause_offsets_verified": rec["clause_offsets_verified"],
+                "evidence": field_only["text_attachment_evidence"],
+            },
+            "docno_publish_date": {
+                "status": field_only["docno_publish_status"],
+                "document_no": rec.get("document_no"),
+                "publish_date": rec.get("publish_date"),
+                "evidence": field_only["docno_publish_evidence"],
+            },
+            "effective_dates": {
+                "status": field_only["effective_dates_status"],
+                "effective_from": eff_from,
+                "effective_to": eff_to,
+                "evidence": field_only["effective_dates_evidence"],
+            },
+            "validity_status": {
+                "status": field_only["validity_status_state"],
+                "effective_state": rec.get("effective_state"),
+                "mapped_sqlite_status": rec.get("mapped_sqlite_validity_status"),
+                "evidence": field_only["validity_status_evidence"],
+            },
+            "historical_period_applicability": {
+                "status": field_only["historical_status"],
+                "coverage_start": cov_start,
+                "coverage_end": cov_end,
+                "evidence": field_only["historical_evidence"],
+            },
+        }
+
+    src_status = "confirmed" if (rec["url_is_official_https_gov"] and rec["raw_hash_verified"]) else "pending_verification"
+    if rec["raw_hash_verified"] and rec["clause_offsets_verified"]:
+        if rec["clause_needs_review_count"] == 0:
+            text_status = "confirmed"
+            text_ev = f"{rec['clause_count']}条条款偏移与原件SHA-256全部通过，无needs_review条款。"
+        else:
+            text_status = "partial_needs_review"
+            text_ev = f"{rec['clause_count']}条条款偏移与原件SHA-256全部通过，其中{rec['clause_needs_review_count']}条标注needs_review待人工复核。"
+    else:
+        text_status = "pending_verification"
+        text_ev = "原件哈希或条款字符偏移校验未全部通过。"
+
+    docno = rec.get("document_no") or (rec.get("field_backfills_preview") or {}).get("document_no")
+    pub_date = rec.get("publish_date") or (rec.get("field_backfills_preview") or {}).get("publish_date")
+    if exp_override and exp_override.get("docno_publish_note"):
+        docno_status = "confirmed"
+        docno_ev = exp_override["docno_publish_note"]
+    elif docno and pub_date:
+        docno_status = "confirmed"
+        docno_ev = f"文号={docno}，发布日期={pub_date}。"
+    elif docno or pub_date:
+        docno_status = "partial"
+        docno_ev = f"文号={docno or '缺失'}，发布日期={pub_date or '缺失'}。"
+    else:
+        docno_status = "pending_verification"
+        docno_ev = "文号与发布日期均缺失。"
+
+    if exp_override and exp_override.get("effective_dates_status"):
+        eff_status = exp_override["effective_dates_status"]
+        eff_ev = exp_override["effective_dates_evidence"]
+    elif eff_from and eff_to:
+        eff_status = "confirmed"
+        eff_ev = f"生效={eff_from}，失效/截止={eff_to}。"
+    elif eff_from:
+        eff_status = "confirmed" if rec.get("effective_state") in {"in_force", "not_yet_effective"} else "partial"
+        eff_ev = f"生效={eff_from}，截止日期={'未明确/无固定截止日' if rec.get('effective_state') in {'in_force', 'not_yet_effective'} else '待核实'}。"
+    elif eff_to:
+        eff_status = "partial"
+        eff_ev = f"失效/废止前最后有效日={eff_to}，生效起始日待核实。"
+    else:
+        eff_status = "pending_verification"
+        eff_ev = "正文/元数据未载明明确生效起始日，不以发文或发布日期推定。"
+
+    val_status = "confirmed" if rec.get("ai_verification_eligible") else "pending_verification"
+    val_ev = quote[:260] if quote else (note[:260] if note else "依据官方来源核验。")
+
+    if rec.get("effective_state") == "not_yet_effective":
+        hist_status = "confirmed"
+        hist_ev = f"尚未生效（自{eff_from}起施行），不适用于{AS_OF_DATE}及更早历史所属期。"
+    elif cov_start and cov_end:
+        hist_status = "confirmed"
+        hist_ev = f"已核验适用覆盖期：{cov_start} 至 {cov_end}。"
+    elif eff_to:
+        hist_status = "partial"
+        hist_ev = f"已知截止/废止前最后有效日为{eff_to}，起始日待核实；仅可用于对应历史期间。"
+    else:
+        hist_status = "pending_verification"
+        hist_ev = "因缺少明确生效起始日，历史适用起点独立待核实。"
+
+    return {
+        "official_source_authenticity": {
+            "status": src_status,
+            "urls": urls,
+            "evidence": "HTTPS .gov.cn官方来源且本地归档字节SHA-256核验通过。" if src_status == "confirmed" else "来源URL或本地原件校验未通过。",
+        },
+        "text_attachment_completeness": {
+            "status": text_status,
+            "clause_count": rec["clause_count"],
+            "clause_needs_review_count": rec["clause_needs_review_count"],
+            "raw_hash_verified": rec["raw_hash_verified"],
+            "clause_offsets_verified": rec["clause_offsets_verified"],
+            "evidence": text_ev,
+        },
+        "docno_publish_date": {
+            "status": docno_status,
+            "document_no": docno,
+            "publish_date": pub_date,
+            "evidence": docno_ev,
+        },
+        "effective_dates": {
+            "status": eff_status,
+            "effective_from": eff_from,
+            "effective_to": eff_to,
+            "evidence": eff_ev,
+        },
+        "validity_status": {
+            "status": val_status,
+            "effective_state": rec.get("effective_state"),
+            "mapped_sqlite_status": rec.get("mapped_sqlite_validity_status"),
+            "evidence": val_ev,
+        },
+        "historical_period_applicability": {
+            "status": hist_status,
+            "coverage_start": cov_start,
+            "coverage_end": cov_end,
+            "evidence": hist_ev,
+        },
+    }
 
 
 def _extract_date_candidates(text: str) -> dict:
@@ -855,7 +1273,10 @@ def main() -> int:
 
     # Build reproducible AI official verification payload (User Option B, strictly non-human label)
     ai_entries: list[dict] = []
+    field_only_records: list[dict] = []
     mapped_status_counts: Counter[str] = Counter()
+    quote_source_counts: Counter[str] = Counter()
+    fv_dim_counts: dict[str, Counter[str]] = {}
     for r in records:
         pid = r["policy_id"]
         pr = all_policies[pid]
@@ -876,16 +1297,25 @@ def main() -> int:
         r["ai_verification_eligible"] = eligible
         r["ai_mapping_reason"] = map_reason
         mapped_status_counts[f"{r['source_package']}:{mapped}"] += 1
-        if not eligible:
-            continue
+
+        rp_key = r.get("raw_file_path")
+        raw_fp = all_orig.get(rp_key) if rp_key else None
+        cached_bytes = file_cache.get(rp_key) if rp_key else None
+        clist = clauses_by_pid.get(pid, [])
+        extracted_quote, extracted_kind = _extract_official_excerpt(raw_fp, clist, cached_bytes=cached_bytes)
 
         backfills: dict = {}
         urls: list[str] = [r["source_url"]]
-        quote = de.get("verification_evidence_quote") or de.get("status_evidence") or ""
+        stored_quote = (de.get("verification_evidence_quote") or de.get("status_evidence") or (de.get("stop_evidence") or {}).get("quote") or "").strip()
+        quote = stored_quote
+        quote_source = "stored_date_evidence_quote" if (stored_quote and not _is_generic_quote(stored_quote)) else ""
         note = ""
         eff_from = r["effective_from"]
         eff_to = r["effective_to"]
         observed_label = r["observed_validity_status"]
+        exp_ov = EXPANSION_FIELD_LEVEL_VERIFICATIONS.get(pid)
+        field_only = FIELD_ONLY_VERIFICATION_NOTES.get(r["short_id"])
+
         if pid in BASELINE_CORE_OFFICIAL_VERIFICATIONS:
             ov = BASELINE_CORE_OFFICIAL_VERIFICATIONS[pid]
             for src_key, dst_key in (
@@ -903,7 +1333,12 @@ def main() -> int:
                     urls.append(u)
             note = ov.get("note", "")
             observed_label = observed_label or ov.get("verified_observed_status")
-            quote = quote or note
+            if extracted_quote and _is_generic_quote(quote):
+                quote = f"{extracted_quote}｜{note}" if note else extracted_quote
+                quote_source = extracted_kind or "official_html_and_clause_excerpt"
+            elif _is_generic_quote(quote):
+                quote = ov.get("quote") or note
+                quote_source = "official_gov_cn_web_check"
         elif pid in BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS:
             ov = BASELINE_EXTENDED_OFFICIAL_VERIFICATIONS[pid]
             for src_key, dst_key in (
@@ -921,14 +1356,43 @@ def main() -> int:
                     urls.append(u)
             note = ov.get("note", "")
             observed_label = observed_label or ov.get("observed")
-            quote = quote or note
+            if ov.get("quote"):
+                quote = ov["quote"]
+                quote_source = "official_gov_cn_web_check_excerpt"
+            elif extracted_quote and _is_generic_quote(quote):
+                quote = f"{extracted_quote}｜{note}" if note else extracted_quote
+                quote_source = extracted_kind or "official_html_and_clause_excerpt"
+            elif _is_generic_quote(quote):
+                quote = note
+                quote_source = "official_gov_cn_summary_note"
+        elif exp_ov:
+            for u in exp_ov.get("urls", []):
+                if u not in urls:
+                    urls.append(u)
+            note = exp_ov.get("note", "")
+            observed_label = exp_ov.get("observed") or observed_label
+            quote = exp_ov.get("quote") or extracted_quote or note
+            quote_source = "official_gov_cn_web_check_excerpt"
         elif r["source_package"] == "baseline":
             vo = (de.get("validity_observed") or "").strip()
             sa = (de.get("status_as_of") or "").strip()
             as_of_src = de.get("as_of") or AS_OF_DATE
             observed_label = observed_label or vo or sa
             note = f"依据已归档官方页面元数据核验（抓取日期 {as_of_src}：validity_observed={vo or '未标注'}，status_as_of={sa or '未标注'}）。"
-            quote = quote or (de.get("stop_evidence") or {}).get("quote") or note
+            if extracted_quote and _is_generic_quote(quote):
+                quote = extracted_quote
+                quote_source = extracted_kind
+            elif _is_generic_quote(quote):
+                quote = note
+                quote_source = "baseline_archived_metadata_note"
+        else:
+            # Expansion package: upgrade generic placeholder quotes using archived HTML/clause verbatim excerpt
+            if _is_generic_quote(quote) and extracted_quote:
+                quote = extracted_quote
+                quote_source = extracted_kind
+            elif _is_generic_quote(quote):
+                quote = note or quote
+                quote_source = "expansion_summary_note"
 
         supp = SUPPLEMENTARY_OFFICIAL_NOTICES.get(r["short_id"])
         if supp:
@@ -945,7 +1409,12 @@ def main() -> int:
                 f"已核实为官方正式发布文件，施行日期为 {eff_from}（晚于核验日 {AS_OF_DATE}），"
                 f"标记 effective_state=not_yet_effective；因 SQLite Policy.validity_status CHECK 约束无该枚举，数据库列保持 unverified。"
             )
-            quote = quote or note
+            if _is_generic_quote(quote) and extracted_quote:
+                quote = extracted_quote
+                quote_source = extracted_kind
+            elif _is_generic_quote(quote):
+                quote = note
+                quote_source = "official_gov_cn_summary_note"
         elif eff_to:
             end_kind = "fixed"
             cov_end = eff_to if eff_to <= AS_OF_DATE else AS_OF_DATE
@@ -967,6 +1436,50 @@ def main() -> int:
             if not cov_start:
                 cov_end = None
 
+        r["field_backfills_preview"] = backfills
+        if field_only and field_only.get("quote") and not eligible:
+            quote = field_only["quote"]
+            quote_source = "official_gov_cn_web_check_excerpt"
+
+        fv = _build_field_verification(
+            r,
+            urls=urls,
+            eff_from=eff_from,
+            eff_to=eff_to,
+            cov_start=cov_start,
+            cov_end=cov_end if cov_start else None,
+            quote=quote,
+            note=note,
+            field_only=field_only if not eligible else None,
+            exp_override=exp_ov,
+        )
+        r["field_verification"] = fv
+        r["quote_source"] = quote_source or "unknown"
+        for dim, payload in fv.items():
+            fv_dim_counts.setdefault(dim, Counter())[payload["status"]] += 1
+
+        if not eligible:
+            field_only_records.append({
+                "policy_id": pid,
+                "short_id": r["short_id"],
+                "source_package": r["source_package"],
+                "title": r["title"],
+                "file_sha256": r["file_sha256"],
+                "mapped_validity_status": "unverified",
+                "effective_state": (field_only or {}).get("validity_status_state", "pending_verification"),
+                "source_url": urls[0],
+                "official_evidence_urls": urls,
+                "quote": quote,
+                "quote_source": quote_source or "unknown",
+                "field_verification": fv,
+                "reviewed_by": REVIEWER_LABEL,
+                "is_human_review": False,
+                "authorized_by": AUTHORIZED_BY,
+                "verified_on": AS_OF_DATE,
+            })
+            continue
+
+        quote_source_counts[quote_source or "unknown"] += 1
         ai_entries.append({
             "policy_id": pid,
             "short_id": r["short_id"],
@@ -985,8 +1498,10 @@ def main() -> int:
             "source_url": urls[0],
             "official_evidence_urls": urls,
             "quote": quote or note or f"依据官方来源({urls[0]})原文核验。",
+            "quote_source": quote_source or "unknown",
             "note": note,
             "supplementary_notice": supp,
+            "field_verification": fv,
             "reviewed_by": REVIEWER_LABEL,
             "is_human_review": False,
             "authorized_by": AUTHORIZED_BY,
@@ -997,24 +1512,29 @@ def main() -> int:
     ai_status_counts = dict(sorted(Counter(e["mapped_validity_status"] for e in ai_entries).items()))
     ai_state_counts = dict(sorted(Counter(e["effective_state"] for e in ai_entries).items()))
     all_state_counts = dict(sorted(Counter(r["effective_state"] for r in records).items()))
+    fv_summary = {dim: dict(sorted(cnt.items())) for dim, cnt in sorted(fv_dim_counts.items())}
     ai_payload = {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
         "as_of_date": AS_OF_DATE,
         "reviewer": REVIEWER_LABEL,
         "is_human_review": False,
         "authorized_by": AUTHORIZED_BY,
-        "purpose": "用户明确授权（选项B）后生成的官方来源AI核验叠加包；不修改只读快照 data/public-policy/ 与 data/policy-expansion/，不冒充人工审核，可通过 scripts/apply_ai_policy_verification.py 幂等写入指定 SQLite 数据库。尚未生效文件显式标记 effective_state=not_yet_effective。",
+        "purpose": "用户明确授权（选项B）后生成的官方来源AI核验叠加包（v2，含6维分字段确认机制与原文摘录quote_source）；不修改只读快照 data/public-policy/ 与 data/policy-expansion/，不冒充人工审核，可通过 scripts/apply_ai_policy_verification.py 幂等写入指定 SQLite 数据库。尚未生效文件显式标记 effective_state=not_yet_effective。",
         "summary": {
             "total_eligible": len(ai_entries),
+            "field_only_records_count": len(field_only_records),
             "expansion_eligible": sum(1 for e in ai_entries if e["source_package"] == "expansion"),
             "baseline_eligible": sum(1 for e in ai_entries if e["source_package"] == "baseline"),
             "by_effective_state": ai_state_counts,
             "by_mapped_validity_status": ai_status_counts,
             "by_package_and_status": dict(sorted(mapped_status_counts.items())),
             "field_backfill_policies": sum(1 for e in ai_entries if e["field_backfills"]),
+            "quote_source_counts": dict(sorted(quote_source_counts.items())),
+            "field_verification_summary_all_251": fv_summary,
         },
         "entries": ai_entries,
+        "field_only_verified_records": field_only_records,
     }
     AI_VERIF_OUT.write_text(json.dumps(ai_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -1022,7 +1542,7 @@ def main() -> int:
         "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
         "branch": "policy-verification",
         "base_commit": "8c9c4fe",
-        "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（reviewed_by=ai-official-source-verification，绝不冒充人工审核）。尚未生效文件另以 effective_state=not_yet_effective 显式标记。",
+        "review_boundary": "快照文件 data/public-policy/ 与 data/policy-expansion/ 内 SQLite Policy.validity_status 保持 unverified 以兼容仓库测试与基线约定；经用户明确授权（选项B），已对照官方 .gov.cn 文档生成非人工核验包 data/policy-expansion/ai_official_verification.json（v2，含6维分字段核验与原文摘录，reviewed_by=ai-official-source-verification，绝不冒充人工审核）。尚未生效文件另以 effective_state=not_yet_effective 显式标记。",
         "summary": {
             "total_policies_verified": len(records),
             "baseline_count": len(base["tables"]["Policy"]),
@@ -1035,8 +1555,11 @@ def main() -> int:
             "mapped_sqlite_validity_by_package": dict(sorted(mapped_status_counts.items())),
             "by_effective_state": all_state_counts,
             "ai_verification_eligible_count": len(ai_entries),
+            "field_only_verified_count": len(field_only_records),
             "ai_verification_by_status": ai_status_counts,
             "ai_verification_by_effective_state": ai_state_counts,
+            "quote_source_counts": dict(sorted(quote_source_counts.items())),
+            "field_verification_summary_all_251": fv_summary,
             "verification_tier_by_package": dict(sorted(tier_counts.items())),
             "observed_validity_by_package": dict(sorted(obs_counts.items())),
             "field_gaps_by_package": dict(sorted(gap_counts.items())),
@@ -1048,14 +1571,15 @@ def main() -> int:
             "baseline_core_official_web_verified_count": len(BASELINE_CORE_OFFICIAL_VERIFICATIONS),
         },
         "unconfirmed_or_pending_policies": unconfirmed,
+        "field_only_verified_records": field_only_records,
         "enterprise_rule_verification": rule_checks,
         "policies": records,
     }
     OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(out["summary"], ensure_ascii=False, indent=2))
-    print("\nUNCONFIRMED / MANUAL PENDING:")
-    for u in unconfirmed:
-        print(f"  [{u['source_package']}] {u['policy_id'].split(':')[0]} | {u['title'][:40]} | {u['reasons']}")
+    print("\nFIELD-ONLY VERIFIED (validity_status stays SQLite unverified):")
+    for fo in field_only_records:
+        print(f"  [{fo['source_package']}] {fo['short_id']} | {fo['effective_state']} | {fo['title'][:40]}")
     return 0
 
 
