@@ -196,16 +196,16 @@ def _entries(settings, db):
     for entry in entries:
         entry['usages'] = selected_usages(entry['usage'])
     priority = {row['credential_id']: row['sort_order'] for row in db.execute('SELECT * FROM ai_key_priority')}
+    for entry in entries:
+        entry['_priority'] = priority.get(credential_id(entry['settings']))
     if priority:
         entries.sort(key=lambda entry: priority.get(credential_id(entry['settings']), float('inf')))
-    else:
-        # Preserve dedicated-before-shared routing until an administrator sets an order.
-        entries.sort(key=lambda entry: entry['usage'] == 'all')
     return entries
 
 
 def order_revision(items):
-    snapshot = [(ai_probes.identity(item['settings']), item['revision']) for item in items]
+    snapshot = [(index, ai_probes.identity(item['settings']), item['revision'], item.get('_priority'))
+                for index, item in enumerate(items)]
     return hashlib.sha256(json.dumps(snapshot).encode()).hexdigest()
 
 
@@ -244,8 +244,11 @@ def apply(settings, store=None, *, usage='all'):
     with store.connect() as db:
         items = _entries(settings, db)
         valid = {ai_probes.identity(entry['settings']) for entry in items if _reasoning_valid(db, entry['settings'])}
+        has_priority = db.execute('SELECT 1 FROM ai_key_priority LIMIT 1').fetchone() is not None
     candidates = [entry for entry in items
                   if (in_pool(entry['settings'], settings) if entry['usage'] == 'all' else usage in entry['usages'])]
+    if not has_priority:
+        candidates.sort(key=lambda entry: entry['usage'] == 'all')
     selected = candidates[0]['settings'] if candidates else settings
     keys = tuple(dict.fromkeys(entry['settings'].api_key for entry in candidates
                               if same_profile(entry['settings'], selected) and ai_probes.identity(entry['settings']) in valid))
