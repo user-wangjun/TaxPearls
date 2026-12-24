@@ -918,7 +918,7 @@ for (const match of fs.readFileSync("webapp/static/index.html", "utf8").matchAll
       $:id=>views.find(view=>view.id===id),
       document:{querySelectorAll:selector=>selector===".panel"?views:buttons},
       noticeRequest:0, settingsRequest:0, ruleEditorRequest:0, adminRequest:0, ruleCatalogRequest:0,
-      panelLoadRequest:0,pendingPanelMessage:null,workspacePanelReady:()=>true,lastResult:null,
+      panelLoadRequest:0,pendingPanelMessage:null,pendingPanelReads:null,startPanelReads:()=>({read:async()=>[]}),workspacePanelReady:()=>true,lastResult:null,
       aiKeyProbes:{load(){calls.push("loadAIKeys");},reset(){}},
       retrievalChecks:{load(){calls.push("loadRetrievalChecks");},reset(){}},
       refreshAIStatus(){calls.push("ai");},refreshAuditClients(){calls.push("clients");},enterpriseMaterials:{refresh(){calls.push("materials");}},coreInputs:{refresh(){return Promise.resolve();}}};
@@ -1765,10 +1765,24 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
     document:{createTextNode:text=>text},prepareWorkspacePanel:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),
     switchPanel:id=>switched.push(id),showError:message=>errors.push(message)};
   vm.createContext(navigation);
-  vm.runInContext(source.slice(source.indexOf('function deferWorkspacePanel('),source.indexOf('function switchPanel(')),navigation);
+  const reads=[];
+  Object.assign(navigation,{AbortController,isCampusUser:()=>false,pendingPanelReads:null,
+    api:async(url,{signal})=>{reads.push({url,signal});return [];}});
+  vm.runInContext(source.slice(source.indexOf('function startPanelReads('),source.indexOf('function switchPanel(')),navigation);
+  navigation.currentUser.role="org_admin";
+  const upload=navigation.startPanelReads("uploadPanel");
+  await Promise.all([upload.read("/api/clients"),upload.read("/api/enterprise/materials/config")]);
+  assert.equal(reads.length,5);
+  assert.equal(new Set(reads.map(item=>item.url)).size,5);
+  reads.length=0;
   navigation.deferWorkspacePanel('knowledgePanel',1,'owner');
+  assert.equal(reads.length,1);
+  await Promise.resolve();
+  assert.equal(reads.length,5);
+  assert.ok(reads[0].url.includes("preview=1"));
   navigation.panelLoadRequest=2;navigation.deferWorkspacePanel('knowledgePanel',2,'owner');
   pending[0].resolve();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(reads[0].signal.aborted,true);
   assert.equal(switched.length,0);assert.equal(panel.inert,true,'Older loads cannot unlock the newer loading view');
   navigation.preparedPanels.add('knowledgePanel');pending[1].resolve();await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(switched,['knowledgePanel']);assert.equal(panel.inert,false);

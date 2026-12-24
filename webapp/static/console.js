@@ -82,14 +82,15 @@ function rememberWorkspacePanel(id) {
 }
 
 // Module preparation is shared by navigation and the embedded university workspace.
-const preparedPanels = new Set(["dashboardPanel", "notificationPanel", "userSettingsPanel", "orgReportPanel"]);
+const preparedPanels = new Set(["dashboardPanel", "notificationPanel", "userSettingsPanel", "orgReportPanel", "historyPanel"]);
 const panelPreparations = new Map();
 let panelLoadRequest = 0;
 let pendingPanelMessage = null;
+let pendingPanelReads = null;
 const panelLoadTickets = new WeakMap();
 const materialScripts = ["core-inputs.js", "enterprise.js"];
 const panelScripts = {
-  uploadPanel: materialScripts, auditPanel: materialScripts, historyPanel: materialScripts,
+  uploadPanel: materialScripts, auditPanel: materialScripts,
   knowledgePanel: [...materialScripts, "policy-source.js", "graph.js", "rule-bindings.js", "knowledge-retrieval.js"],
   trainingPanel: ["mistake-book.js", "classroom.js", "training-ai-coach.js", "training-tasks.js",
     "training-submission-ui.js", "teaching-case-ui.js"],
@@ -99,9 +100,10 @@ const panelScripts = {
   retrievalChecksPanel: ["retrieval-checks.js"]
 };
 const panelVersions = {
-  "core-inputs.js":"20261221-review-chat", "enterprise.js":"20261207-financial-alignment",
-  "knowledge-retrieval.js":"20261221-review-chat", "graph.js":"20261221-review-chat",
-  "ai-keys.js":"20261210-ai-protocols"
+  "core-inputs.js":"20261224-panel-load", "enterprise.js":"20261224-panel-load",
+  "knowledge-retrieval.js":"20261224-panel-load", "graph.js":"20261224-panel-load",
+  "retrieval-checks.js":"20261224-panel-load",
+  "ai-keys.js":"20261224-key-load"
 };
 function panelScriptURL(name) {
   return "/" + name + "?v=" + (panelVersions[name] || "20261029-teaching-names-12");
@@ -166,6 +168,60 @@ function prepareWorkspacePanel(id) {
 }
 // The admin shell is interactive immediately. Only member controls depend on member-links.
 function workspacePanelReady(id) { return id === "adminPanel" || preparedPanels.has(id); }
+function startAIKeyCatalog(api) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  // The request can finish before the panel script has loaded.
+  const result = api("/api/admin/ai-keys", {signal:controller.signal})
+    .then(data => ({data}), error => ({error}))
+    .finally(() => clearTimeout(timer));
+  return {controller, result};
+}
+// One navigation only. No data is fetched on hover or shared with later visits.
+function startPanelReads(id) {
+  const controller = new AbortController(), requests = new Map();
+  function read(url) {
+    if (!requests.has(url)) {
+      const promise = api(url, {signal:controller.signal});
+      // A script may fail or navigation may change before any consumer attaches.
+      promise.catch(()=>{});
+      requests.set(url, promise);
+    }
+    return requests.get(url);
+  }
+  if (id === "uploadPanel") {
+    read("/api/materials/config");
+    if (["org_admin","accountant"].includes(currentUser.role)) {
+      read("/api/clients");
+      read("/api/enterprise/materials/config");
+      read("/api/enterprise/materials");
+      read("/api/enterprise/input-tasks");
+    }
+  } else if (id === "knowledgePanel" && !isCampusUser()) {
+    const preview = read(knowledgeGraphURL());
+    const business = ["org_admin","accountant"].includes(currentUser.role);
+    // The catalog and preview both synchronize rules. Avoid competing for the writer.
+    preview.then(()=>{
+      if(controller.signal.aborted)return;
+      read("/api/knowledge/checks");
+      read("/api/knowledge/retrieval/status?include_context=false");
+      read("/api/knowledge/corpus/status");
+      if (business) read("/api/enterprise/input-tasks?include_checks=true");
+    },()=>{});
+  } else if (id === "retrievalChecksPanel" && currentUser.role === "platform_admin") {
+    read("/api/platform/retrieval-checks");
+  } else if (id === "auditPanel") {
+    read("/api/dashboard?company=&page_size=1");
+    if (!lastResult && !auditCompanyKey) read("/api/archive?page=1&page_size=1");
+  } else if (id === "trainingPanel") {
+    for (const path of ["/api/assignments","/api/classes","/api/papers"]) read(path);
+  }
+  return {controller, read};
+}
+function knowledgeGraphURL() {
+  const initial = ["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"].every(key=>!$(key).value);
+  return "/api/knowledge/graph"+(initial?"?initial=1&preview=1":"");
+}
 function deferWorkspacePanel(id, request, owner) {
   const panel = $(id);
   const message = el("p", "muted panel-loading", "正在加载页面组件…");
@@ -175,9 +231,16 @@ function deferWorkspacePanel(id, request, owner) {
   panel.before(message);
   panel.inert = true;
   panel.setAttribute("aria-busy", "true");
+  const catalog = id === "aiKeysPanel" && currentUser?.role === "platform_admin" ? startAIKeyCatalog(api) : null;
+  const reads = catalog || startPanelReads(id);
+  pendingPanelReads = reads;
   prepareWorkspacePanel(id).then(() => {
-    if (request === panelLoadRequest && currentUser?.id === owner) switchPanel(id);
+    if (pendingPanelReads === reads) pendingPanelReads = null;
+    if (request === panelLoadRequest && currentUser?.id === owner) switchPanel(id, catalog, reads.read);
+    else reads.controller.abort();
   }).catch(error => {
+    if (pendingPanelReads === reads) pendingPanelReads = null;
+    reads.controller.abort();
     if (request !== panelLoadRequest || currentUser?.id !== owner) return;
     showError(error.message);
     const retry=el("button", "btn re", "重试加载");
@@ -194,7 +257,7 @@ function deferWorkspacePanel(id, request, owner) {
   });
 }
 
-function switchPanel(id) {
+function switchPanel(id, catalog = null, read) {
   if (!currentUser) return;
   if (currentUser.workspace === "university") { universityWorkspace.choose(({userSettingsPanel:"settings",trainingPanel:"tasks",knowledgePanel:"knowledge"})[id] || "home"); return; }
   if (!canOpenWorkspacePanel(id)) id = defaultWorkspacePanel();
@@ -205,7 +268,9 @@ function switchPanel(id) {
   if (id !== "adminPanel") adminRequest++;
   if (id !== "knowledgePanel") { ruleEditorRequest++; ruleCatalogRequest++; }
   const request = ++panelLoadRequest;
+  pendingPanelReads?.controller.abort(); pendingPanelReads = null;
   pendingPanelMessage?.remove(); pendingPanelMessage = null;
+  if (id !== "aiKeysPanel") aiKeyProbes?.reset();
   if (!workspacePanelReady(id)) {
     document.querySelectorAll(".panel").forEach(n => n.classList.toggle("active", n.id === id));
     document.querySelectorAll("#nav [data-panel]").forEach(n => n.classList.toggle("active", n.dataset.panel === id));
@@ -213,27 +278,32 @@ function switchPanel(id) {
     deferWorkspacePanel(id, request, currentUser.id);
     return;
   }
-  if (id === "uploadPanel") { refreshAIStatus(); refreshAuditClients(); enterpriseMaterials.refresh(); coreInputs.refresh().catch(err=>showError(err.message)); }
+  if (id === "uploadPanel") {
+    read ??= startPanelReads(id).read;
+    refreshAIStatus(read,request);
+    refreshAuditClients(read,request);
+    enterpriseMaterials.refresh({read});
+    coreInputs.refresh({read}).catch(err=>{if(request===panelLoadRequest)showError(err.message);});
+  }
   document.querySelectorAll(".panel").forEach((n) => n.classList.toggle("active", n.id === id));
   document.querySelectorAll("#nav [data-panel]").forEach((n) => n.classList.toggle("active", n.dataset.panel === id));
   rememberWorkspacePanel(id);
   if (id === "historyPanel") loadHistory();
   if (id === "notificationPanel") loadNotifications();
   if (id === "userSettingsPanel") loadUserSettings();
-  if (id === "trainingPanel") loadAssignments();
+  if (id === "trainingPanel") loadAssignments({read});
   if (id === "examPanel") openTeachingWorkspace();
   if (id === "adminPanel") loadAdmin();
-  if (id === "retrievalChecksPanel") retrievalChecks.load();
+  if (id === "retrievalChecksPanel") retrievalChecks.load(read);
   else retrievalChecks?.reset();
-  if (id === "aiKeysPanel") aiKeyProbes.load();
-  else aiKeyProbes?.reset();
+  if (id === "aiKeysPanel") aiKeyProbes.load(catalog);
   if (id === "dashboardPanel") loadDashboard();
   if (id === "auditPanel") {
-    loadAuditCompanies(request);
-    if (!lastResult) loadLatestAudit(request);
+    loadAuditCompanies(request, read);
+    if (!lastResult) loadLatestAudit(request, read);
   }
   if (id === "orgReportPanel") loadOrgOverview();
-  if (id === "knowledgePanel") { loadKnowledge(); loadGraphRules(); }
+  if (id === "knowledgePanel") { loadKnowledge({read}); loadGraphRules(); }
 }
 
 /* ---------- 多材料上传与 PDF 核对 ---------- */
@@ -242,17 +312,17 @@ let materialDraft = null, materialCards = [], originalUrls = [];
 let materialRequest = 0;
 let coreInputs = null, retrievalChecks = null, enterpriseMaterials = null;
 function materialCurrent(request,owner){return request===materialRequest&&currentUser?.id===owner;}
-async function refreshAIStatus() {
-  try { const status = await api("/api/materials/config"); $("aiStatus").textContent = status.message; }
-  catch(err) { $("aiStatus").textContent = "AI 配置状态不可用：" + err.message; }
+async function refreshAIStatus(read, request) {
+  try { const status = await read("/api/materials/config"); if(request===panelLoadRequest) $("aiStatus").textContent = status.message; }
+  catch(err) { if(request===panelLoadRequest) $("aiStatus").textContent = "AI 配置状态不可用：" + err.message; }
 }
-async function refreshAuditClients() {
+async function refreshAuditClients(read, request) {
   const field=$("auditClientField"),select=$("uploadCompanyMode");
   if(!currentUser || !["org_admin","accountant"].includes(currentUser.role)){field.style.display="none";return;}
   field.style.display="block";
   try {
-    const owner=currentUser.id,clients=await api("/api/clients"),preferred=selectedClientId||select.value;
-    if(currentUser?.id!==owner)return;
+    const owner=currentUser.id,clients=await read("/api/clients"),preferred=selectedClientId||select.value;
+    if(currentUser?.id!==owner||request!==panelLoadRequest)return;
     const group=$("uploadClientGroup");
     group.replaceChildren();
     for(const client of clients){const o=el("option",null,client.name+" · "+client.taxpayer_id);o.value=client.id;group.append(o);}
@@ -260,7 +330,7 @@ async function refreshAuditClients() {
     if(clients.some(client=>client.id===preferred))select.value=preferred;else select.value="new";
     selectedClientId=select.value==="new"?"":select.value;
     await enterpriseMaterials.selectClient(selectedClientId);
-  } catch(err){showError(err.message);}
+  } catch(err){if(request===panelLoadRequest)showError(err.message);}
 }
 $("uploadCompanyMode").addEventListener("change",()=>{selectedClientId=$("uploadCompanyMode").value==="new"?"":$("uploadCompanyMode").value;});
 function clearMaterials() {
@@ -434,13 +504,13 @@ function showAuditEntry(status, label, onClick) {
   actions.append(button);
 }
 
-async function loadAuditCompanies(request = panelLoadRequest) {
+async function loadAuditCompanies(request = panelLoadRequest, read = api) {
   const owner = currentUser?.id;
   const current = () => request === panelLoadRequest && currentUser?.id === owner;
   const retry = $("auditCompanyRetry");
   retry.hidden = true;
   try {
-    const {companies} = await api("/api/dashboard?company=&page_size=1");
+    const {companies} = await read("/api/dashboard?company=&page_size=1");
     if (!current()) return;
     const select = $("auditCompany");
     const placeholder = new Option(companies.length ? "选择企业" : "暂无企业", "");
@@ -471,15 +541,15 @@ $("auditCompany").onchange = () => {
   loadLatestAudit();
 };
 
-async function loadLatestAudit(request = panelLoadRequest) {
+async function loadLatestAudit(request = panelLoadRequest, read = api) {
   const owner = currentUser?.id;
   const company = auditCompanyKey, detailRequest = ++auditDetailRequest;
   const current = () => request === panelLoadRequest && detailRequest === auditDetailRequest && currentUser?.id === owner;
   showAuditEntry("正在读取最近一次审计…");
   try {
     const result = company
-      ? await api("/api/dashboard?" + new URLSearchParams({company, page_size:"1"}))
-      : await api("/api/archive?page=1&page_size=1");
+      ? await read("/api/dashboard?" + new URLSearchParams({company, page_size:"1"}))
+      : await read("/api/archive?page=1&page_size=1");
     if (!current()) return;
     const latest = company ? result.records[0] : result.items[0];
     if (!latest) {
@@ -1508,7 +1578,7 @@ $("riskChangeFilter").onchange = renderRiskChanges;
 $("riskBaselineOpen").onclick = () => openRiskBaseline();
 $("snapshotBack").onclick = () => { if (snapshotReturn) renderResult(snapshotReturn); };
 
-let orgOverview = null, orgOverviewRequest = 0, orgSelectedClients = new Set();
+let orgOverview = null, orgOverviewRequest = 0, orgReportsRequest = 0, orgSelectedClients = new Set();
 // Use a dedicated entry, leaving the existing single-client workspace intact.
 const orgReportNav = el("button","org-report-nav"); orgReportNav.dataset.panel = "orgReportPanel";
 orgReportNav.setAttribute("aria-label","机构总览"); orgReportNav.title = "机构总览";
@@ -1550,18 +1620,22 @@ function updateOrgSelection() {
   $("orgReportSummary").textContent=orgSummary(selected);$("orgReportWarnings").textContent=orgWarnings(selected);
 }
 async function loadOrgOverview() {
-  const request=++orgOverviewRequest;
+  const request=++orgOverviewRequest, owner=currentUser?.id;
+  const current=()=>request===orgOverviewRequest && owner===currentUser?.id;
+  const reports=loadOrgReports().catch(error=>{
+    if(current()) $("orgReportSaved").textContent="读取已保存报告失败："+error.message;
+  });
   orgOverview=null; orgSelectedClients.clear(); $("orgReportClients").textContent="";
   $("orgReportCreate").disabled=true; $("orgReportStatus").textContent="正在读取机构总览……";
   try {
     const data=await api("/api/org/overview?period="+encodeURIComponent($("orgReportPeriod").value));
-    if (request!==orgOverviewRequest) return;
+    if (!current()) return;
     orgOverview=data; orgSelectedClients=new Set(data.rows.map(row=>row.client_id));
-    const select=$("orgReportPeriod"), current=select.value; select.replaceChildren();
+    const select=$("orgReportPeriod"), period=select.value; select.replaceChildren();
     const latest=el("option",null,"各客户最新业务期间"); latest.value=""; select.append(latest);
     for(const p of data.available_periods) { const option=el("option",null,p.label); option.value=p.value; select.append(option); }
-    if(current && !data.available_periods.some(p=>p.value===current)) { const option=el("option",null,current);option.value=current;select.append(option); }
-    select.value=current;
+    if(period && !data.available_periods.some(p=>p.value===period)) { const option=el("option",null,period);option.value=period;select.append(option); }
+    select.value=period;
     $("orgReportSummary").textContent=orgSummary(data); $("orgReportWarnings").textContent=orgWarnings(data);
     for(const row of data.rows) {
       const card=el("div","data-item"), label=el("label"), check=el("input"); check.type="checkbox"; check.checked=true;
@@ -1572,11 +1646,16 @@ async function loadOrgOverview() {
       $("orgReportClients").append(card);
     }
     if(!data.rows.length) $("orgReportClients").textContent="暂无客户档案，请在管理中建立客户。";
-    updateOrgSelection(); await loadOrgReports();
-  } catch(e) { if(request===orgOverviewRequest) { $("orgReportSummary").textContent="";$("orgReportWarnings").textContent="";$("orgReportStatus").textContent="读取失败："+e.message; } }
+    updateOrgSelection();
+  } catch(e) { if(current()) { $("orgReportSummary").textContent="";$("orgReportWarnings").textContent="";$("orgReportStatus").textContent="读取失败："+e.message; } }
+  await reports;
 }
 async function loadOrgReports() {
-  const rows=await api("/api/org/reports"), box=$("orgReportSaved"); box.textContent="";
+  const request=++orgReportsRequest, owner=currentUser?.id, box=$("orgReportSaved");
+  box.textContent="正在读取已保存报告……";
+  const rows=await api("/api/org/reports");
+  if(request!==orgReportsRequest || owner!==currentUser?.id)return;
+  box.textContent="";
   for(const row of rows) { const card=el("div","data-item"), open=el("button",null,"查看汇总快照");
     card.append(el("div",null,`TP-ORG-${row.id.slice(0,12).toUpperCase()} · ${row.created_at}`),open);
     open.onclick=async()=>{try{showOrgReport(await api("/api/org/reports/"+encodeURIComponent(row.id)));}catch(e){showError(e.message);}};box.append(card);
@@ -1703,7 +1782,16 @@ function renderArchivedCheck(row) {
     `归档于 ${row.audited_at} · 检查任务 · 归档报告 V${row.report_version}`));
   const open = el("button", "btn re", "查看归档任务");
   open.type = "button";
-  open.onclick = async () => { if (await coreInputs.openTask(row.id)) switchPanel("uploadPanel"); };
+  open.onclick = async () => {
+    const owner=currentUser?.id, request=panelLoadRequest;
+    const valid=()=>currentUser?.id===owner && request===panelLoadRequest;
+    open.disabled=true;
+    try {
+      await prepareWorkspacePanel("uploadPanel");
+      if (valid() && await coreInputs.openTask(row.id) && valid()) switchPanel("uploadPanel");
+    } catch(error) { if(valid()) showError(error.message); }
+    finally { open.disabled=false; }
+  };
   actions.append(open);
   const reportURL = `/api/enterprise/input-tasks/${encodeURIComponent(row.id)}/reports/${row.report_version}`;
   for (const [format, label] of [["html", "查看归档报告"], ["pdf", "下载归档 PDF"]]) {
@@ -1821,12 +1909,12 @@ function updateExerciseDeadline(a) {
   $("btnSubmitExercise").disabled=!a.can_submit || !!expired || !!window.tpSubmissionUI?.blocksSubmit?.(a.id);
   if(a.deadline_at && !expired)exerciseDeadlineTimer=setTimeout(()=>{if(openAssignmentId===a.id)updateExerciseDeadline(a);},Math.min(60000,Math.max(100,Date.parse(a.deadline_at)-Date.now())));
 }
-async function loadAssignments({throwOnError=false}={}) {
+async function loadAssignments({throwOnError=false,read=api}={}) {
   const request=++trainingLoadRequest,uid=currentUser?.id,isTeacher=currentUser?.role==="teacher";
   classroomUI.invalidatePending();
   try {
     const [rows,classes,papers,students,audits,submissions,courses]=await Promise.all([
-      api("/api/assignments"),api("/api/classes"),api("/api/papers"),
+      read("/api/assignments"),read("/api/classes"),read("/api/papers"),
       isTeacher?api("/api/classes/students"):[],isTeacher?api(currentUser.org_type==="university"?"/api/teaching/cases":"/api/audits"):[],isTeacher?api("/api/submissions"):[],isTeacher&&currentUser.org_type==="university"?api("/api/teaching/courses"):[],
       window.tpTrainingTasks?.refresh({throwOnError})
     ]);
@@ -2283,8 +2371,10 @@ async function loadMembers(refreshOrganizations=false){
   clearMemberInvitations();
   $("userList").textContent="";$("memberQuotaEditor").hidden=true;
   try{
+    const controls=prepareWorkspacePanel("adminPanel");
+    controls.catch(()=>{}); // The organization request may finish after the script fails.
     if(refreshOrganizations){
-      const [organizations]=await Promise.all([api("/api/members/organizations"),prepareWorkspacePanel("adminPanel")]);
+      const organizations=await api("/api/members/organizations");
       if(request!==memberRequest||currentUser?.id!==uid)return;
       const selected=$("memberOrg").value;$("memberOrg").textContent="";
       for(const org of organizations){const option=el("option",null,org.name+" · "+org.org_id);option.value=org.org_id;$("memberOrg").append(option);}
@@ -2295,7 +2385,7 @@ async function loadMembers(refreshOrganizations=false){
     if(!org){$("memberQuotaStatus").textContent="暂无已开户机构；请先签发创始码，由持码人完成邮箱验证与开户。";return;}
     const [result,invites]=await Promise.all([
       api("/api/members/"+encodeURIComponent(org)),api("/api/members/"+encodeURIComponent(org)+"/invitations"),
-      prepareWorkspacePanel("adminPanel")
+      controls
     ]);
     if(request!==memberRequest||!memberCurrent(uid,org))return;
     memberSnapshot={...result,invitations:invites};renderMemberInvitations(invites,uid,org);

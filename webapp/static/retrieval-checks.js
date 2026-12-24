@@ -125,7 +125,7 @@ function createRetrievalChecks({api,el,$,user,active}) {
     try{
       const row=await api(base+"/"+encodeURIComponent(id));
       if(!valid(ticket,owner)||busy)return;
-      if(!["queued","running"].includes(row.status))return load(row);
+      if(!["queued","running"].includes(row.status))return load(api,row);
       renderProgress(row);
       timer=setTimeout(()=>follow(id,ticket,owner),200);
     }catch(error){
@@ -134,13 +134,13 @@ function createRetrievalChecks({api,el,$,user,active}) {
       timer=setTimeout(()=>load(),1000);
     }
   }
-  async function load(finished=null){
+  async function load(read=api,finished=null){
     if(busy)return;
     clearTimeout(timer);
     if(user()?.role!=="platform_admin"||!active()){reset();return;}
     const ticket=++epoch,owner=user().id;root.hidden=false;
     try{
-      const data=await api(base);if(!valid(ticket,owner))return;
+      const data=await read(base);if(!valid(ticket,owner))return;
       const previous=snapshot?.history?.find(row=>!["queued","running"].includes(row.status))?.id;
       render(data);
       const latest=data.history.find(row=>!["queued","running"].includes(row.status));

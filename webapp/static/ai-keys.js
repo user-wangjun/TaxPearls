@@ -2,6 +2,7 @@
 
 function createAIKeyProbes({api, el, $, user}) {
   let revision = 0;
+  let pendingCatalog = null;
   let adding = false;
   let editing = null, editorEpoch = 0, defaults = {};
   const billingProtocols = new Set(["aliyun", "baidu", "tencent", "volcengine"]);
@@ -312,6 +313,10 @@ function createAIKeyProbes({api, el, $, user}) {
   function reset() {
     closeProviderMenus();
     revision++;
+    pendingCatalog?.controller.abort();
+    pendingCatalog = null;
+    $("btnRefreshAIKeys").disabled = false;
+    $("aiKeyCards").inert = false;
     $("aiKeyCards").replaceChildren();
     billingSection.hidden = true;
     billingAccounts.replaceChildren();
@@ -471,17 +476,32 @@ function createAIKeyProbes({api, el, $, user}) {
     });
   }
 
-  async function load() {
+  async function load(catalog = null, refreshing = false) {
     if (user()?.role !== "platform_admin") return;
     const token = ++revision, owner = user().id;
+    pendingCatalog?.controller.abort();
+    const cards = $("aiKeyCards"), refresh = $("btnRefreshAIKeys");
+    const keepCards = refreshing && cards.children.length > 0;
+    refresh.disabled = true;
+    cards.inert = true;
     $("aiTemporaryKey").value = ""; $("aiTemporaryResult").replaceChildren();
     billingSection.hidden = true;
     billingAccounts.replaceChildren();
     clearBillingInputs("aiTemporary");
-    $("aiKeyStatus").textContent = "正在读取密钥配置…"; $("aiKeyCards").replaceChildren();
+    $("aiKeyStatus").textContent = keepCards ? "正在刷新，当前显示上次读取的配置…" : "正在读取密钥配置…";
+    if (!keepCards) cards.replaceChildren();
     try {
-      const data = await api("/api/admin/ai-keys");
+      // A tab opened before the update can still have the previous console script.
+      const request = catalog || globalThis.startAIKeyCatalog?.(api);
+      pendingCatalog = request;
+      const {data, error} = request ? await request.result : {data:await api("/api/admin/ai-keys")};
       if (!current(token, owner)) return;
+      if (request?.controller.signal.aborted) throw new Error("读取密钥配置超时，请点击刷新重试。");
+      if (error) throw error;
+      cards.replaceChildren();
+      cards.inert = false;
+      refresh.disabled = false;
+      pendingCatalog = null;
       defaults = data;
       refreshPresets();
       temporaryAddress();
@@ -594,9 +614,16 @@ function createAIKeyProbes({api, el, $, user}) {
         while (current(token, owner) && balanceQueries.length) await balanceQueries.shift()();
       };
       await Promise.all(Array.from({length:Math.min(4, balanceQueries.length)}, nextBalance));
-    } catch (err) { if (current(token, owner)) $("aiKeyStatus").textContent = err.message; }
+    } catch (err) {
+      if (!current(token, owner)) return;
+      pendingCatalog = null;
+      cards.replaceChildren();
+      cards.inert = false;
+      refresh.disabled = false;
+      $("aiKeyStatus").textContent = err.message;
+    }
   }
-  $("btnRefreshAIKeys").addEventListener("click", load);
+  $("btnRefreshAIKeys").addEventListener("click", () => load(null, true));
   function clearEditor() {
     closeProviderMenus();
     editing = null; editorEpoch++;

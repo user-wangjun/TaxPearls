@@ -328,22 +328,12 @@ def register(app, get_store, get_user, allow, static_dir):
     @app.get("/api/enterprise/input-tasks")
     def listing(include_checks: bool = False, session: str | None = Cookie(default=None, alias="taxpearls_session")):
         user = actor(session)
-        result = []
-        from webapp.core_reports import summary
-        for row in batches.listing(get_store(), user, workflow="core", include_latest=True):
-            value = row["payload"]
-            if value and value.get("core_task"):
-                result.append(
-                    {
-                        "id": row["id"],
-                        "revision": row["revision"],
-                        "task": value["task"],
-                        **({"checks": summary(value.get("tax_checks", {}))} if include_checks else {}),
-                        "status": "archived" if value.get("completion") else value["processing"]["status"],
-                        "created_at": row["created_at"],
-                        **({"completion": value["completion"]} if value.get("completion") else {}),
-                    }
-                )
+        result = batches.listing(get_store(), user, workflow="core", summaries=True)
+        for row in result:
+            if not include_checks:
+                row.pop("checks")
+            if not row["completion"]:
+                row.pop("completion")
         return result
 
     @app.post("/api/enterprise/input-tasks")

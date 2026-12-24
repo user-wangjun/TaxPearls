@@ -61,10 +61,14 @@ def collect(store, actor, company=None, page=1, page_size=24, start_date=None, e
             else:
                 selected_base += ' AND 1=0'
         total = db.execute('SELECT COUNT(DISTINCT a.period)' + selected_base, selected_args).fetchone()[0]
-        rows = db.execute('''SELECT * FROM (SELECT a.*, ROW_NUMBER() OVER
+        # Rank only small keys. Fetch encrypted datasets and findings for the visible page.
+        rows = db.execute('''WITH visible AS (SELECT saved_order FROM (
+            SELECT a.audited_at, ROW_NUMBER() OVER
             (PARTITION BY a.period ORDER BY a.audited_at DESC,a.rowid DESC) AS latest,
             a.rowid AS saved_order''' + selected_base + ''') WHERE latest=1
-            ORDER BY audited_at DESC,saved_order DESC LIMIT ? OFFSET ?''',
+            ORDER BY audited_at DESC,saved_order DESC LIMIT ? OFFSET ?)
+            SELECT a.* FROM visible v JOIN audits a ON a.rowid=v.saved_order
+            ORDER BY a.audited_at DESC,v.saved_order DESC''',
             [*selected_args, page_size, (page-1)*page_size]).fetchall()
         history = [dict(row) for row in db.execute(
             'SELECT a.id,a.company_name,a.taxpayer_id,a.industry,a.period,a.audited_at,a.summary_json,a.client_id'
