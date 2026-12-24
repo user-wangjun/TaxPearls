@@ -19,6 +19,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src import settings  # noqa: E402,F401 - load environment before starting the server
+import uvicorn  # noqa: E402
+from webapp.feishu_process import run_bot  # noqa: E402
+
+
+class WebServer(uvicorn.Server):
+    async def main_loop(self):
+        # Uvicorn enters the loop only after startup and socket binding succeed.
+        port = self.servers[0].sockets[0].getsockname()[1]
+        async with run_bot(self.config.host, port):
+            await super().main_loop()
 
 
 def main() -> int:
@@ -27,12 +37,14 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=int(os.getenv("TAXPEARLS_PORT", "8000")), help="监听端口")
     args = ap.parse_args()
 
-    import uvicorn
-
     print(f"  税海拾珠 Web 端启动中 → http://{args.host}:{args.port}")
-    uvicorn.run("webapp.app:app", host=args.host, port=args.port, log_level="warning",
-                proxy_headers=True,
-                forwarded_allow_ips=os.getenv("TAXPEARLS_TRUSTED_PROXY_IPS", "127.0.0.1"))
+    config = uvicorn.Config("webapp.app:app", host=args.host, port=args.port, log_level="warning",
+                            proxy_headers=True, workers=1,
+                            forwarded_allow_ips=os.getenv("TAXPEARLS_TRUSTED_PROXY_IPS", "127.0.0.1"))
+    try:
+        WebServer(config).run()
+    except KeyboardInterrupt:
+        pass
     return 0
 
 

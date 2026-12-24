@@ -1,10 +1,15 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { resolve } = require('node:path');
 const lark = require('@larksuiteoapi/node-sdk');
-const { readConfig, safeLogger, createDispatcher } = require('./bot.cjs');
+const { loadFeishuEnv, readConfig, safeLogger, createDispatcher } = require('./bot.cjs');
 
 const env = { TAXPEARLS_FEISHU_APP_ID: 'cli_test', TAXPEARLS_FEISHU_APP_SECRET: 'synthetic-secret' };
+const actionsOf = card => card.elements.find(item => item.tag === 'action').actions;
+const bodyText = card => card.elements[1].columns[0].elements[0].text.content;
+
 function fixture(options = {}, configEnv = {}) {
   const calls = [], logs = [];
   const client = { im: { message: { create: async request => {
@@ -58,8 +63,8 @@ test('entering a conversation sends the menu without a text message', async () =
   const f = fixture(); await dispatch(f, entered()); await f.drain();
   assert.equal(f.calls.length, 1);
   const card = JSON.parse(f.calls[0].data.content);
-  assert.match(card.elements[0].content, /请直接选择/);
-  assert.equal((await dispatch(f, click(card.elements[1].actions[0].value))).toast.type, 'success');
+  assert.match(bodyText(card), /请直接选择/);
+  assert.equal((await dispatch(f, click(actionsOf(card)[0].value))).toast.type, 'success');
 });
 test('account status and help do not suppress an automatic binding menu', async () => {
   for (const label of ['账户状态', '使用帮助']) {
@@ -114,8 +119,43 @@ test('automatic menus are isolated per user and chat', async () => {
   await dispatch(f, entered()); await dispatch(f, other); await f.drain(); assert.equal(f.calls.length, 2);
 });
 
+test('only bot settings are read from the root .env and service overrides win', t => {
+  t.mock.method(fs, 'readFileSync', file => {
+    assert.equal(file, resolve(__dirname, '../../.env'));
+    return [
+      'TAXPEARLS_FEISHU_APP_ID=cli_file',
+      'TAXPEARLS_FEISHU_APP_SECRET="file#secret"',
+      'TAXPEARLS_FEISHU_TENANT_KEY=tenant_test',
+      'TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS=ou_1, ou_2',
+      'TAXPEARLS_FEISHU_BINDING_ENABLED=1',
+      'TAXPEARLS_FEISHU_BRIDGE_URL=http://127.0.0.1:8000',
+      'TAXPEARLS_FEISHU_BRIDGE_KEY=' + 'ab'.repeat(32),
+      'TAXPEARLS_FIELD_KEY=website-only',
+    ].join('\n');
+  });
+  const service = { TAXPEARLS_FEISHU_APP_ID: 'cli_service' };
+  const values = loadFeishuEnv(service);
+  assert.equal(values.TAXPEARLS_FIELD_KEY, undefined);
+  assert.equal(service.TAXPEARLS_FEISHU_APP_SECRET, undefined);
+  const config = readConfig(values);
+  assert.equal(config.appId, 'cli_service');
+  assert.equal(config.appSecret, 'file#secret');
+  assert.equal(config.tenantKey, 'tenant_test');
+  assert.deepEqual([...config.allowedOpenIds], ['ou_1', 'ou_2']);
+  assert.equal(config.binding.base, 'http://127.0.0.1:8000');
+  assert.equal(config.binding.key.length, 32);
+  assert.throws(() => readConfig(loadFeishuEnv({ TAXPEARLS_FEISHU_APP_SECRET: '' })), /项目根目录/);
+});
+test('service variables work without a root .env, other read errors are surfaced', t => {
+  let code = 'ENOENT';
+  t.mock.method(fs, 'readFileSync', () => { throw Object.assign(new Error(), { code }); });
+  assert.deepEqual(readConfig(loadFeishuEnv(env)), readConfig(env));
+  code = 'EACCES';
+  assert.throws(() => loadFeishuEnv(env), { code });
+});
 test('missing credentials fail without printing values', () => {
-  assert.throws(() => readConfig({ TAXPEARLS_FEISHU_APP_SECRET: 'secret-not-for-logs' }), error => !error.message.includes('secret-not-for-logs'));
+  assert.throws(() => readConfig({ TAXPEARLS_FEISHU_APP_SECRET: 'secret-not-for-logs' }),
+    error => error.message.includes('项目根目录 .env') && !error.message.includes('secret-not-for-logs'));
   assert.throws(() => readConfig({ ...env, TAXPEARLS_FEISHU_APP_ID: 'https://example.com' }));
 });
 test('SDK logs never forward credentials, payloads, URLs or errors', () => {
@@ -126,18 +166,23 @@ test('SDK logs never forward credentials, payloads, URLs or errors', () => {
 });
 test('a private message creates a real SDK request containing the three approved entries', async () => {
   const f = fixture(); const card = await menu(f);
-  assert.deepEqual(card.elements[1].actions.map(a => a.text.content), ['创建任务', '进行中的任务', '已完成的任务']);
+  assert.deepEqual(actionsOf(card).map(a => a.text.content), ['创建任务', '进行中的任务', '已完成的任务']);
   assert.equal(f.calls[0].params.receive_id_type, 'chat_id');
   assert.equal(f.calls[0].data.receive_id, 'oc_test');
-  assert.match(card.elements[0].content, /尚未接入真实任务/);
+  assert.match(bodyText(card), /尚未接入真实任务/);
 });
 test('all three card buttons return an immediate toast and replacement card', async () => {
   const f = fixture(); const card = await menu(f);
-  for (const action of card.elements[1].actions) {
+  assert.equal(card.elements[0].background_style, 'cus-heading');
+  assert.equal(card.elements[1].background_style, 'cus-card');
+  assert.equal(card.config.style.color['cus-card'].dark_mode, 'rgba(33,40,48,1)');
+  for (const action of actionsOf(card)) {
     const result = await dispatch(f, click(action.value));
     assert.equal(result.toast.type, 'success');
     assert.equal(result.card.type, 'raw');
-    assert.ok(result.card.data.elements[0].content.includes(action.text.content));
+    assert.deepEqual(result.card.data.config, card.config);
+    assert.equal(result.card.data.elements[1].background_style, 'cus-card');
+    assert.ok(bodyText(result.card.data).includes(action.text.content));
   }
   assert.equal(f.calls.length, 1); // Callbacks have no business side effects or additional API calls.
 });
@@ -167,12 +212,12 @@ test('optional tenant and tester restrictions apply to messages and clicks', asy
   const wrongUser = message(); wrongUser.event.sender.sender_id.open_id = 'ou_other';
   await dispatch(f, wrongTenant); await dispatch(f, wrongUser); assert.equal(f.calls.length, 0);
   const card = await menu(f);
-  const response = await dispatch(f, click(card.elements[1].actions[0].value, { operator: { open_id: 'ou_other', tenant_key: 'tenant_test' } }));
+  const response = await dispatch(f, click(actionsOf(card)[0].value, { operator: { open_id: 'ou_other', tenant_key: 'tenant_test' } }));
   assert.equal(response.toast.type, 'warning');
 });
 test('tampered, expired, forwarded and malformed buttons cannot update a card', async () => {
   let stamp = 1000; const f = fixture({ now: () => stamp }); const card = await menu(f);
-  const value = card.elements[1].actions[0].value;
+  const value = actionsOf(card)[0].value;
   for (const e of [click({ ...value, signature: 'wrong' }), click(value, { context: { open_chat_id: 'oc_other' } }), click(value, { operator: { open_id: 'ou_other' } }), click(null)]) {
     assert.equal((await dispatch(f, e)).toast.type, 'warning');
   }
@@ -181,7 +226,7 @@ test('tampered, expired, forwarded and malformed buttons cannot update a card', 
 });
 test('restart invalidates old probe cards', async () => {
   const f = fixture(), other = fixture(); const card = await menu(f);
-  assert.equal((await dispatch(other, click(card.elements[1].actions[0].value))).toast.type, 'warning');
+  assert.equal((await dispatch(other, click(actionsOf(card)[0].value))).toast.type, 'warning');
 });
 test('API rejection is reported as failure and redelivery keeps the same idempotency key', async () => {
   const f = fixture(); let attempt = 0;
@@ -203,7 +248,7 @@ test('installed SDK carries a new card callback through a WebSocket event frame 
   try {
     ws.eventDispatcher = f.dispatcher;
     const replies = []; ws.sendMessage = frame => replies.push(frame);
-    await ws.handleEventData({ headers: Object.entries({ type: 'event', message_id: 'frame_1', trace_id: 'trace_1', sum: '1', seq: '0' }).map(([key, value]) => ({ key, value })), payload: Buffer.from(JSON.stringify(click(card.elements[1].actions[0].value))) });
+    await ws.handleEventData({ headers: Object.entries({ type: 'event', message_id: 'frame_1', trace_id: 'trace_1', sum: '1', seq: '0' }).map(([key, value]) => ({ key, value })), payload: Buffer.from(JSON.stringify(click(actionsOf(card)[0].value))) });
     assert.equal(replies.length, 1);
     const envelope = JSON.parse(Buffer.from(replies[0].payload).toString());
     assert.equal(envelope.code, 200);

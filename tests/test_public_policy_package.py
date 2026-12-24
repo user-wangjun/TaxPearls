@@ -21,7 +21,8 @@ class ContainerPublicPolicyPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             image_root = Path(directory)
             for line in (ROOT/'Dockerfile').read_text(encoding='utf-8').splitlines():
-                if not line.startswith('COPY '):
+                # Cross-stage copies install Node and its dependencies, not repository files.
+                if not line.startswith('COPY ') or line.startswith('COPY --from=feishu '):
                     continue
                 arguments = line.removeprefix('COPY ').strip()
                 paths = json.loads(arguments) if arguments.startswith('[') else shlex.split(arguments)
