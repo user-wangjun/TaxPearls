@@ -510,7 +510,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
   assert.match(errors.at(-1),/分类批次失败/);assert.equal(reports.length,priorReports+1);failedBatch=false;
   const aiCount=analyzedRules.length;
   aiReady=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/尚未配置/);assert.equal($("coreTaskForm").disabled,false);
-  aiReady=true;acceptance=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/检索校验/);
+  aiReady=true;acceptance=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/平台检查尚未通过/);
   acceptance=true;failAI=true;await find("开始检查").onclick();assert.match(errors.at(-1),/AI连接失败/);assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查未完成"));assert.equal($("coreTaskForm").disabled,false);
   assert.ok(reviewNodes().some(n=>n.textContent==="本次检查未完成，以下为上次保存的报告。"));
   assert.ok(!reviewNodes().some(n=>n.textContent==="报告已就绪，包含已保存的检查结果与待复核事项。"));

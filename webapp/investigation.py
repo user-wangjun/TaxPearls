@@ -214,7 +214,9 @@ def _context(store, user, payload, body, rid, *, search_previous=True):
     package = slot["bundle"]
     gate = knowledge_evidence.acceptance_gate()
     fingerprint = package["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
-    if not gate["passed"] or fingerprint not in gate.get("model_fingerprints", []):
+    if not gate["passed"]:
+        raise HTTPException(409, gate.get("reason") or "平台检查未通过，请联系平台管理员。")
+    if fingerprint not in gate.get("model_fingerprints", []):
         raise HTTPException(409, "当前检查的检索模型尚未通过验收，请核对后重检。")
     task = payload["task"]
     refs = {

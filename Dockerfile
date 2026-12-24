@@ -30,6 +30,7 @@ COPY integrations/common/bridge.cjs ./integrations/common/
 COPY integrations/feishu/bot.cjs integrations/feishu/binding.cjs integrations/feishu/cards.cjs ./integrations/feishu/
 COPY prototype/ocr ./prototype/ocr
 COPY src ./src
+COPY tests/fixtures/ocr_checks ./tests/fixtures/ocr_checks
 COPY tests/fixtures/kg_retrieval/gold_cases.json ./tests/fixtures/kg_retrieval/gold_cases.json
 COPY webapp ./webapp
 COPY rules ./rules

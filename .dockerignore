@@ -42,6 +42,11 @@ samples/
 tests/*
 !tests/fixtures/
 tests/fixtures/*
+!tests/fixtures/ocr_checks/
+tests/fixtures/ocr_checks/*
+!tests/fixtures/ocr_checks/service.pdf
+!tests/fixtures/ocr_checks/declaration.pdf
+!tests/fixtures/ocr_checks/split.pdf
 !tests/fixtures/kg_retrieval/
 tests/fixtures/kg_retrieval/*
 !tests/fixtures/kg_retrieval/gold_cases.json

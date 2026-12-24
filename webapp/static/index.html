@@ -521,7 +521,7 @@
       <div class="auth-brand"><img class="auth-logo" src="/logo" alt="税海拾珠" draggable="false"><div class="auth-brand-txt"><img class="brand-wordmark" src="/auth-wordmark.png?v=fd28e86dfa65" alt="税海拾珠" draggable="false"><span>TAXPEARLS</span></div></div>
       <div class="auth-intro"><h2 id="authTitle">欢迎回来</h2><p id="authDescription">连接每一份证据，拾取每一条线索。</p><p class="auth-step" id="authStep"></p></div>
       <div id="viewLogin">
-        <div class="field"><label for="loginUser" id="loginUserLabel">邮箱或用户名</label><input id="loginUser" name="username" autocomplete="username" inputmode="email" placeholder="name@example.com" required></div>
+        <div class="field"><label for="loginUser" id="loginUserLabel">邮箱</label><input id="loginUser" name="username" autocomplete="username" inputmode="email" placeholder="请输入邮箱" required></div>
         <div class="field"><label for="loginPass">密码</label><div class="pw-wrap"><input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required><button type="button" class="pw-toggle" id="pwToggle" aria-label="显示密码" aria-pressed="false" tabindex="0"><svg class="pw-eye" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><line x1="4" y1="4" x2="20" y2="20"/></svg></button></div></div>
       </div>
       <div class="auth-remember" id="loginRememberField">
@@ -615,7 +615,7 @@
       <button data-panel="knowledgePanel" aria-label="知识图谱" title="知识图谱"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m11 6 2-1 6 12-2 1zM5 17 11 5l2 1-6 12zM6 17h12v2H6z"/><circle cx="12" cy="5" r="3.5"/><circle cx="5" cy="18" r="3.5"/><circle cx="19" cy="18" r="3.5"/></svg><span class="nav-label">知识图谱</span></button>
       <button data-panel="examPanel" class="training-nav" aria-label="考证教学" title="考证教学"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zm3 4h10v2H7zm0 5h10v2H7z"/></svg><span class="nav-label">考证教学</span></button>
       <button data-panel="trainingPanel" class="training-nav" aria-label="实训中心" title="实训中心"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 11 5-11 5L1 8zm-7 9 7 3.2 7-3.2v5c-3.7 3.5-10.3 3.5-14 0zM21 11h2v8h-2z"/></svg><span class="nav-label">实训中心</span></button>
-      <button data-panel="retrievalChecksPanel" style="display:none" aria-label="检索检测" title="检索检测"><svg class="nav-icon nav-icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6m-11 7 2 2 4-4"/></svg><span class="nav-label">检索检测</span></button>
+      <button data-panel="retrievalChecksPanel" style="display:none" aria-label="平台检查" title="平台检查"><svg class="nav-icon nav-icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6m-11 7 2 2 4-4"/></svg><span class="nav-label">平台检查</span></button>
       <button data-panel="adminPanel" class="admin-nav" aria-label="管理" title="管理"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="7" r="4"/><path d="M2 21v-3a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v3zm16-18a4 4 0 0 1 0 8h-1a6 6 0 0 0 0-8zm.5 10a5 5 0 0 1 4.5 5v3h-3v-3a8 8 0 0 0-1.5-5z"/></svg><span class="nav-label">管理</span></button>
       <button data-panel="aiKeysPanel" style="display:none" aria-label="AI 密钥检测" title="AI 密钥检测"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z"/><path fill="var(--bg,#fff)" d="M5 11h4l2-5 3 11 2-6h3v2h-2l-3 8-3-10-1 2H5z"/></svg><span class="nav-label">AI 密钥检测</span></button>
       <div id="appHeader" class="nav-account" style="display:none">
@@ -1190,16 +1190,33 @@
 
     <section class="panel" id="retrievalChecksPanel">
       <div class="sheet" id="retrievalChecksAdmin" hidden>
-        <h2>知识检索检测</h2><p class="muted">查看检索程序的检测结果，重新检测当前版本，并设置服务器定时检测。使用独立测试库，不读取企业材料，不调用付费大模型；只有实际检测通过才启用当前检测版本。</p>
-        <p id="retrievalCheckStatus" role="status" aria-live="polite">正在读取检测状态…</p><p id="retrievalCheckVersion" class="muted"></p>
-        <div class="row"><button id="retrievalCheckRun" class="btn pdf" type="button">立即重新检测</button><button id="retrievalCheckRefresh" class="btn re" type="button">刷新状态</button></div>
+        <div class="checks-heading">
+          <div><h2>平台检查</h2><p id="retrievalCheckStatus" role="status" aria-live="polite">正在读取检测状态…</p></div>
+          <div class="row"><button id="retrievalCheckRun" class="btn pdf" type="button" disabled>立即重新检测</button><button id="retrievalCheckRefresh" class="btn re" type="button">刷新状态</button></div>
+        </div>
+        <div class="platform-checks">
+          <section id="retrievalCard">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 8h6M7 12h4"/></svg>知识检索检查</h3>
+            <p id="retrievalSummary"></p>
+            <progress id="retrievalProgress" max="13" value="0" aria-label="知识检索检查进度"></progress>
+            <p id="retrievalCheckVersion" class="muted"></p>
+          </section>
+          <section id="ocrCard">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M3 12h18M8 8h8M8 16h6"/></svg>材料解析/OCR检查</h3>
+            <p id="ocrSummary"></p>
+            <progress id="ocrProgress" max="4" value="0" aria-label="材料解析和 OCR 检查进度"></progress>
+            <p id="ocrVersion" class="muted"></p>
+          </section>
+        </div>
+        <p class="muted checks-hint">两项均通过后平台才就绪。仅使用合成样本和本地模型，不读取企业材料，不调用外部 AI。</p>
+        <div id="retrievalCheckResults"></div>
         <section class="retrieval-check-schedule" aria-labelledby="retrievalScheduleTitle">
           <div class="retrieval-schedule-heading"><h3 id="retrievalScheduleTitle">定时检测</h3><label class="retrieval-schedule-enable"><input id="retrievalCheckEnabled" type="checkbox">开启定时检测</label></div>
-          <p class="muted retrieval-schedule-hint" id="retrievalScheduleHint">开启后由服务器自动执行，关闭页面不影响检测。</p>
+          <p class="muted retrieval-schedule-hint" id="retrievalScheduleHint">开启后由服务器自动执行两项检查，关闭页面不影响检测。</p>
           <div class="retrieval-schedule-controls"><div class="field"><label for="retrievalCheckHours">检测间隔</label><div class="retrieval-schedule-interval"><input id="retrievalCheckHours" type="number" min="1" max="720" step="1" value="24" aria-describedby="retrievalScheduleHint retrievalScheduleUnit"><span id="retrievalScheduleUnit">小时</span></div></div><button id="retrievalCheckSave" class="btn re" type="button">保存定时设置</button></div>
           <p id="retrievalCheckNext" class="muted" role="status" aria-live="polite"></p>
         </section>
-        <div id="retrievalCheckResults"></div><details><summary>最近 20 次检测记录</summary><div id="retrievalCheckHistory" class="data-list"></div></details>
+        <details><summary>最近 20 次检测记录</summary><div id="retrievalCheckHistory" class="data-list"></div></details>
       </div>
     </section>
 

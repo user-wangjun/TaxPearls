@@ -96,7 +96,7 @@
       $kg("kgTask").replaceChildren();option($kg("kgTask"),"","仅检索政策，不读取企业资料");for(const item of tasks)option($kg("kgTask"),item.id,item.task.company_name+" · "+item.task.start_date+" 至 "+item.task.end_date);
       if(tasks.some(t=>t.id===taskId))$kg("kgTask").value=taskId;
       // 只提示影响用户操作的问题；语义检索、验收和模型容量等内部状态不展示。
-      message([status.semantic_status==="ready"?"":"本地语义检索未就绪，结果会明确标记",status.acceptance.passed?"":"离线验收尚未通过，暂不开放 AI 联调"].filter(Boolean).join("；"));
+      message([status.semantic_status==="ready"?"":"本地语义检索未就绪，结果会明确标记",status.acceptance.passed?"":status.acceptance.reason||"平台检查尚未通过，暂不开放 AI 联调"].filter(Boolean).join("；"));
       companions=companions.filter(id=>tasks.some(t=>t.id===id));
       dates();buttons();await selectTask(ticket,identity);
       if(current(ticket,identity)&&fromWorkspace){

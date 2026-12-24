@@ -2327,7 +2327,7 @@ $("btnRefreshMembers").addEventListener("click",()=>loadMembers(true));
 
 function renderAdminLogs(logs,current){
   const root=$("logList"),select=$("logCategory"),status=$("logCategoryStatus");
-  const categories={account:"账号与机构",materials:"企业材料",audit:"审计与报告",knowledge:"规则与知识库",retrieval:"检索检测",ai:"AI 服务",notifications:"通知与渠道",teaching:"教学训练",other:"其他操作"};
+  const categories={account:"账号与机构",materials:"企业材料",audit:"审计与报告",knowledge:"规则与知识库",retrieval:"平台检查",ai:"AI 服务",notifications:"通知与渠道",teaching:"教学训练",other:"其他操作"};
   const category=log=>{
     const action=log.action||"",target=log.target_type||"";
     if(target==="retrieval_check"||action.startsWith("retrieval_check_"))return "retrieval";
