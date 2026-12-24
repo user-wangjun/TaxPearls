@@ -52,7 +52,7 @@ function all(root){return [root,...root.children.flatMap(all)];}
     }
     if(url.endsWith("/identity-validation")){if(identityFailure instanceof Error)throw identityFailure;return identityFailure||{valid:true,errors:{}};}
     if(url==="/api/knowledge/checks?enterprise=true"||url.startsWith("/api/knowledge/checks?enterprise=true&taxpayer_type="))return checkRules;
-    if(url==="/api/knowledge/retrieval/status")return {ai_configured:aiReady,acceptance:{passed:acceptance}};
+    if(url==="/api/knowledge/retrieval/status")return {ai_configured:aiReady,acceptance:typeof acceptance==="boolean"?{passed:acceptance}:acceptance};
     if(url==="/api/knowledge/check-runs"){
       if(failAI)throw new Error("测试AI连接失败");
       const body=JSON.parse(options.body);assert.equal(body.expected_revision,sample.revision);assert.equal(body.use_ai,true);assert.equal(body.region_code,expectedRegion);
@@ -74,6 +74,9 @@ function all(root){return [root,...root.children.flatMap(all)];}
     }
     if(options?.method==="DELETE"&&url.includes("/files/")){if(failDelete)throw new Error("测试删除失败");const id=decodeURIComponent(url.split("/").at(-1));sample.files=sample.files.map(file=>file.id===id?{...file,deleted_at:"2026-10-20"}:file);sample.documents=sample.documents.filter(doc=>doc.id!==id);delete sample.source_options[id];sample.revision++;return structuredClone(sample);}
     if(options?.method==="DELETE"){if(failDelete)throw new Error("测试删除失败");return {id:"task",deleted:true};}
+    if(url.endsWith("/scope")&&JSON.parse(options.body).expected_revision!==sample.revision)
+      throw Object.assign(new Error("任务版本已变化，请重新读取。"),{status:409});
+    if(url.endsWith("/scope")&&sample.jobs?.[0]?.state==="done")sample.revision++;
     if(failScope&&url.endsWith("/scope"))throw new Error("测试范围保存失败");
     if(fail&&url.endsWith("/prepare"))throw new Error("测试保存失败");return url==="/api/clients"?[{id:"existing",name:"历史企业",taxpayer_id:"91310000123456789A"}]:url==="/api/enterprise/input-tasks"&&!options?(sample.completion?[{id:sample.id,task:sample.task,status:"archived",completion:sample.completion}]:[]):structuredClone(sample);};
   let holdUploads=false;const uploadRequests=[];
@@ -362,10 +365,18 @@ function all(root){return [root,...root.children.flatMap(all)];}
   $("coreTaxNo").value="91310000123456789a";$("coreTaxNo").listeners.input();
   assert.equal($("coreCompanyName")["aria-invalid"],"false");assert.equal($("coreTaxNo")["aria-invalid"],"false");
   $("coreTaxpayerType").value="general";$("coreTaxpayerType").listeners.change();
-  $("coreRegion").value="";expectedRegion="CN";await find("开始检查").onclick();
+  $("coreRegion").value="";expectedRegion="CN";const revisionBeforeRefresh=sample.revision,errorsBeforeRefresh=errors.length;
+  sample.revision++;
+  sample.jobs=[{state:"done",input_revision:revisionBeforeRefresh,result_revision:sample.revision,files:[]}];
+  await find("开始检查").onclick();
   assert.equal(analyzedRules.length,2,"no region defaults to national checks");assert.equal(calls.filter(c=>c.url==="/api/knowledge/check-runs").length,1,"one streamed request coordinates both rules");
   assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查结果"));
   assert.equal($("coreRegion").value,"","default national scope does not invent an enterprise province");
+  delete sample.jobs;
+  assert.equal(JSON.parse(calls.findLast(c=>c.url.endsWith("/scope")).options.body).expected_revision,revisionBeforeRefresh+1);
+  const syncedRun=calls.findLast(c=>c.url==="/api/knowledge/check-runs");
+  assert.equal(JSON.parse(syncedRun.options.body).expected_revision,revisionBeforeRefresh+2,"check uses the revision returned by scope confirmation");
+  assert.equal(errors.length,errorsBeforeRefresh,"a background revision update does not show a stale-version error");
   expectedRegion="CN-33";
   $("coreRegion").value="CN-33";$("coreRegion").listeners.change();assert.equal($("coreRegion")["aria-invalid"],"false");
   failScope=true;await find("开始检查").onclick();assert.equal(continued.length,0);assert.match(errors.at(-1),/范围保存失败/);
@@ -511,7 +522,21 @@ function all(root){return [root,...root.children.flatMap(all)];}
   const aiCount=analyzedRules.length;
   aiReady=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/尚未配置/);assert.equal($("coreTaskForm").disabled,false);
   aiReady=true;acceptance=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/平台检查尚未通过/);
-  acceptance=true;failAI=true;await find("开始检查").onclick();assert.match(errors.at(-1),/AI连接失败/);assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查未完成"));assert.equal($("coreTaskForm").disabled,false);
+  acceptance={passed:false,code:"version_changed",reason:"检索版本已变化，请重新检测。"};
+  const blocked=calls.length;
+  await find("开始检查").onclick();
+  assert.match(errors.at(-1),/平台管理员.*立即重新检测/);
+  assert.ok(!all($("coreCheckResult")).some(n=>n.textContent==="重新读取最新任务"));
+  assert.ok(!calls.slice(blocked).some(c=>c.options?.method==="POST"||c.url.endsWith("/task")));
+  acceptance=true;
+  const concurrentEdit=calls.length;
+  sample.revision++;
+  await find("开始检查").onclick();
+  assert.match(errors.at(-1),/任务版本已变化/);
+  assert.equal(calls.slice(concurrentEdit).filter(c=>c.url.endsWith("/scope")).length,1);
+  assert.equal(analyzedRules.length,aiCount,"unrelated changes require review");
+  await all($("coreCheckResult")).find(n=>n.textContent==="重新读取最新任务").onclick();
+  failAI=true;await find("开始检查").onclick();assert.match(errors.at(-1),/AI连接失败/);assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查未完成"));assert.equal($("coreTaskForm").disabled,false);
   assert.ok(reviewNodes().some(n=>n.textContent==="本次检查未完成，以下为上次保存的报告。"));
   assert.ok(!reviewNodes().some(n=>n.textContent==="报告已就绪，包含已保存的检查结果与待复核事项。"));
   const originalRules=checkRules;checkRules=Array.from({length:1233},(_,i)=>({rule_id:`rule-${i}`,name:`尚未完成的检查第${i}项`}));
