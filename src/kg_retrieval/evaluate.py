@@ -26,7 +26,7 @@ def case_input(db, case):
     return task, facts, catalog
 
 
-def evaluate(db, cases, *, model_dir=None, offline=True, token_budget=6000):
+def evaluate(db, cases, *, model_dir=None, offline=True, token_budget=6000, on_case=None):
     started = perf_counter()
     records, bundles = [], {}
     required_total = recalled = sent_total = relevant_total = exception_total = exception_found = 0
@@ -121,6 +121,8 @@ def evaluate(db, cases, *, model_dir=None, offline=True, token_budget=6000):
                         "latency_ms": bundle["execution"]["elapsed_ms"],
                         "token_upper_bound": sum(p["token_upper_bound"] for p in bundle["batching"]["parts"]),
                         "external_api_calls": bundle["execution"]["external_api_calls"]})
+        if on_case:
+            on_case(case["id"], not failures)
     recall, precision = recalled / required_total if required_total else 1, relevant_total / sent_total if sent_total else 1
     exception_coverage = exception_found / exception_total if exception_total else 1
     semantic_ready = bool(records) and all(r["semantic_status"] == "ready" for r in records)

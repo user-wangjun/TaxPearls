@@ -208,9 +208,9 @@ function updateAuthCollege() {
   $("loginCollege").required = needsCollege;
   $("loginCollege").disabled = !needsCollege;
   if (login) {
-    $("loginUserLabel").textContent = "邮箱、用户名或学号";
-    $("loginUser").placeholder = "请输入邮箱、用户名或学号";
-    $("loginUser").inputMode = "text";
+    $("loginUserLabel").textContent = "邮箱";
+    $("loginUser").placeholder = "请输入邮箱";
+    $("loginUser").inputMode = "email";
   }
 }
 $("loginUser").addEventListener("input", () => {
@@ -312,9 +312,9 @@ function showAuthView(view) {
   form.dataset.ready="1";
   const setup = form.dataset.setup === "1";
   const [title, submitText, step] = authViewLabels[view] || authViewLabels.login;
-  $("loginUserLabel").textContent = setup ? "用户名" : "邮箱或账号";
-  $("loginUser").placeholder = setup ? "设置管理员用户名" : "请输入邮箱、用户名或学号";
-  $("loginUser").inputMode = "text";
+  $("loginUserLabel").textContent = setup ? "用户名" : "邮箱";
+  $("loginUser").placeholder = setup ? "设置管理员用户名" : "请输入邮箱";
+  $("loginUser").inputMode = setup ? "text" : "email";
   $("loginRememberField").hidden = setup || view !== "login";
   $("loginRemember").disabled = setup || view !== "login";
   (view==="emailLogin"?$("emailLoginVerification"):$("viewSignup")).append($("emailVerificationFields"));

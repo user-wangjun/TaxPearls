@@ -15,7 +15,7 @@ from fastapi import Cookie, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.kg_retrieval import agent_loop, batching, bundle, metrics, relation_search, semantic_search, outbound
-from src.kg_retrieval.common import digest, implementation_fingerprint
+from src.kg_retrieval.common import digest
 from webapp import core_inputs, material_batches as batches, members
 from webapp import knowledge_batches, material_tokens
 from webapp.access import AccessDenied, current_actor
@@ -130,32 +130,10 @@ def analysis_profile(settings, output_tokens=None, *, agent_max_rounds=1):
     return digest(items)
 
 
-def acceptance_gate(path=None):
-    if path is None:
-        from webapp.retrieval_checks import current_gate
-        saved = current_gate()
-        if saved is not None:
-            return saved
-    path = Path(path) if path else ROOT / "output/kg-retrieval/retrieval_report.json"
-    try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-        values = report["metrics"]
-        ids = {r["id"] for r in report["cases"] if r["passed"]}
-        valid = (report["gate_passed"] is True and values["recall"] >= .95 and values["precision"] >= .8
-                 and values["exception_coverage"] == values["change_relation_coverage"] == values["source_traceability"] == 1
-                 and values["wrong_period_region_uses"] == values["invented_references"] == values["duplicate_clauses"] == 0
-                 and values["semantic_ready"] is True and values["external_api_calls"] == 0
-                 and {f"K{i:02}" for i in range(1, 13)} <= ids
-                 and all(c["passed"] for c in report["cases"])
-                 and report["implementation_fingerprint"] == implementation_fingerprint())
-        reason = ('检索检测版本已过期，请平台管理员重新运行检测。'
-                  if report['implementation_fingerprint'] != implementation_fingerprint()
-                  else '检索检测未通过，请平台管理员查看检测结果。')
-        return {"passed": bool(valid), "reason": '检索检测通过。' if valid else reason,
-                "report_hash": digest(report), "data_scope": report["data_scope"],
-                "formal_policy_acceptance": False, "model_fingerprints": report["model_fingerprints"]}
-    except (OSError, ValueError, KeyError, TypeError):
-        return {"passed": False, "reason": "尚无检索检测报告，请平台管理员在管理页面运行检测。"}
+def acceptance_gate():
+    # CLI retrieval reports contain no live OCR result and cannot authorize platform use.
+    from webapp.retrieval_checks import current_gate
+    return current_gate()
 
 
 def _assessment_items(answer, *, allow_empty):
@@ -374,7 +352,7 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
     gate = acceptance_gate()
     model_fingerprint = package["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
     if not gate["passed"]:
-        raise HTTPException(409, gate.get('reason') or "检索检测未通过，请联系平台管理员。")
+        raise HTTPException(409, gate.get('reason') or "平台检查未通过，请联系平台管理员。")
     if model_fingerprint not in gate.get('model_fingerprints', []):
         raise HTTPException(409, '本次使用的检索模型与检测报告不一致，请平台管理员重新检测。')
     if package["batching"]["unsplittable"]:

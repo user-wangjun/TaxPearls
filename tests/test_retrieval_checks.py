@@ -12,13 +12,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from src.kg_retrieval import semantic_search
-from webapp import retrieval_checks as checks
+from webapp import knowledge_evidence, retrieval_checks as checks
 from webapp.access import AccessDenied
 from webapp.storage import Store
 
 
 def passing_report():
-    return {'gate_passed': True, 'data_scope': 'synthetic', 'model_fingerprints': ['synthetic-model'],
+    return {'gate_passed': True, 'data_scope': 'synthetic',
+            'ocr': {'version': 'ocr-v1', 'gate_passed': True, 'case_count': 4, 'passed_count': 4,
+                    'external_api_calls': 0,
+                    'cases': [{'id': k, 'passed': True, 'failures': []} for k in ('O01', 'O02', 'O03', 'O04')]}, 'model_fingerprints': ['synthetic-model'],
             'implementation_fingerprint': checks.implementation_fingerprint(), 'gold_cases_hash': checks.cases_version(),
             'case_count': 13, 'passed_count': 13,
             'cases': [{'id': f'K{i:02}', 'passed': True, 'failures': [], 'expected': ['synthetic'], 'actual': ['synthetic']} for i in range(1, 14)],
@@ -42,6 +45,7 @@ class RetrievalCheckTests(unittest.TestCase):
         state.start(); self.addCleanup(state.stop)
         model = patch.object(checks.semantic_search, 'available', return_value=(SimpleNamespace(fingerprint='synthetic-model', manifest={'model_id': 'synthetic-model'}), ''))
         model.start(); self.addCleanup(model.stop)
+        self.enterContext(patch.object(checks.ocr_checks, 'version', return_value='ocr-v1'))
         app = FastAPI()
 
         @app.exception_handler(AccessDenied)
@@ -79,6 +83,89 @@ class RetrievalCheckTests(unittest.TestCase):
         state = self.client.get('/api/platform/retrieval-checks').json()
         self.assertTrue(state['gate']['passed'])
         self.assertEqual(state['history'][0]['id'], result['id'])
+
+    def test_enqueue_wakes_worker_and_progress_is_never_a_pass(self):
+        api = '/api/platform/retrieval-checks'
+        with patch.object(checks, '_pending', Event()) as wake:
+            identity = self.client.post(api).json()['id']
+            self.assertTrue(wake.is_set())
+        url = api + '/' + identity
+
+        def run(stop, publish):
+            publish({'K01': True, 'O01': False})
+            partial = self.client.get(url).json()
+            self.assertEqual(partial['progress'], {'K01': True, 'O01': False})
+            self.assertEqual(partial['status'], 'running')
+            self.assertFalse(partial['report'])
+            self.assertEqual(self.client.get(api).json()['active']['progress'], partial['progress'])
+            self.actor = self.other
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.actor = self.admin
+            publish(dict.fromkeys((*checks.RETRIEVAL_IDS, *checks.ocr_checks.CASE_IDS), True))
+            self.assertEqual(self.client.get('/readyz').status_code, 503)
+            return passing_report()
+
+        with patch.object(checks, 'run_suite', side_effect=run):
+            checks.Worker(lambda: self.store).tick()
+        result = self.client.get(url).json()
+        self.assertEqual(result['status'], 'passed')
+        self.assertGreaterEqual(result['duration_ms'], 0)
+        self.assertNotIn('progress', result)
+        self.assertTrue(checks.report_gate(result['report']))
+
+    def test_readiness_requires_both_in_one_run_and_never_uses_old_cli_report(self):
+        def assert_ready(expected):
+            response = self.client.get('/readyz')
+            self.assertEqual(response.status_code, 200 if expected else 503)
+            self.assertEqual(response.json(), {'ready': expected})
+            self.assertEqual(knowledge_evidence.acceptance_gate()['passed'], expected)
+            self.assertEqual(self.client.get('/api/platform/retrieval-checks').json()['gate']['passed'], expected)
+
+        with patch.object(knowledge_evidence, 'ROOT', Path(self.store.path).parent):
+            legacy = passing_report()
+            del legacy['ocr']
+            path = knowledge_evidence.ROOT / 'output/kg-retrieval/retrieval_report.json'
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(legacy), encoding='utf8')
+            assert_ready(False)
+        for mode in ('legacy', 'both', 'ocr', 'retrieval', 'both'):
+            with self.subTest(mode=mode):
+                report = passing_report()
+                if mode == 'ocr':
+                    report['ocr']['cases'][0].update(passed=False, failures=['金额错误'])
+                if mode == 'retrieval':
+                    report['cases'][0]['passed'] = False
+                job = checks.enqueue(self.store, self.admin)
+                checks.Worker(lambda: self.store, runner=lambda stop: report).tick()
+                if mode == 'legacy':
+                    with self.store.connect() as db:
+                        db.execute('UPDATE retrieval_check_runs SET report_json=? WHERE id=?',
+                                   (json.dumps(legacy), job['id']))
+                assert_ready(mode == 'both')
+                gate = knowledge_evidence.acceptance_gate()
+                self.assertEqual(gate['retrieval']['passed'], mode != 'retrieval')
+                self.assertEqual(gate['ocr']['passed'], mode not in ('legacy', 'ocr'))
+        for version in (None, 'ocr-v2'):
+            with patch.object(checks.ocr_checks, 'version', return_value=version):
+                assert_ready(False)
+
+    def test_missing_duplicated_cases_external_calls_and_drift_cannot_pass(self):
+        for change in ('missing', 'duplicate', 'external', 'drift', 'during'):
+            with self.subTest(change=change):
+                report = passing_report()
+                ocr = report['ocr']
+                if change == 'missing':
+                    del report['ocr']
+                elif change == 'duplicate':
+                    ocr['cases'][-1]['id'] = 'O01'
+                elif change == 'external':
+                    ocr['external_api_calls'] = 1
+                elif change == 'drift':
+                    ocr['version'] = 'old'
+                checks.enqueue(self.store, self.admin)
+                with patch.object(checks.ocr_checks, 'version', side_effect=['ocr-v1', 'new' if change == 'during' else 'ocr-v1']):
+                    checks.Worker(lambda: self.store, runner=lambda stop: report).tick()
+                self.assertFalse(checks.current_gate(self.store)['passed'])
 
     def test_failed_case_is_preserved_and_cannot_enable_gate(self):
         report = passing_report()
@@ -176,6 +263,73 @@ class RetrievalCheckTests(unittest.TestCase):
 
 
 class OfflineExecutionTests(unittest.TestCase):
+    def test_parallel_suites_publish_only_complete_known_cases(self):
+        retrieval, ocr = Event(), Event()
+
+        def retrieval_suite(on_case):
+            retrieval.set()
+            if not ocr.wait(3):
+                raise AssertionError('OCR did not start in parallel')
+            on_case('K01', True)
+            return passing_report()
+
+        def ocr_suite(on_case):
+            ocr.set()
+            if not retrieval.wait(3):
+                raise AssertionError('retrieval did not start in parallel')
+            on_case('O01', False)
+            return {'gate_passed': False}
+
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(checks, '_evaluate_retrieval', retrieval_suite), \
+                patch.object(checks.ocr_checks, 'evaluate', ocr_suite):
+            target = Path(directory) / 'result.json'
+            checks.evaluate_child(target)
+            progress = target.with_suffix('.progress')
+            with progress.open('ab') as events:
+                events.write(b'unknown 1\nO02 1')
+            self.assertEqual(checks._progress(progress), {'K01': True, 'O01': False})
+            self.assertFalse(checks.report_gate(json.loads(target.read_text(encoding='utf8'))))
+
+    def test_wrong_amount_missing_quote_position_or_review_rejects_candidate(self):
+        source = dict(ocr_engine='local', origin='ocr_candidate', position='PDF第1页/行1',
+                      box_pt=[[0, 0], [1, 0], [1, 1], [0, 1]], quote='100.00')
+        row = dict(requires_source_review=True, declared_value='100.00', field_sources={'declared_value': source})
+        doc = dict(records=[row], ocr_candidate=True, issues=[{'code': 'ocr_review'}])
+
+        def failures():
+            return checks.ocr_checks._verify(doc, 1, [{'declared_value': '100.00'}])
+
+        self.assertFalse(failures())
+        for key in ('position', 'box_pt', 'quote', 'ocr_engine'):
+            with self.subTest(key=key), patch.dict(source, {key: ''}):
+                self.assertTrue(failures())
+        for change in ({'requires_source_review': False}, {'declared_value': '10.00'}):
+            with patch.dict(row, change):
+                self.assertTrue(failures())
+
+    def test_no_ocr_environment_never_falls_back_to_cloud(self):
+        with patch.object(checks.ocr_checks.local_ocr, 'interpreter', return_value=''), \
+                patch('src.core_materials.chat_content') as cloud:
+            report = checks.ocr_checks.evaluate()
+        cloud.assert_not_called()
+        self.assertIn('error', report)
+        self.assertFalse(checks.ocr_checks.passed(report))
+
+    def test_ocr_runs_even_when_retrieval_model_is_missing(self):
+        if not checks.ocr_checks.version():
+            self.skipTest('optional local OCR runtime is not installed')
+        with tempfile.TemporaryDirectory() as directory, patch.object(semantic_search, 'available', return_value=(None, '')), \
+                patch('src.core_materials.chat_content') as cloud, patch('src.core_mapping.chat_content') as mapping:
+            target = Path(directory) / 'result.json'
+            checks.evaluate_child(target)
+            report = json.loads(target.read_text(encoding='utf-8'))
+        cloud.assert_not_called()
+        mapping.assert_not_called()
+        self.assertTrue(checks.ocr_checks.passed(report['ocr']), report)
+        self.assertFalse(checks.report_gate(report))
+
+
     def test_real_isolated_suite_never_calls_external_llm(self):
         model, _ = semantic_search.available()
         if model is None:
@@ -184,7 +338,14 @@ class OfflineExecutionTests(unittest.TestCase):
             target = Path(directory) / 'result.json'
             checks.evaluate_child(target)
             report = json.loads(target.read_text(encoding='utf-8'))
-        self.assertTrue(checks.report_gate(report), report)
+            progress = checks._progress(target.with_suffix('.progress'))
+        self.assertTrue(all(progress[k] for k in checks.RETRIEVAL_IDS))
+        self.assertTrue(checks.retrieval_passed(report), report)
+        if checks.ocr_checks.version():
+            self.assertTrue(checks.report_gate(report), report['ocr'])
+            self.assertTrue(all(progress[k] for k in checks.ocr_checks.CASE_IDS))
+        else:
+            self.assertFalse(checks.report_gate(report))
         self.assertEqual(report['case_count'], 13)
         self.assertEqual(report['metrics']['external_api_calls'], 0)
 

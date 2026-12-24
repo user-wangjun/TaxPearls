@@ -463,7 +463,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       if(!valid())return current;
       if(!Array.isArray(rules)||!rules.length)throw new Error("尚无可用检查项目，请先配置核查规则。");
       if(!status.ai_configured)throw new Error("尚未配置 AI 服务，请先完成 AI 服务配置后重新开始检查。");
-      if(!status.acceptance?.passed)throw new Error(status.acceptance?.reason||"知识检索校验尚未通过，暂不能进行 AI 检查。");
+      if(!status.acceptance?.passed)throw new Error(status.acceptance?.reason||"平台检查尚未通过，暂不能进行 AI 检查。");
       checkProgress.pending=rules.map(r=>r.name);checkProgress.total=rules.length;
       stage("正在读取本轮资料并组装检查依据…");
       const controller=new AbortController();activeCheck=controller;let timer;

@@ -2223,6 +2223,27 @@ html[data-theme=dark] #coreInputs .core-identity-different { color:#ff9b9b; }
 .core-check-toggle{position:absolute;right:0;top:10px;font-size:14px;color:var(--ink-3);white-space:nowrap}
 .core-check-disclosure>summary:focus-visible{outline:2px solid var(--gold,#688aa6);outline-offset:3px;border-radius:calc(4px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(4px)}
 .core-report-actions{padding:16px 0;border-block:1px solid var(--line);margin:16px 0}
+#retrievalChecksAdmin .checks-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#retrievalChecksAdmin .checks-heading :is(h2,p,.row,.btn){margin:0}
+#retrievalChecksAdmin #retrievalCheckStatus{margin-top:7px;font-size:15px;font-weight:550;font-variant-numeric:tabular-nums}
+.platform-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:22px 0 12px}
+.platform-checks section,#retrievalCheckResults>details{padding:16px 18px;border:1px solid var(--line);border-radius:14px}
+.platform-checks section{--meter:var(--gold);background:color-mix(in srgb,var(--card) 42%,transparent)}
+.platform-checks .is-passed,#retrievalCheckStatus.is-passed{--meter:var(--pass,#13765f)}
+.platform-checks .is-failed,#retrievalCheckStatus.is-failed{--meter:var(--high,#ad3838)}
+#retrievalCheckStatus.is-passed,#retrievalCheckStatus.is-failed,.platform-checks section p:first-of-type{color:var(--meter)}
+#retrievalChecksAdmin .platform-checks h3{display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 12px}
+.platform-checks svg{width:22px;height:22px;stroke:var(--ink-2);stroke-width:1.8;stroke-linecap:round;fill:none}
+#retrievalChecksAdmin .platform-checks p{font-size:15px;margin:0;font-variant-numeric:tabular-nums}
+#retrievalChecksAdmin .platform-checks .muted,#retrievalChecksAdmin .checks-hint{font-size:13px}
+.platform-checks progress{appearance:none;display:block;width:100%;height:7px;border-radius:8px;border:none;background:var(--line);margin:10px 0 12px;overflow:hidden;accent-color:var(--meter)}
+.platform-checks progress::-webkit-progress-bar{background:var(--line)}
+.platform-checks progress::-webkit-progress-value{background:var(--meter);border-radius:8px}
+.platform-checks progress::-moz-progress-bar{background:var(--meter);border-radius:8px}
+#retrievalCheckResults h3{margin:24px 0 6px;font-size:17px}
+#retrievalCheckResults .muted{font-size:13px}
+#retrievalCheckResults>details{margin:12px 0}
+#retrievalCheckResults>details>summary{font-weight:600;cursor:pointer}
 #retrievalChecksAdmin .retrieval-check-schedule{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:calc(14px * var(--continuous-corner-scale, 1));corner-shape:squircle;border-shape: --continuous-corners(14px)}
 .retrieval-schedule-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px}
 #retrievalScheduleTitle{margin:0;font-size:17px;line-height:1.5}
