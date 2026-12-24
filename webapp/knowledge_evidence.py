@@ -599,7 +599,33 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
                 accepted, rejected = _validate_receipt_claims(answer, transmitted, allow_empty=True)
                 discarded += rejected
             else:
-                accepted = validate_answer(answer, transmitted)['assessments']
+                try:
+                    accepted = validate_answer(answer, transmitted)['assessments']
+                except (ValueError, TypeError, KeyError):
+                    # A fragmented evidence-only batch may contain provider-added
+                    # source keys. Remove only unknown citations from an
+                    # insufficient-evidence claim, then run the full validator
+                    # again. Risk clues and condition conclusions stay strict.
+                    claims = answer.get('assessments', []) if isinstance(answer, dict) else []
+                    allowed_sources = {sid for fact in transmitted['facts'] for sid in fact['source_ids']}
+                    allowed_sources |= {row['source_id'] for row in transmitted.get('supporting_materials', [])}
+                    allowed_clauses = {p['clause_id'] for p in transmitted['policy_evidence'] + transmitted['policy_leads']}
+                    if (claims and all(isinstance(claim, dict) and claim.get('type') == 'insufficient_evidence'
+                                       for claim in claims)):
+                        cleaned = [{**claim,
+                                    'source_ids': [sid for sid in claim.get('source_ids', []) if sid in allowed_sources],
+                                    'clause_ids': [cid for cid in claim.get('clause_ids', []) if cid in allowed_clauses]}
+                                   for claim in claims]
+                        try:
+                            accepted = validate_answer({'assessments': cleaned}, transmitted)['assessments']
+                        except (ValueError, TypeError, KeyError):
+                            # This is an evidence-only fragment. If its citation
+                            # cannot be bound after filtering, keep no claim from
+                            # that fragment instead of failing the whole rule.
+                            accepted = []
+                            discarded += len(claims)
+                    else:
+                        raise
         except (ValueError, TypeError, KeyError) as exc:
             meta.update(status='invalid', reason=str(exc))
             return False

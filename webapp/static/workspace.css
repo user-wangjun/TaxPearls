@@ -1687,9 +1687,8 @@ html[data-theme=dark] #appMain #aiKeysPanel .btn:not(:disabled):hover { filter:b
 #aiKeysPanel .probe-heading p { margin:8px 0 0; }
 .probe-page-meta { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-top:22px; font-size:13px; color:var(--ink-3); }
 .probe-page-meta > p { margin:0; }
-.probe-help { max-width:440px; text-align:right; }
-.probe-help summary { cursor:pointer; white-space:nowrap; }
-.probe-help p { text-align:left; margin:12px 0 0; line-height:1.8; }
+#aiKeysPanel .probe-rank { width:auto; min-height:32px; padding:4px 8px; font-size:13px; color:var(--ink-2); background:var(--card); border:1px solid var(--line); border-radius:9px; cursor:pointer; }
+#aiKeysPanel .probe-rank:disabled { opacity:.6; cursor:wait; }
 .probe-grid { display:flex; flex-direction:column; gap:14px; }
 #aiKeysPanel .probe-card { display:grid; grid-template-columns:minmax(0,1fr) 135px 190px auto; align-items:center; gap:18px 26px; min-width:0; padding:26px 28px 18px; margin:0; --glass-corner-radius:18px; }
 /* Lift the whole card above adjacent cards' transform/backdrop stacking contexts. */
@@ -1810,7 +1809,7 @@ html[data-theme=dark] .probe-provider-picker { --provider-accent:#72d9c1; }
 .probe-temporary > summary { font-weight:600; }
 .probe-temporary > summary span { font-weight:400; }
 @media(max-width:1200px) { #aiKeysPanel .probe-card { grid-template-columns:minmax(0,1fr) 150px; } .probe-purpose { grid-column:1; max-width:300px; } .probe-card .probe-actions { grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:760px) { .probe-form { grid-template-columns:1fr; } .probe-heading .probe-header-actions { width:100%; } .probe-page-meta { flex-direction:column; gap:12px; } .probe-help { text-align:left; } }
+@media(max-width:760px) { .probe-form { grid-template-columns:1fr; } .probe-heading .probe-header-actions { width:100%; } .probe-page-meta { flex-direction:column; gap:12px; } }
 @media(max-width:600px) { #aiKeysPanel .probe-card { grid-template-columns:minmax(0,1fr); padding:22px 20px 18px; gap:18px; } .probe-balance-brief,.probe-purpose,.probe-card .probe-actions { grid-column:1; } .probe-purpose { max-width:none; } .probe-card .probe-actions { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } .probe-card .probe-actions .btn { padding:10px 4px; font-size:12px; } .probe-detail-body { grid-template-columns:1fr; gap:0; } .probe-service-icon { flex-basis:40px; height:40px; border-radius:calc(12px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(12px); } .probe-identity { gap:12px; } .probe-add-dialog { width:calc(100vw - 24px); max-height:calc(100dvh - 24px); } #aiKeyAddForm { max-height:calc(100dvh - 26px); } .probe-editor-heading { padding:22px 20px 18px; } .probe-editor-body { padding:20px; gap:22px; } .probe-editor-grid,.probe-endpoint-fields { grid-template-columns:minmax(0,1fr); gap:22px; } .probe-editor-footer { padding:16px 20px; flex-wrap:wrap; gap:10px; } .probe-editor-footer > p:not(:empty) { flex-basis:100%; } .probe-editor-heading h2 { font-size:22px; } .probe-edit-options summary span { display:block; margin:7px 0 0 16px; } }
 
 /* Feishu opens directly from the subscription panel. */

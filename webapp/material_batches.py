@@ -372,7 +372,7 @@ def append_revision(store, actor, batch_id, expected_revision, kind, payload):
     return revision
 
 
-def _read_snapshot(store, actor, batch_id, *, current_only):
+def _read_snapshot(store, actor, batch_id, *, current_only, observe_history=True):
     """Snapshot reads and decryption never occupy the SQLite writer."""
     with store.connect() as db:
         db.execute('BEGIN')
@@ -407,20 +407,23 @@ def _read_snapshot(store, actor, batch_id, *, current_only):
         current = _authorize(db, actor, batch_id)
         if current['revision'] != batch['revision']:
             raise AccessDenied('材料已变化，请重新读取。', 409)
-        if result['versions'] and result['versions'][-1]['payload'].get('core_task'):
+        if (observe_history and result['versions']
+                and result['versions'][-1]['payload'].get('core_task')):
             from webapp import core_record_index
             core_record_index.observe(db, current, actor, result['versions'][-1]['payload'])
         _event(db, current, actor, 'view', {'revision': batch['revision']})
     return result
 
 
-def read(store, actor, batch_id, *, current_only=False):
-    return _read_snapshot(store, actor, batch_id, current_only=current_only)
+def read(store, actor, batch_id, *, current_only=False, observe_history=True):
+    return _read_snapshot(store, actor, batch_id, current_only=current_only,
+                          observe_history=observe_history)
 
 
-def read_current(store, actor, batch_id):
+def read_current(store, actor, batch_id, *, observe_history=True):
     """Read the current version without entering the full-history API."""
-    return _read_snapshot(store, actor, batch_id, current_only=True)
+    return _read_snapshot(store, actor, batch_id, current_only=True,
+                          observe_history=observe_history)
 
 
 def original(store, actor, batch_id, file_id, *, purpose='download'):
