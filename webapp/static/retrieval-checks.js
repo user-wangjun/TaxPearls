@@ -45,13 +45,13 @@ function createRetrievalChecks({api,el,$,user,active}) {
     }
     if(!data.history.length)history.append(el("p","muted","还没有后台检测记录，点击「立即重新检测」生成当前版本的报告。"));
   }
-  async function load(){
+  async function load(read=api){
     if(busy)return;
     clearTimeout(timer);
     if(user()?.role!=="platform_admin"||!active()){reset();return;}
     const ticket=++epoch,owner=user().id;root.hidden=false;
     try{
-      const data=await api(base);if(!valid(ticket,owner))return;
+      const data=await read(base);if(!valid(ticket,owner))return;
       const previous=snapshot?.history?.find(row=>!["queued","running"].includes(row.status))?.id;
       render(data);
       const latest=data.history.find(row=>!["queued","running"].includes(row.status));

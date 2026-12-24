@@ -1020,6 +1020,27 @@ class ProbeAPITests(unittest.TestCase):
                     self.assertEqual(response.json()['status'], 'needs_credentials')
                     upstream.assert_not_called()
 
+    def test_catalog_reuses_reads_and_compresses_only_the_masked_list(self):
+        settings = replace(SETTINGS, backup_api_keys=tuple(f'synthetic-{n}' for n in range(9)))
+        with patch.object(self.store, 'connect', wraps=self.store.connect) as connections, \
+                patch.object(ai_keys, 'capability', wraps=ai_keys.capability) as capabilities:
+            catalog = ai_keys.catalog(settings, self.store, self.root)
+        self.assertEqual(len(catalog['keys']), 10)
+        self.assertLessEqual(connections.call_count, 2)
+        self.assertEqual(capabilities.call_count, 10)
+        self.login(self.root)
+        path = '/api/admin/ai-keys'
+        plain = self.client.get(path, headers={'Accept-Encoding': 'identity'})
+        zipped = self.client.get(path, headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(zipped.status_code, 200)
+        self.assertNotIn('content-encoding', plain.headers)
+        self.assertEqual(zipped.headers['content-encoding'], 'gzip')
+        self.assertEqual(zipped.headers['cache-control'], 'private, no-store')
+        self.assertIn('cookie', zipped.headers['vary'].lower())
+        self.assertIn('accept-encoding', zipped.headers['vary'].lower())
+        self.assertEqual(zipped.content, plain.content)
+        self.assertNotIn(SECRET, zipped.text)
+
     def test_catalog_masking_disabled_ai_single_selection_persistence_and_config_change(self):
         self.login(self.root); response=self.client.get('/api/admin/ai-keys')
         self.assertIn('no-store',response.headers['cache-control']); self.assertNotIn(SECRET,response.text)

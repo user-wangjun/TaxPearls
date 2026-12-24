@@ -774,6 +774,16 @@ class AnswerValidationTests(unittest.TestCase):
 
 @material_key
 class RetrievalHTTPTests(unittest.TestCase):
+    def test_graph_status_skips_model_probe_but_full_status_keeps_context(self):
+        path = "/api/knowledge/retrieval/status"
+        with patch("webapp.ai_keys.context_budget", return_value={"input_budget": 100}) as budget:
+            compact = self.client.get(path + "?include_context=false").json()
+            budget.assert_not_called()
+            full = self.client.get(path).json()
+            budget.assert_called_once()
+        self.assertEqual(full.pop("model_context"), {"input_budget": 100})
+        self.assertEqual(compact, full)
+
     def setUp(self):
         # These HTTP tests own an explicit synthetic corpus. Public package
         # startup/import has separate tests and must not replace these sources.
@@ -1620,6 +1630,9 @@ class CoreReportTests(unittest.TestCase):
         self.assertEqual(history(q=tid, date_to='2026-02-01')['total'], 0)
         self.assertEqual(history(q=tid, risk='hit')['total'], 0)
         self.assertEqual(history(q=tid, risk='high')['total'], 0)
+        with self.store.connect() as db:
+            db.execute("DELETE FROM core_task_summaries WHERE batch_id=?", (tid,))
+        self.assertEqual(history(q=tid)['items'], [row])
         self.assertEqual(self.client.get('/api/archive').json()['total'], 2)
 
         self.login('kg-other')

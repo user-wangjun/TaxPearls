@@ -60,6 +60,10 @@ def migrate(db):
             payload_cipher BLOB NOT NULL, created_by TEXT NOT NULL REFERENCES users(id),
             created_at TEXT NOT NULL, PRIMARY KEY(batch_id,revision)
         );
+        CREATE TABLE IF NOT EXISTS core_task_summaries (
+            batch_id TEXT PRIMARY KEY REFERENCES material_batches(id) ON DELETE CASCADE,
+            revision INTEGER NOT NULL, summary_cipher BLOB NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS material_events (
             id TEXT PRIMARY KEY, batch_id TEXT NOT NULL REFERENCES material_batches(id),
             action TEXT NOT NULL, detail_cipher BLOB NOT NULL,
@@ -80,6 +84,7 @@ def migrate(db):
     db.execute('UPDATE material_events SET seq=rowid WHERE seq IS NULL')
     db.execute('CREATE UNIQUE INDEX IF NOT EXISTS material_events_batch_seq ON material_events(batch_id,seq)')
     db.execute('CREATE INDEX IF NOT EXISTS material_events_job ON material_events(job_id,seq)')
+    db.execute("CREATE INDEX IF NOT EXISTS material_completed ON material_events(batch_id,revision) WHERE action='core_complete'")
     from webapp import material_jobs
     material_jobs.migrate(db)
 
@@ -276,7 +281,31 @@ def _scope(actor):
     return where, args
 
 
-def listing(store, actor, *, workflow='all', include_latest=False):
+# COALESCE avoids reading the large revision blob when the current summary exists.
+# Pre-migration tasks keep working without a write or a backfill on the read path.
+SUMMARY_JOIN = """ LEFT JOIN core_task_summaries s ON s.batch_id=b.id AND s.revision=b.revision """
+SUMMARY_COLUMNS = """r.kind,s.revision AS summary_revision,COALESCE(s.summary_cipher,r.payload_cipher) AS list_cipher"""
+
+
+def task_summary(payload):
+    if not payload or not payload.get('core_task'):
+        return None
+    from webapp.core_reports import summary
+    return {'task': payload['task'], 'completion': payload.get('completion'),
+            'status': 'archived' if payload.get('completion') else payload['processing']['status'],
+            'checks': summary(payload.get('tax_checks', {}))}
+
+
+def read_task_summary(row, org):
+    if row['list_cipher'] is None:
+        return None
+    compact = row['summary_revision'] is not None
+    kind = ('task-summary:' if compact else 'revision:') + row['kind']
+    value = json.loads(_open(row['list_cipher'], _context(org, row['id'], kind, row['revision'])))
+    return value if compact else task_summary(value)
+
+
+def listing(store, actor, *, workflow='all', include_latest=False, summaries=False):
     """Read authorized metadata and optionally the current payload in one snapshot.
 
     Listing is not an evidence-detail view: do not append view events or load
@@ -290,11 +319,18 @@ def listing(store, actor, *, workflow='all', include_latest=False):
         if workflow in {'core', 'legacy'}:
             where += (' AND EXISTS' if workflow == 'core' else ' AND NOT EXISTS') + ' (SELECT 1 FROM core_input_tasks ci WHERE ci.id=b.id)'
         columns, join = 'b.id,b.revision,b.created_at', ''
-        if include_latest:
-            columns += ',b.org_id,r.kind,r.payload_cipher'
+        if include_latest or summaries:
             join = ' LEFT JOIN material_revisions r ON r.batch_id=b.id AND r.revision=b.revision'
+            if summaries:
+                columns += ',b.org_id,' + SUMMARY_COLUMNS
+                join += SUMMARY_JOIN
+            else:
+                columns += ',b.org_id,r.kind,r.payload_cipher'
         rows = [dict(r) for r in db.execute('SELECT ' + columns + ' FROM material_batches b '
             'LEFT JOIN clients c ON c.id=b.client_id' + join + ' WHERE ' + where + ' ORDER BY b.rowid DESC LIMIT 100', args)]
+    if summaries:
+        return [dict(id=row['id'], revision=row['revision'], created_at=row['created_at'], **value)
+                for row in rows if (value := read_task_summary(row, row['org_id']))]
     if include_latest:
         for row in rows:
             cipher, org, kind = row.pop('payload_cipher'), row.pop('org_id'), row.pop('kind')
@@ -351,6 +387,12 @@ def _save_revision(db, batch, actor, kind, payload, *, job_id=None, event_action
         cipher = _seal(_json(payload), _context(batch['org_id'], batch['id'], 'revision:' + kind, revision))
     db.execute('INSERT INTO material_revisions VALUES (?,?,?,?,?,?)',
                (batch['id'], revision, kind, cipher, actor['id'], members.now()))
+    if payload.get('core_task'):
+        context = _context(batch['org_id'], batch['id'], 'task-summary:' + kind, revision)
+        compact = _seal(_json(task_summary(payload)), context)
+        db.execute('''INSERT INTO core_task_summaries(batch_id,revision,summary_cipher) VALUES (?,?,?)
+                      ON CONFLICT(batch_id) DO UPDATE SET revision=excluded.revision,
+                      summary_cipher=excluded.summary_cipher''', (batch['id'], revision, compact))
     db.execute('UPDATE material_batches SET revision=? WHERE id=?', (revision, batch['id']))
     _event(db, batch, actor, event_action or kind, {'revision': revision}, revision=revision,job_id=job_id,system=job_id is not None)
     return revision

@@ -60,23 +60,28 @@
       if(!task.tax_checks?.[$kg("kgRule").value]){const first=Object.keys(task.tax_checks||{})[0];if(first)$kg("kgRule").value=first;}restore();}catch(error){if(current(ticket,identity))message(error.message);}finally{if(current(ticket,identity))buttons();}
   }
   function openTask(id){taskMode=true;wholeTask=true;companions=[];requested={id,owner:currentUser?.id};$kg("kgEvidencePanel").open=true;if($kg("knowledgePanel").classList.contains("active"))activate();else switchPanel("knowledgePanel");}
-  async function activate(){
+  async function activate(read=api,preview=null){
     const identity=currentUser?.id;if(!identity)return;
     const ticket=++generation;owner=identity;message("正在载入本地检索状态…");
     const fromWorkspace=requested?.owner===identity;
     const selected=$kg("kgRule").value,taskId=fromWorkspace?requested.id:$kg("kgTask").value;requested=null;
     const failures=[];
     async function load(label,url,fallback){
-      try{return await api(url);}
+      try{return await read(url);}
       catch{failures.push(label+"加载失败（"+url+"），请刷新重试。");return fallback;}
     }
     try{
       const values=await Promise.all([
         load("检查项目","/api/knowledge/checks",[]),
-        load("检索状态","/api/knowledge/retrieval/status",{acceptance:{passed:false}}),
+        load("检索状态","/api/knowledge/retrieval/status?include_context=false",{acceptance:{passed:false}}),
         ["org_admin","accountant"].includes(currentUser.role)?load("企业任务","/api/enterprise/input-tasks?include_checks=true",[]):[],
         load("知识库状态","/api/knowledge/corpus/status",null)
       ]);
+      // Give the graph a paint before populating a large rule selector.
+      if(preview){
+        await preview;
+        await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      }
       if(!current(ticket,identity))return;
       const [rules,status,list,corpus]=values;tasks=list;config=status;
       const knowledgeStatus=$kg("kgKnowledgeStatus");knowledgeStatus.replaceChildren();

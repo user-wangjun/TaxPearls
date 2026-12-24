@@ -43,21 +43,20 @@ function clearGraph(message=""){
   $("graphAIStatus").textContent="尚未载入证据";$("graphSend").disabled=true;$("graphQuestion").value="";updateAIContext();
 }
 function invalidateGraph(){graphRequest++;clearGraph();if(typeof window!=="undefined")window.KnowledgeRetrieval?.reset();}
-async function loadKnowledge({throwOnError=false}={}){
-  const ticket=++graphRequest,owner=currentUser?.id;
-  clearGraph("正在载入关系网络…");
-  if(!graphCurrent(ticket,owner))return;
-  await loadGraph({throwOnError});
-  if(typeof window!=="undefined"&&window.KnowledgeRetrieval&&currentUser?.org_type!=="university"&&currentUser?.id===owner&&$("knowledgePanel").classList.contains("active"))window.KnowledgeRetrieval.activate();
+async function loadKnowledge({throwOnError=false,read=api}={}){
+  if(!$("knowledgePanel").classList.contains("active"))return;
+  const graph=loadGraph({throwOnError,read});
+  if(typeof window!=="undefined"&&currentUser?.org_type!=="university")window.KnowledgeRetrieval?.activate(read,graph);
+  await graph;
 }
-async function loadGraph({throwOnError=false}={}){
+async function loadGraph({throwOnError=false,read=api}={}){
   const ticket=++graphRequest,owner=currentUser?.id;clearGraph("正在载入关系网络…");
   try{
     const params=new URLSearchParams();
     const initial=["knowledgeSearch","knowledgeCategory","graphRuleLevel","graphRegion","graphTaxType","graphPeriodStart","graphPeriodEnd"].every(id=>!$(id).value);
     const teaching=currentUser?.org_type==="university";
     if(initial){params.set("initial","1");if(!teaching)params.set("preview","1");}
-    const data=await api(teaching?"/api/training/knowledge/graph"+(initial?"?initial=1":""):"/api/knowledge/graph"+(params.size?"?"+params:""));if(!graphCurrent(ticket,owner))return;
+    const data=await read(teaching?"/api/training/knowledge/graph"+(initial?"?initial=1":""):"/api/knowledge/graph"+(params.size?"?"+params:""));if(!graphCurrent(ticket,owner))return;
     graphData=data;graphSelected=data.preview_center||null;graphPositions=new Map();graphFocused=false;graphTransform={x:0,y:0,k:1};
     updateGraphLegend();
     if(data.boundary){$("graphCoverage").hidden=false;$("graphCoverage").textContent=data.boundary;}

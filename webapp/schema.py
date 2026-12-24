@@ -113,6 +113,8 @@ def initialize(store) -> None:
                 target_type TEXT NOT NULL, target_id TEXT NOT NULL,
                 detail TEXT NOT NULL, created_at TEXT NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS idx_audit_log_ai_probe_lookup
+                ON audit_log(target_id,target_type,id DESC) WHERE action='ai_key_probe';
             CREATE TABLE IF NOT EXISTS ai_service_keys (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, base_url TEXT NOT NULL,
                 model TEXT NOT NULL, secret_value TEXT NOT NULL,
