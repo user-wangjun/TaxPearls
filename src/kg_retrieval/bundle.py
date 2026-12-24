@@ -138,12 +138,11 @@ def split_bundle(bundle, token_budget=6000, *, output_tokens=None):
 
 def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_catalog=(), model_dir=None,
           candidate_limit=20, review_limit=30, token_budget=6000, offline=True, metric_definitions=None, fact_assessment=None,
-          supporting_materials=(), output_tokens=None):
+          supporting_materials=(), output_tokens=None, rule_context=None):
     started = perf_counter()
     task = checked_task(task)
-    if not db.in_transaction:
-        db.execute("BEGIN IMMEDIATE")
-    context = relation_search.rule_context(db, rule_id)
+    semantic_search.begin_search(db, model_dir)
+    context = rule_context or relation_search.rule_context(db, rule_id)
     if metric_definitions is not None:
         if set(metric_definitions) != set(context["metrics"]):
             raise ValueError("任务指标定义必须对应同一规则的指标集合。")
@@ -153,7 +152,7 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     if not topic or len(topic) > 2000 or not 1 <= review_limit <= 100:
         raise ValueError("检查主题或核查候选数无效。")
     routes = {
-        "relation": relation_search.search(db, rule_id, limit=candidate_limit),
+        "relation": relation_search.search(db, rule_id, limit=candidate_limit, context=context),
         "keyword": keyword_search.search(db, topic, keywords=keywords, limit=candidate_limit),
         "semantic": semantic_search.search(db, topic, limit=candidate_limit, directory=model_dir),
     }

@@ -55,10 +55,10 @@ def rule_context(db, rule_id):
             "relationships": edges, "required": required}
 
 
-def search(db, rule_id, *, limit=20, hops=2):
+def search(db, rule_id, *, limit=20, hops=2, context=None):
     if not 1 <= hops <= 2 or not 1 <= limit <= 100:
         raise ValueError("图关系候选须为 1–100 条，默认扩展 1–2 跳。")
-    context = rule_context(db, rule_id)
+    context = context or rule_context(db, rule_id)
     if context["rule"]["review_status"] != "approved":
         return {"status": "needs_review", "hits": [], "reason": "TaxRule 尚未审核。"}
     found = {}

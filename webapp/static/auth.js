@@ -160,7 +160,7 @@ let workspaceScripts = null;
 const workspaceShell = "/workspace.js?v=20261221-panel-speed";
 const workspaceDependencies = [
   "/university-workspace.js?v=20261221-panel-speed",
-  "/console.js?v=20261224-panel-load",
+  "/console.js?v=20261225-check-progress",
   "/vuelendar.bundle.js?v=20261115-3"
 ];
 function warmWorkspaceShell() {

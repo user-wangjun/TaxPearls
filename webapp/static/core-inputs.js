@@ -493,7 +493,8 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
         rule_ids:rules.map(rule=>rule.rule_id),region_code:region,use_ai:true,agent_max_rounds:3}),signal:controller.signal,
         onEvent:event=>{
           if(!valid())return false;watch();
-          if(event.type==="started")stage(`正在进行 AI 分析（最多同时 ${event.concurrency} 项）…`);
+          if(event.type==="started")stage(`正在准备检查依据，准备好后逐项分析（最多同时 ${event.concurrency} 项）…`);
+          if(event.type==="prepared")stage(`已准备 ${event.prepared}/${event.total} 项检查依据，已完成 ${completed.size} 项分析…`);
           if(event.type!=="result")return;
           const result=event.result;current.revision=result.revision;(current.tax_checks??={})[event.rule_id]=result;
           if(result.saved && result.bundle?.check?.rule_id===event.rule_id && !result.stale)saved.add(event.rule_id);

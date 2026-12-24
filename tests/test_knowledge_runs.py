@@ -107,6 +107,30 @@ class CheckRunTests(unittest.TestCase):
         self.assertTrue(all(saved['tax_checks'][rid]['ai']['validated'] for rid in ('R01', 'R02', 'R03')))
         self.assertEqual({s['input_revision'] for s in saved['tax_checks'].values()}, {task['revision']})
 
+    def test_analysis_starts_while_other_evidence_is_still_preparing(self):
+        task = self.task()
+        first = Event()
+        original = knowledge_runs.metrics.build_task_bundle
+
+        def prepare(db, payload, task, rid, **options):
+            if rid == 'R02':
+                self.assertTrue(first.wait(10), "slow rule must not block the first analysis")
+            return original(db, payload, task, rid, **options)
+
+        def analyze(package):
+            if package['check']['rule_id'] == 'R01':
+                first.set()
+            return {'validated': True, 'batches': [], 'assessments': []}
+
+        with patch.object(knowledge_runs.metrics, 'build_task_bundle', side_effect=prepare), \
+                patch.object(service, 'analyze', side_effect=analyze), \
+                patch.object(knowledge_runs.metrics, 'shared_materials', wraps=knowledge_runs.metrics.shared_materials) as shared:
+            events = self.events(self.run_body(task, ('R01', 'R02')))
+        self.assertEqual(shared.call_count, 1)
+        self.assertEqual(events[0]['type'], 'started')
+        self.assertEqual([e['prepared'] for e in events if e['type'] == 'prepared'], [1, 2])
+        self.assertEqual(events[-1]['type'], 'complete')
+
     def test_completed_results_are_reused_on_next_run(self):
         task = self.task()
         with self.gate(), patch('webapp.knowledge._chat_json', side_effect=self.answer) as ai:
@@ -158,7 +182,11 @@ class CheckRunTests(unittest.TestCase):
             response = endpoint(knowledge_runs.CheckRunBody(**self.run_body(task, tuple(f'R{i:02}' for i in range(1, 7)))), token)
             stream = response.body_iterator
             self.assertEqual(json.loads(await anext(stream))['type'], 'started')
-            self.assertEqual(json.loads(await anext(stream))['type'], 'result')
+            event = json.loads(await anext(stream))
+            self.assertEqual(event['type'], 'prepared')
+            while event['type'] == 'prepared':
+                event = json.loads(await anext(stream))
+            self.assertEqual(event['type'], 'result')
             await stream.aclose()
         with patch.object(service, 'analyze', side_effect=analyze) as ai:
             asyncio.run(disconnect())

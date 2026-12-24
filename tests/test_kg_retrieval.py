@@ -584,6 +584,28 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(hits["hits"][0]["clause_id"], "CL02")
         self.assertNotIn("CL02", {h["clause_id"] for h in keyword_search.search(self.db, case["topic"])["hits"]})
 
+    def test_index_reuse_is_read_only_and_tracks_policy_vector_and_rollback(self):
+        self.require_model()
+        def query():
+            semantic_search.begin_search(self.db)
+            return semantic_search.search(self.db, '增值税')['index_version']
+
+        original = query()
+        self.db.commit()
+        sql = []
+        self.db.set_trace_callback(sql.append)
+        with patch.object(semantic_search, 'synchronize', side_effect=AssertionError('cold path')):
+            self.assertEqual(query(), original)
+        self.assertFalse(any(stmt.upper().startswith(('BEGIN IMMEDIATE', 'CREATE ', 'UPDATE ')) for stmt in sql))
+        self.db.execute("UPDATE Clause SET content=content||'修订' WHERE clause_id='CL15'")
+        self.assertNotEqual(query(), original)
+        self.db.rollback()
+        self.assertEqual(query(), original)
+        self.db.execute("DELETE FROM kg_clause_vectors WHERE clause_id='CL15'")
+        with patch.object(semantic_search, 'build_faiss', wraps=semantic_search.build_faiss) as build:
+            query()
+            build.assert_called_once()
+
     def test_incremental_vectors_versions_and_faiss_export(self):
         model = self.require_model()
         semantic_search.synchronize(self.db, model)

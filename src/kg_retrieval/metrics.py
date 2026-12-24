@@ -66,12 +66,23 @@ def signature(facts):
                    for mid, fact in facts.items()})
 
 
-def build_task_bundle(db, payload, task, rule_id, **options):
+def shared_materials(payload):
+    """Computed once for an immutable check-run snapshot, never across users."""
+    from .statements import reviewed_amounts
+    catalog = [r["id"] for r in payload["processing"].get("records", [])]
+    catalog += ["file:" + d["id"] for d in payload.get("documents", [])]
+    from src.supporting_materials import evidence
+    return catalog, evidence(payload), reviewed_amounts(payload)
+
+
+def build_task_bundle(db, payload, task, rule_id, *, shared=None, rule_context=None, **options):
     from . import bundle, relation_search
     from webapp.core_inputs import require_scope
     require_scope(payload)
     from src import vat_reconciliation as vat
-    definitions = relation_search.rule_context(db, rule_id)["metrics"]
+    context = rule_context or relation_search.rule_context(db, rule_id)
+    definitions = context["metrics"]
+    catalog, supporting, statements = shared or shared_materials(payload)
     fact_assessment = None
     task = {**task, "period_start": payload["task"]["start_date"], "period_end": payload["task"]["end_date"],
             "data_scope": "synthetic" if any(marker in payload["task"]["company_name"] for marker in ("纯合成测试", "仿真")) else "enterprise"}
@@ -82,13 +93,9 @@ def build_task_bundle(db, payload, task, rule_id, **options):
         if checked:
             task["comparability"] = {vat.RULE + ":difference": {"reviewed": checked["comparable"], "basis": checked["basis"]}}
     else:
-        from .statements import reviewed_amounts
-        facts = collect(definitions, payload["processing"], payload["task"], statements=reviewed_amounts(payload))
-    catalog = [r["id"] for r in payload["processing"].get("records", [])]
-    catalog += ["file:" + d["id"] for d in payload.get("documents", [])]
-    from src.supporting_materials import evidence
+        facts = collect(definitions, payload["processing"], payload["task"], statements=statements)
     return bundle.build(db, task, rule_id, facts, source_catalog=catalog, metric_definitions=definitions,
-                        supporting_materials=evidence(payload),
+                        supporting_materials=supporting, rule_context=context,
                         fact_assessment=fact_assessment, **options)
 
 

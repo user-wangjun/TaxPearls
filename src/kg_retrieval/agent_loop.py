@@ -326,9 +326,12 @@ def graph_frontier(db, known_clause_ids, rejected_clause_ids, entity_ids=(), *, 
 
 def retrieve_policy(db, query, keywords, target_tax_type, *, model_dir=None, limit=25):
     """Run local hybrid search with early tax-type filtering before top-k truncation."""
-    if not db.in_transaction:
-        db.execute('BEGIN IMMEDIATE')
     citation = _CITATION_RE.fullmatch(query)
+    if not db.in_transaction:
+        if citation:
+            db.execute('BEGIN')
+        else:
+            semantic_search.begin_search(db, model_dir)
     if citation:
         fused = _exact_citation_hits(db, citation)
         semantic_status = 'not_requested'

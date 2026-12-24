@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from src.kg_retrieval import agent_loop, bundle, metrics, relation_search
+from src.kg_retrieval import agent_loop, bundle, metrics, relation_search, semantic_search
 from src.kg_retrieval.common import tax_type
 from src.settings import AISettings
 from webapp import ai_keys, core_inputs, core_record_index, material_batches as batches, members, material_tokens
@@ -19,6 +19,7 @@ from webapp.access import AccessDenied
 
 WORKERS = 3
 _LOCK, _ACTIVE = Lock(), set()
+_PREPARE_SLOTS = BoundedSemaphore(2)
 _AI_SLOTS = BoundedSemaphore(WORKERS)
 
 
@@ -80,25 +81,11 @@ def register(app, get_store, get_user, allow):
                 raise ValueError('所选检查项目与当前纳税人身份不适用，请重新读取检查列表。')
             settings = ai_keys.apply(AISettings.from_env(), usage='knowledge')
             profile = ai_keys.context_budget(settings)
-            packages = []
-            # Material data is loaded once. Every check uses this same snapshot;
-            # knowledge queries retain the existing evidence/exception closure.
-            for rid in body.rule_ids:
-                with store.connect() as db:
-                    context = relation_search.rule_context(db, rid)
-                    task = {'audit_task_id': body.task_id, 'tax_type': tax_type(context['rule']['tax_type']),
-                            'region_code': body.region_code}
-                    package = metrics.build_task_bundle(db, payload, task, rid,
-                                                        token_budget=profile['input_budget'], offline=True,
-                                                        output_tokens=profile['output_reserve'])
-                package['batching']['model_context'] = profile
-                old = payload.get('tax_checks', {}).get(rid)
-                same = old and not old.get('stale') and bundle.content_hash(old['bundle']) == bundle.content_hash(package)
-                ai = (old or {}).get('ai') or {}
-                cached = bool(same and ai.get('validated') and ai.get('validation_version') == service.AI_VALIDATION_VERSION
-                              and ai.get('batch_profile') == service.analysis_profile(
-                                  settings, profile['output_reserve'], agent_max_rounds=body.agent_max_rounds))
-                packages.append((rid, package, deepcopy(old) if same else None, cached))
+            # Validate all requested rule IDs before any billable request.
+            with store.connect() as db:
+                for rid in body.rule_ids:
+                    if not db.execute("SELECT 1 FROM TaxRule WHERE rule_id=?", (rid,)).fetchone():
+                        raise ValueError("检查项目不存在，请重新读取检查列表。")
         except Exception as exc:
             release()
             if isinstance(exc, ValueError):
@@ -110,23 +97,59 @@ def register(app, get_store, get_user, allow):
         def events():
             state = {'revision': view['revision']}
             guard = RLock()
-            snapshot = {k: v for k, v in payload.items() if k not in {'tax_checks', 'tax_check_summary'}}
+            snapshot = deepcopy({k: v for k, v in payload.items() if k not in {'tax_checks', 'tax_check_summary'}})
+            previous = deepcopy(payload.get('tax_checks', {}))
             completed, errors = [], []
             started = monotonic()
             pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix='core-check')
             pending = {}
-            todo = iter(packages)
+            todo = iter(body.rule_ids)
+            preparing = {}
+            prepared = 0
+            shared = None
 
             def authorize():
                 with guard:
                     if stopped.is_set():
                         raise AccessDenied('本轮检查已停止，请重新读取任务。', 409)
                     with store.connect() as db:
-                        db.execute('BEGIN IMMEDIATE')
+                        db.execute('BEGIN')
+                        # A legacy or changed task may need backfill. Never upgrade a
+                        # WAL snapshot in place, and re-authorize on the new snapshot.
+                        needs_index = core_record_index.authorized_tasks(db, user, needs_index=True)
+                        if needs_index:
+                            db.rollback()
+                            db.execute('BEGIN IMMEDIATE')
                         current = batches._authorize(db, user, body.task_id)
                         if current['revision'] != state['revision']:
                             raise AccessDenied('资料已变化，请重新核对后再分析。', 409)
-                        core_record_index.require_current(db, current, user, snapshot)
+                        core_record_index.require_current(db, current, user, snapshot, persist=bool(needs_index))
+
+            def prepare_shared():
+                with _PREPARE_SLOTS:
+                    semantic_search.warm_index(store)
+                    return metrics.shared_materials(snapshot)
+
+            def prepare(rid):
+                with _PREPARE_SLOTS:
+                    if stopped.is_set():
+                        raise AccessDenied('本轮检查已停止。', 409)
+                    with store.connect() as db:
+                        semantic_search.begin_search(db)
+                        context = relation_search.rule_context(db, rid)
+                        task = {'audit_task_id': body.task_id, 'tax_type': tax_type(context['rule']['tax_type']),
+                                'region_code': body.region_code}
+                        package = metrics.build_task_bundle(db, snapshot, task, rid, shared=shared, rule_context=context,
+                                                            token_budget=profile['input_budget'], offline=True,
+                                                            output_tokens=profile['output_reserve'])
+                    package['batching']['model_context'] = profile
+                    old = previous.get(rid)
+                    same = old and not old.get('stale') and bundle.content_hash(old['bundle']) == bundle.content_hash(package)
+                    ai = (old or {}).get('ai') or {}
+                    cached = bool(same and ai.get('validated') and ai.get('validation_version') == service.AI_VALIDATION_VERSION
+                                  and ai.get('batch_profile') == service.analysis_profile(
+                                      settings, profile['output_reserve'], agent_max_rounds=body.agent_max_rounds))
+                    return rid, package, old if same else None, cached
 
             def work(item):
                 rid, package, old, cached = item
@@ -142,11 +165,11 @@ def register(app, get_store, get_user, allow):
                     authorize()
                     prior = (old or {}).get('ai')
                     retriever = agent_loop.StoreRetriever(store) if body.agent_max_rounds > 1 else None
-                    result = material_tokens.analyze_task(payload,service.analyze,package,prior,
+                    result = material_tokens.analyze_task(snapshot, service.analyze, package, prior,
                         retriever=retriever,max_rounds=body.agent_max_rounds)
                     return {'bundle': package, 'ai': result, 'cached': False, 'stale': False,
                             'analyzed_at': members.now(), 'input_revision': view['revision'],
-                            'input_scope': {k: payload['task'][k] for k in core_inputs.core_materials.SCOPE_FIELDS}}
+                            'input_scope': {k: snapshot['task'][k] for k in core_inputs.core_materials.SCOPE_FIELDS}}
                 finally:
                     service._AUTHORIZE_BATCH.reset(token)
                     _AI_SLOTS.release()
@@ -154,22 +177,42 @@ def register(app, get_store, get_user, allow):
             def submit():
                 item = next(todo, None)
                 if item:
-                    pending[pool.submit(work, item)] = item[0]
+                    preparing[pool.submit(prepare, item)] = item
 
             def encode(value):
                 return json.dumps(value, ensure_ascii=False, allow_nan=False) + '\n'
 
             try:
-                yield encode({'type': 'started', 'revision': state['revision'], 'total': len(packages), 'concurrency': WORKERS})
+                yield encode({'type': 'started', 'revision': state['revision'], 'total': len(body.rule_ids), 'concurrency': WORKERS})
+                warm = pool.submit(prepare_shared)
+                while not wait([warm], timeout=10).done:
+                    if stopped.is_set():
+                        return
+                    yield encode({'type': 'heartbeat', 'completed': 0, 'revision': state['revision']})
+                if stopped.is_set():
+                    return
+                shared = warm.result()
                 for _ in range(WORKERS):
                     submit()
-                while pending:
-                    ready, _ = wait(pending, timeout=10, return_when=FIRST_COMPLETED)
+                while pending or preparing:
+                    ready, _ = wait([*pending, *preparing], timeout=10, return_when=FIRST_COMPLETED)
                     if not ready:
                         authorize()
                         yield encode({'type': 'heartbeat', 'completed': len(completed), 'revision': state['revision']})
                         continue
                     for future in ready:
+                        if future in preparing:
+                            rid = preparing.pop(future)
+                            if stopped.is_set():
+                                continue
+                            try:
+                                item = future.result()
+                            except ValueError as exc:
+                                raise HTTPException(422, str(exc)) from None
+                            prepared += 1
+                            pending[pool.submit(work, item)] = rid
+                            yield encode({'type': 'prepared', 'prepared': prepared, 'total': len(body.rule_ids)})
+                            continue
                         rid = pending.pop(future)
                         try:
                             slot = future.result()
@@ -214,7 +257,7 @@ def register(app, get_store, get_user, allow):
                 yield encode({'type': 'error', 'status': 500, 'message': '本轮检查未完成，请重新读取已保存结果后重试。'})
             finally:
                 stopped.set()
-                for future in pending:
+                for future in (*pending, *preparing):
                     future.cancel()
                 pool.shutdown(wait=True, cancel_futures=True)
                 release()

@@ -100,7 +100,7 @@ const panelScripts = {
   retrievalChecksPanel: ["retrieval-checks.js"]
 };
 const panelVersions = {
-  "core-inputs.js":"20261224-panel-load", "enterprise.js":"20261224-panel-load",
+  "core-inputs.js":"20261225-check-progress", "enterprise.js":"20261224-panel-load",
   "knowledge-retrieval.js":"20261224-panel-load", "graph.js":"20261224-panel-load",
   "retrieval-checks.js":"20261224-panel-load",
   "ai-keys.js":"20261224-key-load"
