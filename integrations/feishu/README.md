@@ -1,6 +1,6 @@
-# 飞书机器人首次联通
+# 飞书机器人接入与运行
 
-这是独立运行的企业自建应用接收程序。默认运行联通探针；可选启用本文末尾的双向确认账号绑定。使用飞书官方 Node SDK，通过长连接接收私聊文字与新版卡片回传，通过消息 API 发送卡片；无需公网回调地址、不调用 AI、不下载附件。Node 不直接访问业务数据库，账号绑定经鉴权桥接调用 Python 网站服务。
+网站启动后自动运行飞书机器人。默认只测试联通，可按本文末尾的说明启用账号绑定。机器人使用飞书官方 Node SDK，通过长连接接收私聊文字与新版卡片回传，通过消息 API 发送卡片。它无需公网回调地址，不调用 AI，不下载附件。Node 不直接访问业务数据库，账号绑定经鉴权桥接调用 Python 网站服务。
 
 ## 1. 创建测试应用
 
@@ -11,21 +11,24 @@
 
 ## 2. 启动本地接收程序
 
-要求 Node.js >=22.9。在本目录运行：
+本地运行机器人需要 Node.js >=22.9。在项目根目录首次安装依赖，已有的 `.env` 会保留。Docker 镜像已包含 Node.js 和机器人依赖。
 
 ```powershell
-npm.cmd ci --ignore-scripts
-Copy-Item -LiteralPath .env.example -Destination .env
+if (-not (Test-Path -LiteralPath .env)) {
+    Copy-Item -LiteralPath .env.example -Destination .env
+}
+npm.cmd --prefix integrations/feishu ci --ignore-scripts
 ```
 
-仅首次创建 `.env` 时运行复制命令，已有配置时直接编辑，避免覆盖。填写 `TAXPEARLS_FEISHU_APP_ID`、`TAXPEARLS_FEISHU_APP_SECRET`。可以额外配置 tenant_key、测试者 open_id 白名单；首次测试也可以只用飞书后台的应用可用范围限制。
+在项目根目录的 `.env` 填写 `TAXPEARLS_FEISHU_APP_ID` 和 `TAXPEARLS_FEISHU_APP_SECRET`。如果以前在飞书子目录单独配置，请将需要的值迁到根目录。检查和启动都只从根目录文件读取机器人需要的字段，服务环境变量优先。部署时也可以只配置环境变量。
 
-```powershell
-npm.cmd run check
-npm.cmd start
-```
+可用 `TAXPEARLS_FEISHU_TENANT_KEY` 限制事件来源租户，用 `TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS` 限制测试者，多个 open_id 用英文逗号分隔。
 
-`check` 仅校验本地配置格式，不访问飞书。启动后只有 `transport_connected` 表示 WebSocket 已建立；仍需执行消息和按钮实测。该程序持续运行，关闭终端或 Ctrl+C 会断开。一次只运行一个客户端，避免飞书把事件分配给另一个测试进程。
+按[网站启动说明](../../README.md#快速启动)执行 `python -m webapp`。网站开始监听后自动启动机器人，未填全应用凭据时跳过。网络断开后 SDK 会尝试重连，停止网站时机器人一起退出。Docker 使用相同入口。
+
+单独调试或已有独立机器人服务时，将网站的 `TAXPEARLS_FEISHU_AUTOSTART` 设为 `0` 并重启网站，避免多个客户端分走事件。可用 `npm.cmd --prefix integrations/feishu run check` 离线校验独立配置，用 `npm.cmd --prefix integrations/feishu start` 单独运行。
+
+日志出现 `transport_connected` 表示 WebSocket 已建立。收发消息和按钮回调需另行实测。
 
 ## 3. 配置两类长连接订阅
 
@@ -66,7 +69,7 @@ npm.cmd start
 ## 本地回归
 
 ```powershell
-npm.cmd test
+npm.cmd --prefix integrations/feishu test
 ```
 
 测试使用合成事件和模拟消息发送，另检查已安装 SDK 的长连接事件帧分发与卡片回传编码；不会联网，也不等于真实飞书送达。
@@ -83,9 +86,7 @@ npm.cmd test
 
 原私聊绑定入口继续可用：打开机器人 → 绑定链接卡片 → 登录 TaxPearls 并核对账号/机构 → 网站确认 → 原飞书私聊点击确认 → 网站显示绑定成功。
 
-### 两端配置
-
-网站根目录 `.env` / 服务端环境配置：
+### 网站与机器人共用的根目录配置
 
 只需展示机器人打开链接和二维码时，仅填写 `TAXPEARLS_FEISHU_APP_ID` 即可；绑定开关关闭或绑定配置不完整时，页面仍显示助手入口，并明确提示账号绑定暂不可用。完整双向绑定仍须配置下列各项并运行机器人桥接程序。
 
@@ -94,6 +95,8 @@ TAXPEARLS_FEISHU_BINDING_ENABLED=1
 TAXPEARLS_FEISHU_APP_ID=同一个机器人应用ID
 TAXPEARLS_FEISHU_APP_SECRET=同一个机器人应用Secret（网页授权绑定需要，仅保存在服务端）
 TAXPEARLS_FEISHU_APP_TENANT_KEY=自建应用所属租户key
+# 网站自启机器人时可留空，独立启动机器人并启用绑定时填写地址。
+TAXPEARLS_FEISHU_BRIDGE_URL=
 TAXPEARLS_FEISHU_BRIDGE_KEY=独立随机32字节密钥的64位十六进制
 TAXPEARLS_PUBLIC_BASE_URL=https://taxpearls.wxtech.site
 ```
@@ -106,14 +109,6 @@ TAXPEARLS_PUBLIC_BASE_URL=https://taxpearls.wxtech.site
 
 授权回到网站后失败时，页面会区分「换取授权凭据」与「读取用户身份」，显示飞书返回的 HTTP 状态及数字错误码。`invalid_client` / `20130` / `20140` 需核对网站后端的 App ID、App Secret 和应用允许的认证方式；`invalid_grant` 需重新授权，并核对授权码、回调地址与 PKCE 信息。网络超时、证书和 DNS/代理连接问题单独提示。服务器以 `feishu_oauth_failure` 记录相同的阶段及错误分类，不记录授权码、token、密钥或飞书原始错误描述。权限、回调和凭据的实际原因仍以本次线上返回为准。
 
-机器人本目录 `.env`：保留现有 App ID/Secret，增加：
-
-```dotenv
-TAXPEARLS_FEISHU_BINDING_ENABLED=1
-TAXPEARLS_FEISHU_BRIDGE_URL=http://127.0.0.1:8000
-TAXPEARLS_FEISHU_BRIDGE_KEY=与网站相同的独立桥接密钥
-```
-
 `BRIDGE_URL` 是 Node 可访问的 Python 服务源站，与手机访问的 `PUBLIC_BASE_URL` 是不同用途。桥接只允许 HTTPS 或本机回环 HTTP，不接受任意明文远程地址。两个程序在同机时可使用回环地址；反向代理应同时限制公网直接访问 `/api/internal/bot` 和 `/api/internal/feishu-binding`。目前不提供公网隧道，也不自动部署域名。手机测试需域名确实指向本版本网站，否则旧线上页面没有绑定接口。
 
 开发者可在本机生成独立密钥（不要贴进聊天或提交）：
@@ -122,7 +117,7 @@ TAXPEARLS_FEISHU_BRIDGE_KEY=与网站相同的独立桥接密钥
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-网站安装根目录 Python 依赖后正常启动；Node 在本目录 `npm.cmd start`。登录网站的“用户设置”有绑定管理入口，也可直接打开 `/connect/feishu`。二维码在服务器本地生成，不调用外部二维码服务；码中只有机器人 AppLink。为防止记录敏感凭据，机器人发来的绑定链接使用 URL fragment，网页立即移除地址中的 ticket 并只以 POST 提交。
+登录网站的“用户设置”有绑定管理入口，也可直接打开 `/connect/feishu`。二维码在服务器本地生成，不调用外部二维码服务；码中只有机器人 AppLink。为防止记录敏感凭据，机器人发来的绑定链接使用 URL fragment，网页立即移除地址中的 ticket 并只以 POST 提交。
 
 ### 状态与校验
 
@@ -138,11 +133,10 @@ Node 每 2.5 秒拉取网站已确认的请求，通过消息 API 把最终确�
 ```powershell
 # 仓库根目录，用项目 Python 环境
 python -B -X utf8 -m unittest tests.test_feishu_binding tests.test_channel_bindings
-# 本目录
-npm.cmd test
+npm.cmd --prefix integrations/feishu test
 ```
 
-SQLite 启动迁移增量增加 `feishu_binding_requests`、`feishu_bridge_nonces`、任务创建幂等回执 `feishu_task_creations` 和对应索引；沿用敏感字段密钥，并复用已有绑定记录及权限解析。启用前按现有备份流程备份数据库和恢复密钥。关闭两端的 `TAXPEARLS_FEISHU_BINDING_ENABLED` 即停止新绑定；已建立的关系需由本人在启用的管理页解绑。不要删除用户数据或在已有新记录后直接回滚数据库。
+SQLite 启动迁移增量增加 `feishu_binding_requests`、`feishu_bridge_nonces`、任务创建幂等回执 `feishu_task_creations` 和对应索引；沿用敏感字段密钥，并复用已有绑定记录及权限解析。启用前按现有备份流程备份数据库和恢复密钥。将 `TAXPEARLS_FEISHU_BINDING_ENABLED` 设为 `0` 并重启网站和机器人即可停止新绑定。已建立的关系需由本人在启用的管理页解绑。不要删除用户数据或在已有新记录后直接回滚数据库。
 
 本地自动化使用合成账户验证 Node→Python 的真实 HTTP 签名、浏览器登录确认、模拟原飞书回传、绑定结果和解绑，不等于生产部署或真实手机扫码验收。上线仍需用外部企业账号和纯个人飞书账号分别实测，确认域名访问、会话及消息送达。
 

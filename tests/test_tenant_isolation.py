@@ -474,6 +474,7 @@ class TenantIsolationTests(PublicKnowledgeTestCase):
             port = listener.getsockname()[1]
         base = f'http://127.0.0.1:{port}'
         env = {**os.environ, 'TAXPEARLS_DB': str(self.store.path),
+               'TAXPEARLS_FEISHU_AUTOSTART': '0',
                'TAXPEARLS_AI_ENABLED': '0', 'TAXPEARLS_NOTIFICATION_EMAIL_ENABLED': '0',
                'TAXPEARLS_COOKIE_SECURE': '0', 'PYTHONUTF8': '1'}
         with httpx.Client(base_url=base, trust_env=False, timeout=3) as own, \

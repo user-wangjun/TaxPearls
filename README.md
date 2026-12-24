@@ -239,6 +239,8 @@ with Path(".env").open("x", encoding="utf-8") as target:
 .\.venv\Scripts\python.exe -m webapp --port 8000
 ```
 
+可选的[飞书机器人](integrations/feishu/README.md)随网站启停。根目录 `.env` 中填好 `TAXPEARLS_FEISHU_APP_ID` 和 `TAXPEARLS_FEISHU_APP_SECRET` 后，本地只需用 Node.js 22.9 或更高版本执行一次 `npm.cmd --prefix integrations/feishu ci --ignore-scripts`，然后照常启动网站。Docker 镜像已包含依赖。若已有独立机器人服务，设置 `TAXPEARLS_FEISHU_AUTOSTART=0` 避免重复连接。
+
 启动成功后，在浏览器地址栏输入：
 
 ```text

@@ -5,8 +5,8 @@
   "description": "TaxPearls 飞书私聊、双向确认账号绑定与资料处理任务入口",
   "engines": { "node": ">=22.9.0" },
   "scripts": {
-    "start": "node --env-file-if-exists=.env bot.cjs",
-    "check": "node --env-file-if-exists=.env bot.cjs --check",
+    "start": "node bot.cjs",
+    "check": "node bot.cjs --check",
     "test": "node --test bot.test.cjs binding.test.cjs"
   },
   "dependencies": {

@@ -1,6 +1,10 @@
 'use strict';
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 const { createBridge } = require('../common/bridge.cjs');
+const { card, button, linkButton } = require('./cards.cjs');
+
+const entryNote = '点击输入框上方“账户状态”核对连接，点击“唤出菜单”打开操作卡片；也可发送“菜单”。';
+const entryCard = (title, body, actions) => card(title, body, actions, {note:entryNote});
 
 function bridgeSettings(env = process.env) {
   if (env.TAXPEARLS_FEISHU_BINDING_ENABLED !== '1') return null;
@@ -18,15 +22,6 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
   const pending = new Set();
   let timer, polling = false, stopped = false;
   const request = createBridge({ ...config.binding, channel: 'feishu', appId: config.appId, fetcher, now });
-  const button = (label, value, type = 'default') => ({tag:'button', text:{tag:'plain_text',content:label},type,value});
-  const card = (title, text, actions = []) => ({
-    config:{wide_screen_mode:true}, header:{template:'blue',title:{tag:'plain_text',content:title}},
-    elements:[{tag:'div',text:{tag:'plain_text',content:text}}, ...(actions.length ? [{tag:'action',actions}] : [])],
-  });
-  const withEntryHelp = content => {
-    content.elements.push({tag:'note',elements:[{tag:'plain_text',content:'点击输入框上方“账户状态”核对连接，点击“唤出菜单”打开操作卡片；也可发送“菜单”。'}]});
-    return content;
-  };
   const taskSignature = payload => createHmac('sha256',config.binding.key).update('task-card:' + payload).digest('base64url');
   function taskButton(label, context, action, extra = {}, type = 'default') {
     const payload = Buffer.from(JSON.stringify({...context,...extra,action,issuedAt:now()})).toString('base64url');
@@ -34,43 +29,47 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
   }
   function taskMenu(subject,chat,tag) {
     const context={subject,chat,tag,operation_id:randomBytes(16).toString('hex')};
-    return withEntryHelp(card('TaxPearls · 任务菜单','创建任务，查看真实任务进度，或打开已完成的任务。',[
+    return entryCard('TaxPearls · 任务菜单','创建任务，查看真实任务进度，或打开已完成的任务。',[
       taskButton('创建任务',context,'create_prompt',{},'primary'),
       taskButton('进行中的任务',context,'list',{view:'ongoing',page:0}),
       taskButton('已完成的任务',context,'list',{view:'completed',page:0}),
-    ]));
+    ]);
   }
   function boundStatus(subject,chat,tag) {
     const context={subject,chat,tag,operation_id:randomBytes(16).toString('hex')};
-    return withEntryHelp(card('TaxPearls · 绑定状态','当前飞书账户已连接 TaxPearls。解除绑定后，已有任务、材料和报告仍保留在网站。',[
+    return entryCard('TaxPearls · 绑定状态','当前飞书账户已连接 TaxPearls。解除绑定后，已有任务、材料和报告仍保留在网站。',[
       taskButton('解除绑定',context,'unlink_prompt'),
-    ]));
+    ]);
   }
   function websiteButton(label,url) {
     const parsed=new URL(url);
     if (parsed.username || parsed.password || (parsed.protocol!=='https:' && !(parsed.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(parsed.hostname)))) throw new Error('task_url_invalid');
-    return {tag:'button',text:{tag:'plain_text',content:label},type:'default',url:parsed.href};
+    return linkButton(label, parsed.href);
   }
   function taskList(result,context) {
     const labels={needs_completion:'待补充或核对资料',ready_for_analysis:'资料已就绪，可继续核查',parsing:'正在解析',archived:'已完成并归档'};
     const states={queued:'排队中',running:'处理中',done:'处理完成',failed:'处理失败，可在网站重试',superseded:'资料版本已变化'};
-    const title=context.view==='completed'?'已完成的任务':'进行中的任务';
-    const content=card('TaxPearls · '+title,result.count
+    const view=context.view==='completed'?'已完成的任务':'进行中的任务';
+    const title='TaxPearls · '+view;
+    const summary=result.count
       ? `当前账号最近 100 项可见任务中，共 ${result.count} 项；第 ${result.page+1} 页。`
-      : `当前账号最近 100 项可见任务中，暂无${title}。`);
-    for(const item of result.items) {
+      : `当前账号最近 100 项可见任务中，暂无${view}。`;
+    const rows=result.items.map(item=>{
       const progress=item.progress;
-      const text=[`${item.display_name||'资料处理任务'} · ${labels[item.status]||'待继续处理'}`,
-        `已收材料 ${item.files} 份`,
+      const details=[
         ...(progress?[`材料处理：${states[progress.state]||'待处理'} · 成功 ${progress.done}/${progress.total}，失败 ${progress.failed}`]:[]),
         ...(item.report_ready&&item.status!=='archived'?['当前资料版本的报告已生成，待完成归档']:[])].join('\n');
-      content.elements.push({tag:'div',text:{tag:'plain_text',content:text}}, {tag:'action',actions:[websiteButton('打开任务',item.url)]});
-    }
+      return {
+        text:item.display_name||'资料处理任务',
+        status:`${labels[item.status]||'待继续处理'} · 已收材料 ${item.files} 份`,
+        detail:details,
+        action:websiteButton('打开任务',item.url),
+      };
+    });
     const actions=[taskButton('刷新列表',context,'list',{page:result.page})];
     if(result.page>0)actions.push(taskButton('上一页',context,'list',{page:result.page-1}));
     if(result.has_more)actions.push(taskButton('下一页',context,'list',{page:result.page+1}));
-    content.elements.push({tag:'action',actions});
-    return withEntryHelp(content);
+    return card(title, rows, actions, {summary, note:entryNote});
   }
   async function send(recipient, content, key, recipientType = 'chat_id') {
     const result = await client.im.message.create({params:{receive_id_type:recipientType},data:{
@@ -87,7 +86,7 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     pending.add(task); return true;
   }
   async function menu(subject, chat, eventId, command = 'menu') {
-    if (command === 'help') return withEntryHelp(card('TaxPearls · 使用帮助', '账户状态：核对飞书与网站的绑定。\n唤出菜单：创建空白任务，查看进行中或已完成的真实任务。\n创建任务需再次确认，企业、期间和材料可在网站中补充。'));
+    if (command === 'help') return entryCard('TaxPearls · 使用帮助', '账户状态：核对飞书与网站的绑定。\n唤出菜单：创建空白任务，查看进行中或已完成的真实任务。\n创建任务需再次确认，企业、期间和材料可在网站中补充。');
     if (command === 'status') {
       const result = await request('lookup', {subject});
       if (!['bound','unbound'].includes(result.state)) throw new Error('binding_status_invalid');
@@ -96,7 +95,7 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
         if(!/^[0-9a-f]{64}$/.test(current.binding_tag||''))throw new Error('task_binding_invalid');
         return boundStatus(subject,chat,current.binding_tag);
       }
-      return withEntryHelp(card('TaxPearls · 绑定状态','当前飞书账户尚未建立有效绑定。请点击“唤出菜单”，打开绑定入口并完成网站与原飞书私聊的两端确认。'));
+      return entryCard('TaxPearls · 绑定状态','当前飞书账户尚未建立有效绑定。请点击“唤出菜单”，打开绑定入口并完成网站与原飞书私聊的两端确认。');
     }
     const result = await request('issue', {subject,chat,event_id:eventId});
     if (result.state === 'bound') {
@@ -107,9 +106,9 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     }
     const url = new URL(result.url);
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1','localhost','[::1]'].includes(url.hostname))) throw new Error('binding_url_invalid');
-    return withEntryHelp(card('TaxPearls · 绑定账户', '欢迎使用 TaxPearls 助手。点击下方按钮连接你的企业账号：在网站登录并确认后，再回到此私聊完成最终确认。', [
-      {tag:'button',text:{tag:'plain_text',content:'绑定 TaxPearls 账户'},type:'primary',url:url.href},
-    ]));
+    return entryCard('TaxPearls · 绑定账户', '欢迎使用 TaxPearls 助手。点击下方按钮连接你的企业账号：在网站登录并确认后，再回到此私聊完成最终确认。', [
+      linkButton('绑定 TaxPearls 账户', url.href, 'primary'),
+    ]);
   }
   function onTaskAction(data) {
     const rejected={toast:{type:'warning',content:'操作入口已失效，请重新唤出菜单。'}};
@@ -143,7 +142,7 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
         }else if(context.action==='unlink_confirm') {
           const result=await request('binding_unlink',values);
           if(result.state!=='unbound')throw new Error('unlink_not_confirmed');
-          content=withEntryHelp(card('TaxPearls · 已解除绑定','飞书与网站账户的连接已解除。已有任务、材料和报告保留在网站。点击“唤出菜单”可重新发起绑定。'));
+          content=entryCard('TaxPearls · 已解除绑定','飞书与网站账户的连接已解除。已有任务、材料和报告保留在网站。点击“唤出菜单”可重新发起绑定。');
         }else if(context.action==='create_prompt') {
           await request('task_menu',values);
           content=card('TaxPearls · 确认创建任务','将在当前绑定的 TaxPearls 账号下创建一项空白资料处理任务。创建后可在网站补充企业、检查期间和材料。此次不会启动 AI 检查。',[
@@ -151,7 +150,7 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
           ]);
         }else if(context.action==='create_confirm') {
           const result=await request('task_create',{...values,operation_id:context.operation_id});
-          content=withEntryHelp(card('TaxPearls · 任务已创建',`${result.display_name||'新建任务'} 已保存到网站。请打开任务补充企业、检查期间和材料。`,[websiteButton('打开任务',result.url)]));
+          content=entryCard('TaxPearls · 任务已创建',`${result.display_name||'新建任务'} 已保存到网站。请打开任务补充企业、检查期间和材料。`,[websiteButton('打开任务',result.url)]);
         }else {
           const result=await request('task_list',{...values,view:context.view,page:context.page});
           content=taskList(result,context);
@@ -179,7 +178,7 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
         enqueue(async () => {
           if (stopped || !Number.isFinite(welcome.expires_at) || welcome.expires_at * 1000 <= now()) return;
           try {
-            const content = withEntryHelp(card('TaxPearls · 绑定成功', '此飞书账号已与 TaxPearls 连接，可以在助手中创建或查看任务。'));
+            const content = entryCard('TaxPearls · 绑定成功', '此飞书账号已与 TaxPearls 连接，可以在助手中创建或查看任务。');
             await send(welcome.subject, content, 'oauth-welcome:' + welcome.id, 'open_id');
             await request('welcome_sent', {id:welcome.id});
             log('[feishu] oauth_welcome_delivered：网页绑定成功卡片已发送。');
@@ -212,9 +211,9 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
         const result = await request(value.binding_action, {subject,chat,id:value.id,confirmation:value.confirmation});
         const completed = result.state === 'completed';
         if (!completed && result.state !== 'cancelled') throw new Error('invalid_state');
-        const resultCard = card(completed?'TaxPearls · 绑定成功':'TaxPearls · 已取消绑定',
+        const resultCard = entryCard(completed?'TaxPearls · 绑定成功':'TaxPearls · 已取消绑定',
           completed?'两边确认已完成。网页会同步更新绑定状态。点击“唤出菜单”可创建任务或查询真实任务进度。':'本次请求已取消，没有建立新的账户绑定。');
-        await send(chat, withEntryHelp(resultCard), value.id + ':' + result.state);
+        await send(chat, resultCard, value.id + ':' + result.state);
         log('[feishu] binding_' + result.state + '：服务端已确认绑定状态。');
       } catch {
         await send(chat, card('绑定未完成', '请求可能已过期、被取消或不属于当前私聊。请回网站核对状态，不要继续点击旧卡片。'), value.id + ':failed');
