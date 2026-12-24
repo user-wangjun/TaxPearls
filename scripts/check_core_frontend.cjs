@@ -58,6 +58,8 @@ function all(root){return [root,...root.children.flatMap(all)];}
       const body=JSON.parse(options.body);assert.equal(body.expected_revision,sample.revision);assert.equal(body.use_ai,true);assert.equal(body.region_code,expectedRegion);
       assert.equal(body.token_budget,undefined,"enterprise checks use selected model capacity");
       options.onEvent({type:"started",concurrency:3});
+      options.onEvent({type:"prepared",prepared:1,total:body.rule_ids.length});
+      assert.ok(all($("coreCheckResult")).some(n=>n.textContent?.includes("已准备 1/")));
       if(timeoutAI)return await new Promise((resolve,reject)=>options.signal.addEventListener("abort",()=>reject(new Error("aborted"))));
       for(const rule_id of body.rule_ids){
         if(options.signal.aborted)return;analyzedRules.push(rule_id);if(aiDelay)await aiDelay;if(options.signal.aborted)return;

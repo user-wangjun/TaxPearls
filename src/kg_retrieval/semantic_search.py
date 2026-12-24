@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import sqlite3
 from pathlib import Path
 from threading import RLock
 
@@ -61,6 +62,76 @@ def initialize(db):
         if name not in columns:
             db.execute(f'ALTER TABLE kg_clause_vectors ADD COLUMN {name} {definition}')
 
+    # A random generation survives reconnects. Rollbacks restore the old token,
+    # and two independent databases cannot collide on a numeric revision.
+    db.execute("CREATE TABLE IF NOT EXISTS kg_index_generation AS SELECT randomblob(16) AS token")
+    for table in ("Clause", "kg_clause_vectors"):
+        for action in ("INSERT", "DELETE", "UPDATE"):
+            db.execute(f"""CREATE TRIGGER IF NOT EXISTS kg_generation_{table}_{action}
+                AFTER {action} ON {table} BEGIN
+                UPDATE kg_index_generation SET token=randomblob(16);
+                END""")
+
+
+# Only public clause vectors are shared. Never cache query results or task data.
+_last_index = None
+
+
+def _generation(db):
+    return db.execute("SELECT token FROM kg_index_generation").fetchone()[0]
+
+
+def _index_for(db, model):
+    global _last_index
+    try:
+        token = _generation(db)
+    except sqlite3.OperationalError as exc:
+        if 'no such table: kg_index_generation' not in str(exc):
+            raise
+        initialize(db)
+        token = _generation(db)
+    key = (token, model.fingerprint, VERSION)
+    cached = _last_index
+    if cached and cached[0] == key:
+        return dict(updated_clause_ids=[], removed_clause_ids=[], model_fingerprint=model.fingerprint), cached[1]
+
+    update = synchronize(db, model)
+    result = build_faiss(db, model)
+    # A rolled-back generation is never visible on another connection.
+    current = _generation(db)
+    if token == current or (db.in_transaction and (update['updated_clause_ids'] or update['removed_clause_ids'])):
+        _last_index = ((current, model.fingerprint, VERSION), result)
+    return update, result
+
+
+def warm_index(store):
+    """Finish cold vector writes before concurrent readers open their snapshots."""
+    model, _ = available()
+    if model is not None:
+        with store.connect() as db:
+            begin_search(db)
+            _index_for(db, model)
+
+
+def begin_search(db, directory=None):
+    """Use a WAL read snapshot on hits. Only reserve a writer for a cold index."""
+    if db.in_transaction:
+        return
+    model, _ = available(directory)
+    db.execute("BEGIN")
+    if model is None:
+        return
+    cached = _last_index
+    if cached and cached[0][1:] == (model.fingerprint, VERSION):
+        try:
+            if cached[0][0] == _generation(db):
+                return
+        except sqlite3.OperationalError as exc:
+            if 'no such table: kg_index_generation' not in str(exc):
+                raise
+    db.rollback()
+    db.execute("BEGIN IMMEDIATE")
+
 
 class LocalEncoder:
     def __init__(self, directory):
@@ -83,7 +154,10 @@ class LocalEncoder:
         self.tokenizer.no_truncation()
         self.tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")
         options = ort.SessionOptions()
-        options.intra_op_num_threads = min(4, os.cpu_count() or 1)
+        # Two preparations may overlap on the 4-vCPU host. Do not spin
+        # between requests at the expense of the HTTP and bridge workers.
+        options.intra_op_num_threads = min(2, os.cpu_count() or 1)
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.session = ort.InferenceSession(str(directory / "onnx/model_quantized.onnx"),
                                            sess_options=options, providers=["CPUExecutionProvider"])
 
@@ -234,8 +308,7 @@ def search(db, query, *, limit=20, directory=None):
     model, reason = available(directory)
     if model is None:
         return {"status": "not_ready", "hits": [], "reason": reason}
-    update = synchronize(db, model)
-    index, mapping, version = build_faiss(db, model)
+    update, (index, mapping, version) = _index_for(db, model)
     if index is None:
         return {"status": "ready", "hits": [], "model_fingerprint": model.fingerprint}
     query_vector = model.encode([query], query=True)
