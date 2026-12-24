@@ -63,12 +63,13 @@ function all(root){return [root,...root.children.flatMap(all)];}
         if(options.signal.aborted)return;analyzedRules.push(rule_id);if(aiDelay)await aiDelay;if(options.signal.aborted)return;
         if(failAIRule===rule_id)throw Object.assign(new Error("测试任务版本已变化，请重新读取"),{status:409});
         body.rule_id=rule_id;
-      const slot={revision:++sample.revision,bundle:{batching:{strategy:"category_and_source_v1",part_count:1,model_context:{context_window:1048576,input_budget:128000,output_reserve:8192}},task:{region_code:body.region_code},check:{rule_id:body.rule_id,topic:body.rule_id},facts:[],policy_evidence:[],policy_leads:[],gaps:[]},ai:{validated:true,status:"needs_review",batches:[{part_number:1,category_name:"申报资料",group:"本期申报",status:"completed"}],assessments:[{text:"证据待核实",required_materials:["原始申报表"]}]}};
+      const slot={saved:true,revision:++sample.revision,bundle:{batching:{strategy:"category_and_source_v1",part_count:1,model_context:{context_window:1048576,input_budget:128000,output_reserve:8192}},task:{region_code:body.region_code},check:{rule_id:body.rule_id,topic:body.rule_id},facts:[],policy_evidence:[],policy_leads:[],gaps:[]},ai:{validated:true,status:"needs_review",batches:[{part_number:1,category_name:"申报资料",group:"本期申报",status:"completed"}],assessments:[{text:"证据待核实",required_materials:["原始申报表"]}]}};
       if(failedBatch){slot.ai.validated=false;slot.ai.reason="测试分类批次失败";slot.ai.batches[0].status="failed";}
         (sample.tax_checks??={})[rule_id]=slot;
         if(options.onEvent({type:"result",rule_id,completed:!failedBatch,result:structuredClone(slot)})===false)return;
-        if(failedBatch)throw new Error(slot.ai.reason);
+        if(failedBatch===true)throw Object.assign(new Error(slot.ai.reason),{status:502});
       }
+      if(failedBatch==="allSaved")throw Object.assign(new Error("分类批次失败"),{status:502});
       return {type:"complete",revision:sample.revision};
     }
     if(options?.method==="DELETE"&&url.includes("/files/")){if(failDelete)throw new Error("测试删除失败");const id=decodeURIComponent(url.split("/").at(-1));sample.files=sample.files.map(file=>file.id===id?{...file,deleted_at:"2026-10-20"}:file);sample.documents=sample.documents.filter(doc=>doc.id!==id);delete sample.source_options[id];sample.revision++;return structuredClone(sample);}
@@ -145,6 +146,15 @@ function all(root){return [root,...root.children.flatMap(all)];}
   assert.match($("coreDateRangeText").textContent,/2026-01-01.*2026-01-31/);
   const find=text=>all($("coreTaskResult")).find(n=>n.textContent===text);
   const field=label=>all($("coreTaskResult")).find(n=>n["aria-label"]===label);
+  const reinspection={file_id:"review-sheet",record_id:"record",field:"current_credit",dialog_id:"dialog"};
+  await assert.rejects(controller.prepareReview(sample,{reinspection}),/未收到本次操作/);
+  const previous={...sample};
+  sample.revision++;
+  sample.reinspection={...reinspection,revision:sample.revision,status:"same",dialog_id:"old"};
+  await assert.rejects(controller.prepareReview(previous,{reinspection}),/未收到本次操作/);
+  sample.reinspection.dialog_id="dialog";
+  assert.equal((await controller.prepareReview(previous,{reinspection})).reinspection.status,"same");
+  delete sample.reinspection;sample.revision=previous.revision;
   const beforeVATEditor=structuredClone(sample.processing);
   sample.processing.records=[{id:"vat-declared-row",material_type:"vat_declaration",form_name:"合成申报主表",item_key:"1",item_label:"应税销售额",declared_value:"100.0123",source_position:"主表!C6",column_scope:"本期数",field_sources:{declared_value:{source_label:"本期数"}}}];
   await controller.openTask("task");
@@ -491,12 +501,16 @@ function all(root){return [root,...root.children.flatMap(all)];}
   let releaseReports;reportHold=new Promise(resolve=>releaseReports=resolve);sample.id="pending-report-task";await controller.openTask(sample.id);
   reportHold=null;sample.id="task";await controller.openTask("task");releaseReports([{version:999,input_revision:sample.revision}]);await Promise.resolve();
   assert.ok(!reviewNodes().some(n=>n.tag==="a"&&n.href.includes("/reports/999?")),"late report lists cannot cross task boundaries");
+  const priorReports=reports.length;
+  failedBatch="allSaved";await find("开始检查").onclick();
+  assert.equal(reports.length,priorReports+1);
+  assert.ok(all($("coreCheckResult")).some(n=>n.textContent?.includes("项 AI 分析未完成，需复核")));
   failedBatch=true;const beforeFailedBatch=analyzedRules.length;await find("开始检查").onclick();
   assert.equal(analyzedRules.length,beforeFailedBatch+1,"stop before sending other rules after a batch request failed");
-  assert.match(errors.at(-1),/分类批次失败/);failedBatch=false;
+  assert.match(errors.at(-1),/分类批次失败/);assert.equal(reports.length,priorReports+1);failedBatch=false;
   const aiCount=analyzedRules.length;
   aiReady=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/尚未配置/);assert.equal($("coreTaskForm").disabled,false);
-  aiReady=true;acceptance=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/检索校验/);
+  aiReady=true;acceptance=false;await find("开始检查").onclick();assert.equal(analyzedRules.length,aiCount);assert.match(errors.at(-1),/平台检查尚未通过/);
   acceptance=true;failAI=true;await find("开始检查").onclick();assert.match(errors.at(-1),/AI连接失败/);assert.ok(all($("coreCheckResult")).some(n=>n.textContent==="检查未完成"));assert.equal($("coreTaskForm").disabled,false);
   assert.ok(reviewNodes().some(n=>n.textContent==="本次检查未完成，以下为上次保存的报告。"));
   assert.ok(!reviewNodes().some(n=>n.textContent==="报告已就绪，包含已保存的检查结果与待复核事项。"));

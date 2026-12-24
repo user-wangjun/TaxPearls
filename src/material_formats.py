@@ -49,7 +49,7 @@ def filename(name, *, member=False):
     return extension
 
 
-def xml_root(raw):
+def xml_root(raw, *, worksheet=False):
     if raw.startswith((b'\xff\xfe', b'\xfe\xff')):
         text = raw.decode('utf-16')
     else:
@@ -63,11 +63,20 @@ def xml_root(raw):
         root = ET.fromstring(text)
     except ET.ParseError:
         raise InputError('XML 结构无效。') from None
+    # Inline text cells occupy three XML nodes. Count worksheet data separately
+    # from arbitrary metadata, retaining the ordinary XML and nesting limits.
+    sheet_ns = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    data_tags = {sheet_ns + tag for tag in ('row', 'c', 'v', 'is', 't')}
+    is_sheet = worksheet and root.tag == sheet_ns + 'worksheet'
+    data_count = 0
     stack, count = [(root, 1)], 0
     while stack:
         node, depth = stack.pop()
-        count += 1
-        if count > 100000 or depth > 40:
+        if is_sheet and node.tag in data_tags:
+            data_count += 1
+        else:
+            count += 1
+        if count > 100000 or data_count > 600000 or depth > 40:
             raise InputError('XML 节点过多或嵌套过深。')
         stack.extend((child, depth + 1) for child in node)
     return root
@@ -156,7 +165,7 @@ def _printer_settings_parts(archive, names):
             if (not match or worksheet not in names or part not in parts or part in referenced or
                     node.get('TargetMode', 'Internal') != 'Internal' or not node.get('Id')):
                 raise InputError('XLSX 打印设置关系无效或重复。')
-            page = xml_root(archive.read(worksheet)).find(f'{{{sheet_ns}}}pageSetup')
+            page = xml_root(archive.read(worksheet), worksheet=True).find(f'{{{sheet_ns}}}pageSetup')
             if page is None or page.get(f'{{{office}}}id') != node.get('Id'):
                 raise InputError('XLSX 打印设置缺少工作表页面设置引用。')
             referenced.add(part)
@@ -294,7 +303,7 @@ def xlsx(raw):
                     raise InputError('XLSX 含宏、嵌入对象、外部链接或可执行部件。')
                 content = archive.read(item)
                 if lower.endswith(('.xml', '.rels')) or item.filename in worksheet_parts:
-                    root = xml_root(content)
+                    root = xml_root(content, worksheet=item.filename in worksheet_parts)
                     if item.filename in worksheet_parts or root.tag == '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}worksheet':
                         _worksheet_positions(archive, item.filename, root)
                     for node in root.iter():

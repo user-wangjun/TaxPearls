@@ -33,6 +33,9 @@ class PublicKnowledgeStartupTests(unittest.TestCase):
         package = Path(__file__).resolve().parents[1] / 'data/public-policy/snapshot.json.gz'
         with gzip.open(package, 'rt', encoding='utf-8') as stream:
             tables = json.load(stream)['tables']
+        with gzip.open(package.parents[1] / 'policy-expansion/snapshot.json.gz', 'rt', encoding='utf-8') as stream:
+            for table, rows in json.load(stream)['tables'].items():
+                tables[table].extend(rows)
         policies = {row['policy_id'] for row in tables['Policy']}
         clauses = {row['clause_id'] for row in tables['Clause']}
         rule_codes = {row['rule_code'] for row in tables['TaxRule'] if row.get('conversion_json')}
@@ -45,6 +48,12 @@ class PublicKnowledgeStartupTests(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT count(*) FROM users').fetchone()[0], 0)
                 self.assertEqual({r[0] for r in db.execute('SELECT id FROM knowledge_point')}, knowledge_points)
                 self.assertEqual(db.execute("SELECT count(*) FROM TaxRule WHERE review_status='approved'").fetchone()[0], 0)
+                summary = main.app.state.public_knowledge['imported']['verification']
+                self.assertGreater(summary['reviews_inserted'], 0)
+                self.assertEqual(summary['skipped_missing'], 0)
+                self.assertEqual(db.execute("SELECT count(*) FROM PolicyReview WHERE reviewed_by=?",
+                                            ('ai-official-source-verification',)).fetchone()[0],
+                                 summary['reviews_inserted'])
             teacher = self.store.create_user('teacher@startup.test', password, '启动测试教师', 'org_admin', 'campus')
             student = self.store.create_user('student@startup.test', password, '启动测试学生', 'student', 'campus')
             with self.store.connect() as db:

@@ -463,12 +463,12 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       if(!valid())return current;
       if(!Array.isArray(rules)||!rules.length)throw new Error("尚无可用检查项目，请先配置核查规则。");
       if(!status.ai_configured)throw new Error("尚未配置 AI 服务，请先完成 AI 服务配置后重新开始检查。");
-      if(!status.acceptance?.passed)throw new Error(status.acceptance?.reason||"知识检索校验尚未通过，暂不能进行 AI 检查。");
+      if(!status.acceptance?.passed)throw new Error(status.acceptance?.reason||"平台检查尚未通过，暂不能进行 AI 检查。");
       checkProgress.pending=rules.map(r=>r.name);checkProgress.total=rules.length;
       stage("正在读取本轮资料并组装检查依据…");
       const controller=new AbortController();activeCheck=controller;let timer;
       const watch=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),300000);};
-      const completed=new Set();watch();
+      const completed=new Set(),saved=new Set();let partial=false;watch();
       try{await api("/api/knowledge/check-runs",{...json({task_id:id,expected_revision:current.revision,
         rule_ids:rules.map(rule=>rule.rule_id),region_code:region,use_ai:true,agent_max_rounds:3}),signal:controller.signal,
         onEvent:event=>{
@@ -476,19 +476,26 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
           if(event.type==="started")stage(`正在进行 AI 分析（最多同时 ${event.concurrency} 项）…`);
           if(event.type!=="result")return;
           const result=event.result;current.revision=result.revision;(current.tax_checks??={})[event.rule_id]=result;
+          if(result.saved && result.bundle?.check?.rule_id===event.rule_id && !result.stale)saved.add(event.rule_id);
           if(event.completed)completed.add(event.rule_id);
           checkProgress.done=completed.size;checkProgress.pending=rules.filter(rule=>!completed.has(rule.rule_id)).map(rule=>rule.name);
           stage(`已保存 ${completed.size}/${rules.length} 项检查结果，其余项目正在处理…`);
         }});}
-      catch(error){if(controller.signal.aborted&&valid())throw new Error("AI 分析等待超时，服务端可能仍在处理。请重新读取最新任务确认结果，避免重复发起检查。");throw error;}
+      catch(error){
+        if(controller.signal.aborted&&valid())throw new Error("AI 分析等待超时，服务端可能仍在处理。请重新读取最新任务确认结果，避免重复发起检查。");
+        // Only a full set of saved rule results can support a report after a batch failure.
+        if(error.status!==502||!rules.every(r=>saved.has(r.rule_id)))throw error;
+        partial=true;
+      }
       finally{clearTimeout(timer);if(activeCheck===controller)activeCheck=null;}
       if(!valid())return current;
-      if(completed.size!==rules.length)throw new Error("部分检查尚未完成，请重新读取已保存结果后继续。");
+      if(!partial&&completed.size!==rules.length)throw new Error("部分检查尚未完成，请重新读取已保存结果后继续。");
       stage("正在保存并核对检查结果…");
       const fresh=await api(base+"/"+encodeURIComponent(id));if(!valid())return current;
-      current=fresh;stage("检查已完成，正在生成检查报告…");
+      if(fresh.revision!==current.revision)throw new Error("资料已变化，请重新读取后检查。");
+      current=fresh;stage("正在生成检查报告…");
       const report=reportForTask();report.creating=true;
-      try{await saveReport(fresh,report);if(!valid())return current;checkProgress.message="检查流程已完成，报告已生成，请查看报告和待复核事项。";}
+      try{await saveReport(fresh,report);if(!valid())return current;checkProgress.message=partial?`业务核对结果已保存，报告已生成。仍有 ${rules.length-completed.size} 项 AI 分析未完成，需复核。`:"检查流程已完成，报告已生成，请查看报告和待复核事项。";}
       catch(error){if(valid()){report.createError=error.message;checkProgress.message="检查结果已保存，报告尚未生成，请点击生成检查报告重试。";}}
       finally{report.creating=false;}
       if(!valid())return current;
@@ -823,13 +830,23 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
   // Format decimal strings without passing through Number (invoice identifiers and amounts can be long).
   function amount(value) {if(value===null||value===undefined||value==="")return "待识别";if(typeof value==="object")return "借方 "+amount(value.debit)+" / 贷方 "+amount(value.credit);return String(value).replace(/^([-+]?\d+)(\.\d+)?$/,(_,whole,fraction)=>whole.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(fraction||""));}
   let reviewLink=null;
+  async function prepareReview(task,change){
+    const saved=await api(base+"/"+task.id+"/prepare",json({expected_revision:task.revision,...change}));
+    const r=saved.reinspection,request=change.reinspection;
+    if(saved.id!==task.id||!r||saved.revision<=task.revision||
+      (request ? r.revision!==saved.revision||["file_id","record_id","field","dialog_id"].some(k=>r[k]!==request[k])
+               : r.id!==change.confirm_review||r.status!=="confirmed")){
+      throw new Error("未收到本次操作对应的复检结果，请重新读取任务。");
+    }
+    return change.confirm_review?updateChecks(saved):saved;
+  }
   async function inspectField(doc,record,key,caption){
     const link=reviewLink?.task===current.id?reviewLink:null;
     const src=record.field_sources?.[key];
     const reason=prompt([doc.name,src?.extracted_source?.position||src?.position||record.source_position,caption,"请填写复检原因"].join(" · "),link?.question?.slice(0,300)||"")?.trim();
     if(!reason)return;
     const reinspection={file_id:doc.id,record_id:record.id,field:key,reason,...(link?{dialog_id:link.dialog_id}:{})};
-    if(await action(()=>api(base+"/"+current.id+"/prepare",json({expected_revision:current.revision,reinspection})))){
+    if(await action(()=>prepareReview(current,{reinspection}))){
       reviewLink=null;$("coreReviewResult")?.scrollIntoView({block:"center"});
     }
   }
@@ -854,24 +871,29 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     const last=current.reinspection,pending=Object.values(current.pending_reviews||{});
     if(current.reviewMessage)root.append(el("p","material-note",current.reviewMessage));
     for(const r of [...pending,...(last&&!pending.some(p=>p.id===last.id)?[last]:[])]){
-      const box=el("section","material-card"),active=pending.includes(r);
+      const box=reviewCard(current,r,()=>action(()=>prepareReview(current,{confirm_review:r.id})));
       if(r.id===last?.id)box.id="coreReviewResult";
-      box.append(el("h4","",r.status==="confirmed"?"已订正":active?r.result:"复检记录 · "+r.result),
-        el("p","",[r.file,r.position,r.subject,r.label||r.field,r.unit].filter(Boolean).join(" · ")),
-        el("p","",`原识别 ${amount(r.original)} · 复检前 ${amount(r.before)} · ${r.status==="unclear"||r.status==="conflict"?"无法确认":"复检 "+amount(r.candidate)+(r.delta!=null?" · 差额 "+amount(r.delta):"")}`),
-        el("p","muted",[r.reason,r.method,archiveTime(r.confirmed_at||r.time),r.confirmed_name||r.confirmed_by||r.operator_name||r.operator,...Object.values(r.affected).map(topic=>"关联检查 "+topic)].join(" · ")));
-      const a=el("a","btn re","查看原件");a.target="_blank";a.rel="noopener";
-      a.href=base+"/"+current.id+"/originals/"+r.file_id+"?preview=true&position="+encodeURIComponent(r.position)+"#target";box.append(a);
-      if(active&&!current.completion){
-        if(r.status==="different"&&r.revision===current.revision)box.append(button("确认订正并重新核查",()=>action(async()=>updateChecks(await api(base+"/"+current.id+"/prepare",json({expected_revision:current.revision,confirm_review:r.id}))))));
-        else box.append(el("p","material-note","请重新复检。原件不清或有冲突时，请排除该文件并补传清晰原件。"));
-      }
       root.append(box);
     }
   }
+  function reviewCard(task,r,confirm){
+    const active=!!task.pending_reviews?.[r.id];
+    const box=el("section","material-card");
+    box.append(el("h4","",r.status==="confirmed"?"已订正":active?r.result:"复检记录 · "+r.result),
+      el("p","",[r.file,r.position,r.subject,r.label||r.field,r.unit].filter(Boolean).join(" · ")),
+      el("p","",`原识别 ${amount(r.original)} · 复检前 ${amount(r.before)} · ${r.status==="unclear"||r.status==="conflict"?"无法确认":"复检 "+amount(r.candidate)+(r.delta!=null?" · 差额 "+amount(r.delta):"")}`),
+      el("p","muted",[r.reason,r.method,archiveTime(r.confirmed_at||r.time),r.confirmed_name||r.confirmed_by||r.operator_name||r.operator,...Object.values(r.affected).map(topic=>"关联检查 "+topic)].join(" · ")));
+    const a=el("a","btn re","查看原件");a.target="_blank";a.rel="noopener";
+    a.href=base+"/"+task.id+"/originals/"+r.file_id+"?preview=true&position="+encodeURIComponent(r.position)+"#target";box.append(a);
+    if(active&&!task.completion){
+      if(r.status==="different"&&r.revision===task.revision)box.append(button("确认订正并重新核查",confirm));
+      else box.append(el("p","material-note","请重新复检。原件不清或有冲突时，请排除该文件并补传清晰原件。"));
+    }
+    return box;
+  }
   function recordTable(doc, options, reviewed, statuses, directions, prepared, corrections) {
     const wrap=el("div","core-records"),scroll=el("div","core-table-scroll"),table=el("table","core-record-table"),head=el("thead"),header=el("tr"),body=el("tbody");
-    const invoice=doc.material_type==="invoice_detail",editable=invoice&&doc.name.toLowerCase().endsWith(".pdf");
+    const invoice=doc.material_type==="invoice_detail",editable=invoice&&(doc.ticket_workbook||doc.name.toLowerCase().endsWith(".pdf"));
     if(doc.material_type==="vat_declaration")table.className+=" core-vat-table";
     const columns=invoice?[["票号 / 来源","invoice_no"],["开票日期","issue_date"],["购销方向","direction"],["不含税金额","amount_excluding_tax"],["税额","tax_amount"],["价税合计","amount_including_tax"]]:doc.material_type==="account_balance"?[["科目 / 来源","account_name"],["期初余额","opening_balance"],["本期借方","current_debit"],["本期贷方","current_credit"],["期末余额","closing_balance"]]:[["项目 / 来源","item_label"],["申报金额","declared_value"]];
     if(invoice&&!editable)columns.push(["红蓝字状态","red_letter_status"],["作废状态","void_status"]);
@@ -1120,7 +1142,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       }
       metadata.append(el("p","muted","原识别信息 · "+metadataLabels.join("；")));
       const statuses=[],directions=[],corrections=[];
-      if(doc.material_type==="invoice_detail"&&doc.name.toLowerCase().endsWith(".pdf")){
+      if(doc.material_type==="invoice_detail"&&(doc.ticket_workbook||doc.name.toLowerCase().endsWith(".pdf"))){
         content.append(el("p","material-note","票面未记载的红蓝字、作废状态须逐票核实；留空会保留资料缺口。单张发票不能证明整期进销项齐全。"));
       }
       content.append(el("p","muted","金额按原单位修改，原值与修正见「查看来源」。修改后请重新勾选核对并保存。"),recordTable(doc,options,reviewed,statuses,directions,prepared,corrections));
@@ -1185,5 +1207,9 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     }
     return opened;
   }
-  return {refresh,reset,openTask};
+  function applyChatTask(task){
+    if(current?.id!==task.id||task.revision<=current.revision||busy||dirty||scopeDirty||uploadRun||waitingUploads.length)return;
+    current=task;render();
+  }
+  return {refresh,reset,openTask,applyChatTask,prepareReview,reviewCard};
 }

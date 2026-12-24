@@ -1,0 +1,1195 @@
+{
+  "generated_at": "2026-12-23T00:51:01+08:00",
+  "total_clauses": 965,
+  "parsed_clauses": 834,
+  "needs_review_clauses": 131,
+  "status_reason_breakdown": {
+    "needs_review:directory_table_extracted_from_pdf_verify_rows": 3,
+    "needs_review:document_preamble_or_salutation": 77,
+    "needs_review:excel_table_extracted_verify_columns": 3,
+    "needs_review:infographic_guidance_only": 2,
+    "needs_review:pdf_attachment_layout_or_table_verify": 46,
+    "parsed:complete_short_official_notice_no_subnumbering": 22,
+    "parsed:official_pdf_statutory_article_clean_segment": 54,
+    "parsed:structured_clause_exact_slice": 742,
+    "parsed:word_article_extracted": 16
+  },
+  "attachment_extraction_coverage": {
+    "total_attachments": 21,
+    "extracted_to_text": 21,
+    "unextracted": 0,
+    "unextracted_items": []
+  },
+  "cross_references_verified_count": 17,
+  "cross_references_verified": [
+    {
+      "from_doc_id": "SH-CLEANUP-2025-1",
+      "to_doc_id": "SH-EDU-1993-79",
+      "matched_document_no": "沪税地〔1993〕79号",
+      "evidence_clause_id": "SH-CLEANUP-2025-1:organized:2c4c3941e3dba26b2ea9:全文有效的税务规范性文件目录",
+      "context": "cleanup_directory"
+    },
+    {
+      "from_doc_id": "SH-CLEANUP-2025-1",
+      "to_doc_id": "SH-EDU-1993-79",
+      "matched_document_no": "沪税地〔1993〕79号",
+      "evidence_clause_id": "SH-CLEANUP-2025-1:organized:2c4c3941e3dba26b2ea9:附件1/未可靠分条正文",
+      "context": "cleanup_directory"
+    },
+    {
+      "from_doc_id": "SH-DBF-2023-6",
+      "to_doc_id": "SH-DBF-2020-9",
+      "matched_document_no": "沪财发〔2020〕9号",
+      "evidence_clause_id": "SH-DBF-2023-6:organized:629db2b006d541c9fd50:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-DBF-2025-11",
+      "to_doc_id": "SH-DBF-2020-9",
+      "matched_document_no": "沪财发〔2020〕9号",
+      "evidence_clause_id": "SH-DBF-2025-11:organized:cf67c46265aa88eb26d6:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-DEED-2026-5",
+      "to_doc_id": "SH-DEED-2021-4",
+      "matched_document_no": "沪财发〔2021〕4号",
+      "evidence_clause_id": "SH-DEED-2026-5:organized:acbd70df02d74024f54c:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-FTZ-STAMP-2024",
+      "to_doc_id": "SH-FTZ-STAMP-NAT-2024-8",
+      "matched_document_no": "财税〔2024〕8号",
+      "evidence_clause_id": "SH-FTZ-STAMP-2024:organized:103720abacd82589a9d7:前言与版本说明",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LANDUSE-2023-63",
+      "to_doc_id": "SH-LANDUSE-2019-6",
+      "matched_document_no": "沪府规〔2019〕6号",
+      "evidence_clause_id": "SH-LANDUSE-2023-63:organized:353d09b8e065dd0799b0:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LEDU-2021-1",
+      "to_doc_id": "SH-LEDU-2020-35",
+      "matched_document_no": "沪府规〔2020〕35号",
+      "evidence_clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:第一条",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LEDU-2021-1",
+      "to_doc_id": "SH-LEDU-2020-35",
+      "matched_document_no": "沪府规〔2020〕35号",
+      "evidence_clause_id": "SH-LEDU-2021-1:organized:8621de3c29f001d2d387:前言与版本说明",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LEDU-2025-81",
+      "to_doc_id": "SH-LEDU-2020-35",
+      "matched_document_no": "沪府规〔2020〕35号",
+      "evidence_clause_id": "SH-LEDU-2025-81:organized:ea40a60b7e5b537da711:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LEDU-2026-3",
+      "to_doc_id": "SH-LEDU-2020-35",
+      "matched_document_no": "沪府规〔2020〕35号",
+      "evidence_clause_id": "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LEDU-2026-3",
+      "to_doc_id": "SH-LEDU-2021-1",
+      "matched_document_no": "沪财发〔2021〕1号",
+      "evidence_clause_id": "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-LEDU-2026-3",
+      "to_doc_id": "SH-LEDU-2025-81",
+      "matched_document_no": "沪府〔2025〕81号",
+      "evidence_clause_id": "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-STAMP-2022-3",
+      "to_doc_id": "NAT-STAMP-LAW-2021",
+      "matched_document_no": "中华人民共和国主席令第八十九号",
+      "evidence_clause_id": "SH-STAMP-2022-3:organized:b1a98eb5505e5bf717e4:前言与版本说明",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "SH-UMT-2026-6",
+      "to_doc_id": "SH-UMT-2021-5",
+      "matched_document_no": "沪财发〔2021〕5号",
+      "evidence_clause_id": "SH-UMT-2026-6:organized:1e0475199cab7e1d823a:未分条正文",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "NAT-AGENCY-CREDIT-2026-1",
+      "to_doc_id": "NAT-AGENCY-ORDER-58",
+      "matched_document_no": "国家税务总局令第58号",
+      "evidence_clause_id": "NAT-AGENCY-CREDIT-2026-1:organized:f043d296209b8fb4be6f:第一条",
+      "context": "substantive_reference"
+    },
+    {
+      "from_doc_id": "NAT-VAT-2026-5",
+      "to_doc_id": "NAT-VAT-2026-11",
+      "matched_document_no": "财政部 税务总局公告2026年第11号",
+      "evidence_clause_id": "NAT-VAT-2026-5:organized:e41e954fa0765cad3b47:第五十七条",
+      "context": "substantive_reference"
+    }
+  ],
+  "needs_review_items": [
+    {
+      "doc_id": "SH-AGENCY-2022-73",
+      "clause_label": "前言与版本说明",
+      "chars": 206,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-AGENCY-2022-73_国家税务总局上海市税务局上海市互联网信息办公室上海市市场监督管理局关于规范涉税中.txt"
+    },
+    {
+      "doc_id": "SH-BIZENV-2026-1",
+      "clause_label": "前言与版本说明",
+      "chars": 226,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-BIZENV-2026-1_上海市人民政府办公厅关于印发《上海市加快打造国际一流营商环境行动方案（2026年.txt"
+    },
+    {
+      "doc_id": "SH-CLEANUP-2025-1",
+      "clause_label": "前言与公告正文",
+      "chars": 122,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告.txt"
+    },
+    {
+      "doc_id": "SH-CLEANUP-2025-1",
+      "clause_label": "全文有效的税务规范性文件目录",
+      "chars": 7658,
+      "extraction_status": "needs_review",
+      "reason": "directory_table_extracted_from_pdf_verify_rows",
+      "source_path": "上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告.txt"
+    },
+    {
+      "doc_id": "SH-CLEANUP-2025-1",
+      "clause_label": "全文废止或失效的税务规范性文件目录",
+      "chars": 1811,
+      "extraction_status": "needs_review",
+      "reason": "directory_table_extracted_from_pdf_verify_rows",
+      "source_path": "上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告.txt"
+    },
+    {
+      "doc_id": "SH-CLEANUP-2025-1",
+      "clause_label": "部分条款废止或失效的税务规范性文件目录",
+      "chars": 3872,
+      "extraction_status": "needs_review",
+      "reason": "directory_table_extracted_from_pdf_verify_rows",
+      "source_path": "上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告.txt"
+    },
+    {
+      "doc_id": "SH-CLEANUP-2025-1",
+      "clause_label": "附件1/未可靠分条正文",
+      "chars": 14440,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-CLEANUP-2025-1_国家税务总局上海市税务局关于公布税务规范性文件清理结果的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-COLLECTION-SAFEGUARD-2024",
+      "clause_label": "前言与版本说明",
+      "chars": 55,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-COLLECTION-SAFEGUARD-2024_上海市税费征收服务和保障办法.txt"
+    },
+    {
+      "doc_id": "SH-CULTURE-FEE-2021-18",
+      "clause_label": "前言与版本说明",
+      "chars": 75,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-CULTURE-FEE-2021-18_上海市财政局国家税务总局上海市税务局中共上海市委宣传部关于继续免征文化事业建设费.txt"
+    },
+    {
+      "doc_id": "SH-DBF-2020-9",
+      "clause_label": "前言与版本说明",
+      "chars": 306,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-DBF-2020-9_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局上海市残疾人联合会.txt"
+    },
+    {
+      "doc_id": "SH-DEED-2021-4",
+      "clause_label": "前言与版本说明",
+      "chars": 119,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-DEED-2021-4_上海市财政局国家税务总局上海市税务局关于本市契税适用税率标准等事项的通知.txt"
+    },
+    {
+      "doc_id": "SH-EDU-CREDIT-2020-27",
+      "clause_label": "前言与版本说明",
+      "chars": 124,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-EDU-CREDIT-2020-27_上海市财政局国家税务总局上海市税务局上海市发展和改革委员会上海市教育委员会关于产.txt"
+    },
+    {
+      "doc_id": "SH-EINVOICE-2023-1",
+      "clause_label": "前言与版本说明",
+      "chars": 234,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-EINVOICE-2023-1_国家税务总局上海市税务局关于全面数字化的电子发票开票试点全面扩围工作安排的通告.txt"
+    },
+    {
+      "doc_id": "SH-FTZ-STAMP-2024",
+      "clause_label": "前言与版本说明",
+      "chars": 78,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-FTZ-STAMP-2024_国家税务总局上海市税务局上海市财政局上海自贸区及临港新片区管委会关于试点离岸贸易.txt"
+    },
+    {
+      "doc_id": "SH-FTZ-STAMP-NAT-2024-8",
+      "clause_label": "前言与版本说明",
+      "chars": 79,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-FTZ-STAMP-NAT-2024-8_财政部税务总局关于在中国（上海）自由贸易试验区及临港新片区试点离岸贸易印花税优惠.txt"
+    },
+    {
+      "doc_id": "SH-HOUSING-STD-2024-585",
+      "clause_label": "前言与版本说明",
+      "chars": 78,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-HOUSING-STD-2024-585_上海市住房和城乡建设管理委员会上海市房屋管理局上海市财政局国家税务总局上海市税务.txt"
+    },
+    {
+      "doc_id": "SH-INTEGRATED-FILING-2020-3",
+      "clause_label": "前言与版本说明",
+      "chars": 196,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-INTEGRATED-FILING-2020-3_国家税务总局上海市税务局关于实行税种综合申报的公告.txt"
+    },
+    {
+      "doc_id": "SH-KEYGROUP-2023",
+      "clause_label": "前言与版本说明",
+      "chars": 115,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-KEYGROUP-2023_上海市财政局国家税务总局上海市税务局上海市人力资源和社会保障局等关于明确重点群体.txt"
+    },
+    {
+      "doc_id": "SH-LANDUSE-2019-6",
+      "clause_label": "前言与版本说明",
+      "chars": 85,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LANDUSE-2019-6_上海市人民政府关于印发《上海市城镇土地使用税实施规定》的通知.txt"
+    },
+    {
+      "doc_id": "SH-LANDUSE-RELIEF-2025-9",
+      "clause_label": "前言与版本说明",
+      "chars": 66,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LANDUSE-RELIEF-2025-9_上海市财政局国家税务总局上海市税务局关于城镇土地使用税困难减免有关事项的公告.txt"
+    },
+    {
+      "doc_id": "SH-LAT-2024-SETTLE",
+      "clause_label": "附件1/未分条正文",
+      "chars": 560,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-LAT-2024-SETTLE_国家税务总局上海市税务局上海市财政局上海市住房和城乡建设管理委员会等关于明确本市_附件1.txt"
+    },
+    {
+      "doc_id": "SH-LEDU-2020-35",
+      "clause_label": "前言与版本说明",
+      "chars": 113,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LEDU-2020-35_上海市人民政府关于本市继续征收地方教育附加的通知.txt"
+    },
+    {
+      "doc_id": "SH-LEDU-2021-1",
+      "clause_label": "前言与版本说明",
+      "chars": 187,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LEDU-2021-1_上海市财政局国家税务总局上海市税务局关于印发《上海市地方教育附加征收管理办法》的.txt"
+    },
+    {
+      "doc_id": "SH-LINGANG-EIT-2025",
+      "clause_label": "附件1/前言与版本说明",
+      "chars": 41,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LINGANG-EIT-2025_关于修订发布《中国（上海）自由贸易试验区临港新片区重点产业企业所得税优惠资格认定_附件1.txt"
+    },
+    {
+      "doc_id": "SH-LINGANG-SUBST-2023",
+      "clause_label": "前言与版本说明",
+      "chars": 196,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-LINGANG-SUBST-2023_关于中国（上海）自由贸易试验区临港新片区重点产业企业实质性生产或研发有关企业所得.txt"
+    },
+    {
+      "doc_id": "SH-PD-SERVICE-2025-29",
+      "clause_label": "前言与版本说明",
+      "chars": 309,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-PD-SERVICE-2025-29_国家税务总局上海市税务局关于印发《关于推出服务浦东引领区更高水平对外开放税收征管.txt"
+    },
+    {
+      "doc_id": "SH-PENALTY-EC-2024-3",
+      "clause_label": "附件1/未可靠分条正文",
+      "chars": 23863,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-PENALTY-EC-2024-3_国家税务总局上海市税务局等关于发布《华东区域税务行政处罚裁量基准》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-PENALTY-EC-2024-3",
+      "clause_label": "附件2/未分条正文",
+      "chars": 1895,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-PENALTY-EC-2024-3_国家税务总局上海市税务局等关于发布《华东区域税务行政处罚裁量基准》的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-PIT-DISAB-2025",
+      "clause_label": "前言与版本说明",
+      "chars": 116,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-PIT-DISAB-2025_上海市财政局国家税务总局上海市税务局关于本市实施残疾、孤老人员和烈属所得个人所得.txt"
+    },
+    {
+      "doc_id": "SH-PIT-EQUITY-2022-3",
+      "clause_label": "前言与版本说明",
+      "chars": 161,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-PIT-EQUITY-2022-3_国家税务总局上海市税务局上海市市场监督管理局关于进一步做好股权变更登记个人所得税.txt"
+    },
+    {
+      "doc_id": "SH-PIT-MAIL-2025-1",
+      "clause_label": "前言与版本说明",
+      "chars": 66,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-PIT-MAIL-2025-1_国家税务总局上海市税务局关于办理个人所得税综合所得汇算清缴邮寄申报的通告.txt"
+    },
+    {
+      "doc_id": "SH-PROP-INDIV-2025-5",
+      "clause_label": "前言与版本说明",
+      "chars": 224,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-PROP-INDIV-2025-5_上海市财政局国家税务总局上海市税务局关于优化调整本市个人住房房产税试点有关政策的.txt"
+    },
+    {
+      "doc_id": "SH-PROP-RELIEF-2024-10",
+      "clause_label": "前言与版本说明",
+      "chars": 62,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-PROP-RELIEF-2024-10_上海市财政局国家税务总局上海市税务局关于单位纳税人房产税困难减免有关事项的公告.txt"
+    },
+    {
+      "doc_id": "SH-RESERVE-2024-3",
+      "clause_label": "前言与版本说明",
+      "chars": 108,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-RESERVE-2024-3_上海市财政局国家税务总局上海市税务局关于本市承担商品储备业务企业享受税收优惠政策.txt"
+    },
+    {
+      "doc_id": "SH-RULING-2025-13",
+      "clause_label": "前言与版本说明",
+      "chars": 243,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-RULING-2025-13_国家税务总局上海市税务局办公室关于印发《上海市税务局税收事先裁定工作管理办法》的.txt"
+    },
+    {
+      "doc_id": "SH-SI-MERGE-2022",
+      "clause_label": "前言与版本说明",
+      "chars": 179,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-SI-MERGE-2022_国家税务总局上海市税务局上海市人力资源和社会保障局等关于优化本市企业纳税缴费“一.txt"
+    },
+    {
+      "doc_id": "SH-SME-2024-4",
+      "clause_label": "前言与版本说明",
+      "chars": 212,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-SME-2024-4_上海市人民政府办公厅关于印发《上海市减轻企业负担支持中小企业发展若干政策措施》的.txt"
+    },
+    {
+      "doc_id": "SH-STAMP-2022-3",
+      "clause_label": "前言与版本说明",
+      "chars": 106,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-STAMP-2022-3_国家税务总局上海市税务局关于印花税纳税期限的公告.txt"
+    },
+    {
+      "doc_id": "SH-UMT-2021-5",
+      "clause_label": "前言与版本说明",
+      "chars": 177,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-UMT-2021-5_上海市财政局国家税务总局上海市税务局关于城市维护建设税有关征收事项的公告.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "前言与版本说明",
+      "chars": 140,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/前言与版本说明",
+      "chars": 2147,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/四、",
+      "chars": 76,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/五、",
+      "chars": 107,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/六、",
+      "chars": 43,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/七、",
+      "chars": 1592,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/三、",
+      "chars": 1323,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/一、",
+      "chars": 106,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件1/二、",
+      "chars": 183,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/前言与版本说明",
+      "chars": 94,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/一、",
+      "chars": 304,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/二、",
+      "chars": 449,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/三、",
+      "chars": 284,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/四、",
+      "chars": 1922,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/五、",
+      "chars": 2533,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/六、",
+      "chars": 4399,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/七、",
+      "chars": 4442,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/八、",
+      "chars": 2209,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/九、",
+      "chars": 800,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件2/十、",
+      "chars": 1088,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件2.txt"
+    },
+    {
+      "doc_id": "SH-VAT-2026-1",
+      "clause_label": "附件3/未可靠分条正文",
+      "chars": 25214,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-2026-1_国家税务总局上海市税务局关于开展增值税及附加税费申报试点的公告_附件3.txt"
+    },
+    {
+      "doc_id": "SH-VAT-AGRI-2025-165",
+      "clause_label": "附件1/未分条正文",
+      "chars": 923,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "上海/SH-VAT-AGRI-2025-165_国家税务总局上海市税务局关于下发和调整部分企业农产品增值税进项税额核定扣除标准的_附件1.txt"
+    },
+    {
+      "doc_id": "SH-VETERAN-2023-9",
+      "clause_label": "前言与版本说明",
+      "chars": 115,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "上海/SH-VETERAN-2023-9_上海市财政局国家税务总局上海市税务局上海市退役军人事务局关于明确自主就业退役士兵.txt"
+    },
+    {
+      "doc_id": "NAT-AGENCY-CREDIT-2026-1",
+      "clause_label": "前言与版本说明",
+      "chars": 147,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-AGENCY-CREDIT-2026-1_国家税务总局关于发布《涉税专业服务信用评价管理办法》的公告.txt"
+    },
+    {
+      "doc_id": "NAT-AGENCY-ORDER-58",
+      "clause_label": "前言与版本说明",
+      "chars": 176,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-AGENCY-ORDER-58_涉税专业服务管理办法（试行）.txt"
+    },
+    {
+      "doc_id": "NAT-AGRI-MKT-2023-50",
+      "clause_label": "前言与版本说明",
+      "chars": 41,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-AGRI-MKT-2023-50_财政部税务总局关于继续实施农产品批发市场和农贸市场房产税、城镇土地使用税优惠政策.txt"
+    },
+    {
+      "doc_id": "NAT-ARREARS-ORDER-61",
+      "clause_label": "前言与版本说明",
+      "chars": 146,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-ARREARS-ORDER-61_欠税公告办法.txt"
+    },
+    {
+      "doc_id": "NAT-CLEANUP-ORDER-59",
+      "clause_label": "前言与版本说明",
+      "chars": 307,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-CLEANUP-ORDER-59_国家税务总局关于公布废止和修改的部分税务部门规章及规范性文件目录的决定.txt"
+    },
+    {
+      "doc_id": "NAT-CREDIT-2014-40",
+      "clause_label": "前言与版本说明",
+      "chars": 73,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-CREDIT-2014-40_国家税务总局关于发布《纳税信用管理办法（试行）》的公告（已废止）.txt"
+    },
+    {
+      "doc_id": "NAT-CREDIT-2025-12",
+      "clause_label": "前言与版本说明",
+      "chars": 188,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-CREDIT-2025-12_国家税务总局关于发布《纳税缴费信用管理办法》的公告.txt"
+    },
+    {
+      "doc_id": "NAT-CULTURE-FEE-2025-7",
+      "clause_label": "前言与版本说明",
+      "chars": 80,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-CULTURE-FEE-2025-7_财政部关于延续实施文化事业建设费优惠政策的通知.txt"
+    },
+    {
+      "doc_id": "NAT-DBF-2023-8",
+      "clause_label": "前言与版本说明",
+      "chars": 80,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-DBF-2023-8_财政部关于延续实施残疾人就业保障金优惠政策的公告.txt"
+    },
+    {
+      "doc_id": "NAT-DEADLINE-2026",
+      "clause_label": "前言与版本说明",
+      "chars": 165,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-DEADLINE-2026_国家税务总局办公厅关于明确2026年度申报纳税期限的通知.txt"
+    },
+    {
+      "doc_id": "NAT-DOC-CLEANUP-2026-18",
+      "clause_label": "附件1/未分条正文",
+      "chars": 10840,
+      "extraction_status": "needs_review",
+      "reason": "excel_table_extracted_verify_columns",
+      "source_path": "全国补充/NAT-DOC-CLEANUP-2026-18_国家税务总局关于公布失效废止的部分税务规范性文件目录的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-EIT-REORG-2026-13",
+      "clause_label": "前言与版本说明",
+      "chars": 151,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-EIT-REORG-2026-13_国家税务总局关于企业重组业务所得税处理有关征管问题的公告.txt"
+    },
+    {
+      "doc_id": "NAT-EIT-VOUCHER-2018-28",
+      "clause_label": "前言与版本说明",
+      "chars": 104,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-EIT-VOUCHER-2018-28_国家税务总局关于发布《企业所得税税前扣除凭证管理办法》的公告.txt"
+    },
+    {
+      "doc_id": "NAT-LAT-2026-3",
+      "clause_label": "前言与版本说明",
+      "chars": 59,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-LAT-2026-3_国家税务总局关于土地增值税若干征管口径的公告.txt"
+    },
+    {
+      "doc_id": "NAT-OFFSHORE-STAMP-2025-10",
+      "clause_label": "前言与版本说明",
+      "chars": 137,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-OFFSHORE-STAMP-2025-10_财政部税务总局关于继续实施离岸贸易印花税优惠政策的通知.txt"
+    },
+    {
+      "doc_id": "NAT-PENALTY-2026-20",
+      "clause_label": "前言与版本说明",
+      "chars": 221,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-PENALTY-2026-20_国家税务总局关于发布《全国税务行政处罚裁量基准（2026年版）》的公告.txt"
+    },
+    {
+      "doc_id": "NAT-PENALTY-2026-20",
+      "clause_label": "附件1/未可靠分条正文",
+      "chars": 36634,
+      "extraction_status": "needs_review",
+      "reason": "excel_table_extracted_verify_columns",
+      "source_path": "全国补充/NAT-PENALTY-2026-20_国家税务总局关于发布《全国税务行政处罚裁量基准（2026年版）》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-PUBRENT-2026-4",
+      "clause_label": "前言与版本说明",
+      "chars": 41,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-PUBRENT-2026-4_财政部税务总局关于延续实施公共租赁住房税收优惠政策的公告.txt"
+    },
+    {
+      "doc_id": "NAT-RET-OIL-2026-11",
+      "clause_label": "前言与版本说明",
+      "chars": 115,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-RET-OIL-2026-11_国家税务总局关于在成品油零售领域全面推广“交易即开票”有关事项的公告.txt"
+    },
+    {
+      "doc_id": "NAT-SME-FIN-2023-13",
+      "clause_label": "前言与版本说明",
+      "chars": 44,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-SME-FIN-2023-13_财政部税务总局关于支持小微企业融资有关税收政策的公告.txt"
+    },
+    {
+      "doc_id": "NAT-STAMP-CAL-2022-22",
+      "clause_label": "前言与版本说明",
+      "chars": 40,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-STAMP-CAL-2022-22_财政部税务总局关于印花税若干事项政策执行口径的公告.txt"
+    },
+    {
+      "doc_id": "NAT-STAMP-IMPL-2022-14",
+      "clause_label": "前言与版本说明",
+      "chars": 98,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-STAMP-IMPL-2022-14_国家税务总局关于实施《中华人民共和国印花税法》等有关事项的公告.txt"
+    },
+    {
+      "doc_id": "NAT-STAMP-LAW-2021",
+      "clause_label": "前言与版本说明",
+      "chars": 39,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-STAMP-LAW-2021_中华人民共和国印花税法.txt"
+    },
+    {
+      "doc_id": "NAT-STAMP-RELIEF-2022-23",
+      "clause_label": "前言与版本说明",
+      "chars": 45,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-STAMP-RELIEF-2022-23_财政部税务总局关于印花税法实施后有关优惠政策衔接问题的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "前言与版本说明",
+      "chars": 115,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件1/未分条正文",
+      "chars": 410,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件2/前言与版本说明",
+      "chars": 32,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件2.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件2/一、",
+      "chars": 686,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件2.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件2/二、",
+      "chars": 76,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件2.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件3/前言与版本说明",
+      "chars": 43,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件3.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件3/一、",
+      "chars": 619,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件3.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件3/二、",
+      "chars": 778,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件3.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件4/前言与版本说明",
+      "chars": 29,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件4.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件4/一、",
+      "chars": 478,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件4.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件4/二、",
+      "chars": 341,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件4.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件4/三、",
+      "chars": 93,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件4.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件5/前言与版本说明",
+      "chars": 27,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件5.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件5/一、",
+      "chars": 222,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件5.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件5/二、",
+      "chars": 790,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件5.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-11",
+      "clause_label": "附件5/三、",
+      "chars": 189,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-11_财政部税务总局关于出口业务增值税和消费税政策的公告_附件5.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-13",
+      "clause_label": "前言与版本说明",
+      "chars": 84,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-13_财政部税务总局关于增值税进项税额抵扣等有关事项的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/前言与版本说明",
+      "chars": 30,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第一章 总则",
+      "chars": 7,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第二章 跨地级行政区（直辖市下辖县区）提供建筑服务",
+      "chars": 26,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第三章 采取预收款方式提供建筑服务",
+      "chars": 18,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第四章 采取预售方式销售房地产项目",
+      "chars": 18,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第五章 转让或者出租与纳税人机构所在地",
+      "chars": 38,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第六章 油气田企业跨省、自治区、直辖市销售与生产原油、",
+      "chars": 37,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-14",
+      "clause_label": "附件1/第七章 征收管理",
+      "chars": 9,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-14_财政部税务总局关于发布《增值税预缴税款管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-15",
+      "clause_label": "附件1/前言与版本说明",
+      "chars": 105,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-15_财政部税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-15",
+      "clause_label": "附件1/第一章 长期资产范围",
+      "chars": 11,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-15_财政部税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-15",
+      "clause_label": "附件1/第二章 长期资产进项税额抵扣方法",
+      "chars": 17,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-15_财政部税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-15",
+      "clause_label": "附件1/第三章 长期资产的处置",
+      "chars": 12,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-15_财政部税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-15",
+      "clause_label": "附件1/第四章 日常管理",
+      "chars": 9,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-15_财政部税务总局关于发布《长期资产进项税额抵扣暂行办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-17",
+      "clause_label": "前言与版本说明",
+      "chars": 56,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-17_财政部海关总署税务总局关于增值税法施行后进口环节增值税优惠政策衔接事项的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-5",
+      "clause_label": "前言与版本说明",
+      "chars": 247,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-2026-5_国家税务总局关于发布《出口业务增值税和消费税退（免）税管理办法》的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-5",
+      "clause_label": "附件1/未可靠分条正文",
+      "chars": 57816,
+      "extraction_status": "needs_review",
+      "reason": "pdf_attachment_layout_or_table_verify",
+      "source_path": "全国补充/NAT-VAT-2026-5_国家税务总局关于发布《出口业务增值税和消费税退（免）税管理办法》的公告_附件1.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-2026-5",
+      "clause_label": "附件2/未分条正文",
+      "chars": 2695,
+      "extraction_status": "needs_review",
+      "reason": "excel_table_extracted_verify_columns",
+      "source_path": "全国补充/NAT-VAT-2026-5_国家税务总局关于发布《出口业务增值税和消费税退（免）税管理办法》的公告_附件2.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-ABNORMAL-2019-38",
+      "clause_label": "前言与版本说明",
+      "chars": 36,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-ABNORMAL-2019-38_国家税务总局关于异常增值税扣税凭证管理等有关事项的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-RETURN-2026-24",
+      "clause_label": "前言与版本说明",
+      "chars": 135,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-RETURN-2026-24_国家税务总局关于发布《增值税及附加税费申报表》及有关征管事项的公告.txt"
+    },
+    {
+      "doc_id": "NAT-VAT-SMALL-2022-5",
+      "clause_label": "前言与版本说明",
+      "chars": 109,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "全国补充/NAT-VAT-SMALL-2022-5_国家税务总局关于小规模纳税人免征增值税等征收管理事项的公告.txt"
+    },
+    {
+      "doc_id": "GD-DG-DBF-2025",
+      "clause_label": "前言与版本说明",
+      "chars": 291,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-DG-DBF-2025_关于开展2025年征收残疾人就业保障金工作的通告（东莞市）.txt"
+    },
+    {
+      "doc_id": "GD-DG-PROPLAND-2024",
+      "clause_label": "前言与版本说明",
+      "chars": 136,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-DG-PROPLAND-2024_国家税务总局东莞市税务局关于房产税和城镇土地使用税缴纳期限的公告.txt"
+    },
+    {
+      "doc_id": "GD-FS-PROPLAND-2018",
+      "clause_label": "前言与版本说明",
+      "chars": 130,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-FS-PROPLAND-2018_国家税务总局佛山市税务局关于房产税和城镇土地使用税纳税期限的公告.txt"
+    },
+    {
+      "doc_id": "GD-GZ-LAT-2025",
+      "clause_label": "前言与版本说明",
+      "chars": 234,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-GZ-LAT-2025_国家税务总局广州市税务局关于明确土地增值税预计增值率测算方法及公布土地增值税扣除.txt"
+    },
+    {
+      "doc_id": "GD-GZ-PROPLAND-2018",
+      "clause_label": "前言与版本说明",
+      "chars": 83,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-GZ-PROPLAND-2018_广州市地方税务局关于房产税和土地使用税有关税收问题的通知.txt"
+    },
+    {
+      "doc_id": "GD-YJ-DBF-GUIDE-2025",
+      "clause_label": "未分条正文",
+      "chars": 200,
+      "extraction_status": "needs_review",
+      "reason": "infographic_guidance_only",
+      "source_path": "广东补充/GD-YJ-DBF-GUIDE-2025_广东省2025年残疾人就业保障金政策要点及申报指引.txt"
+    },
+    {
+      "doc_id": "GD-YJ-DBF-GUIDE-2025",
+      "clause_label": "附件1/未分条正文",
+      "chars": 947,
+      "extraction_status": "needs_review",
+      "reason": "infographic_guidance_only",
+      "source_path": "广东补充/GD-YJ-DBF-GUIDE-2025_图解.txt"
+    },
+    {
+      "doc_id": "GD-SZ-DEED-2004",
+      "clause_label": "前言与版本说明",
+      "chars": 163,
+      "extraction_status": "needs_review",
+      "reason": "document_preamble_or_salutation",
+      "source_path": "广东补充/GD-SZ-DEED-2004_深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）.txt"
+    }
+  ]
+}

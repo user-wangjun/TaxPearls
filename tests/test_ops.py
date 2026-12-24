@@ -349,7 +349,8 @@ class EncryptedBackupTest(unittest.TestCase):
     def test_destroy_rechecks_claimed_bytes_and_rolls_back_before_deletion(self):
         created = self.create(); after = datetime.fromisoformat(created['expires_at']) + timedelta(seconds=1)
         receipt = self.root / 'receipt.json'; replace = ops_db.os.replace
-        altered = self.target.read_bytes()[:-1] + b'X'
+        raw = self.target.read_bytes()
+        altered = raw[:-1] + bytes([raw[-1] ^ 1])  # 必与原文不同：密文末字节可能恰为 'X'。
         def swap_before_claim(source, target):
             if Path(source) == self.target:
                 self.target.write_bytes(altered)

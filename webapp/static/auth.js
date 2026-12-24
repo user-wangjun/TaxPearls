@@ -138,6 +138,19 @@ function loadClientScript(src) {
   clientScriptLoads.set(src, promise);
   return promise;
 }
+// Speculation must not run module initializers or issue authenticated API calls.
+const hintedScripts = new Set();
+function hintClientScript(src, rel = "prefetch") {
+  if (clientScriptLoads.has(src) || hintedScripts.has(src)) return;
+  const link = document.createElement("link");
+  link.rel = rel;
+  link.as = "script";
+  link.href = src;
+  if (rel === "prefetch") link.fetchPriority = "low";
+  link.onerror = () => { hintedScripts.delete(src); link.remove(); };
+  hintedScripts.add(src);
+  document.head.append(link);
+}
 function loadTrainingController(kind) {
   return loadClientScript(kind === "student"
     ? "/training-portal.js?v=20261203-browser-logout"
@@ -151,11 +164,14 @@ async function enterApp(user) {
   $("authSubmit").disabled = true;
   try {
     if (!workspaceScripts) {
+      // Fetch the shell alongside its dependencies but execute it only after them.
+      const shell = "/workspace.js?v=20261221-panel-speed";
+      hintClientScript(shell, "preload");
       workspaceScripts = Promise.all([
-        loadClientScript("/university-workspace.js?v=20261203-browser-logout"),
-        loadClientScript("/console.js?v=20261218-review"),
+        loadClientScript("/university-workspace.js?v=20261221-panel-speed"),
+        loadClientScript("/console.js?v=20261221-review-chat"),
         loadClientScript("/vuelendar.bundle.js?v=20261115-3")
-      ]).then(() => loadClientScript("/workspace.js?v=20261218-review"))
+      ]).then(() => loadClientScript(shell))
         .catch(error => { workspaceScripts = null; throw error; });
     }
     await workspaceScripts;
@@ -185,9 +201,9 @@ function updateAuthCollege() {
   $("loginCollege").required = needsCollege;
   $("loginCollege").disabled = !needsCollege;
   if (login) {
-    $("loginUserLabel").textContent = "邮箱、用户名或学号";
-    $("loginUser").placeholder = "请输入邮箱、用户名或学号";
-    $("loginUser").inputMode = "text";
+    $("loginUserLabel").textContent = "邮箱";
+    $("loginUser").placeholder = "请输入邮箱";
+    $("loginUser").inputMode = "email";
   }
 }
 $("loginUser").addEventListener("input", () => {
@@ -288,9 +304,9 @@ function showAuthView(view) {
   form.dataset.ready="1";
   const setup = form.dataset.setup === "1";
   const [title, submitText, step] = authViewLabels[view] || authViewLabels.login;
-  $("loginUserLabel").textContent = setup ? "用户名" : "邮箱或账号";
-  $("loginUser").placeholder = setup ? "设置管理员用户名" : "请输入邮箱、用户名或学号";
-  $("loginUser").inputMode = "text";
+  $("loginUserLabel").textContent = setup ? "用户名" : "邮箱";
+  $("loginUser").placeholder = setup ? "设置管理员用户名" : "请输入邮箱";
+  $("loginUser").inputMode = setup ? "text" : "email";
   $("loginRememberField").hidden = setup || view !== "login";
   $("loginRemember").disabled = setup || view !== "login";
   (view==="emailLogin"?$("emailLoginVerification"):$("viewSignup")).append($("emailVerificationFields"));

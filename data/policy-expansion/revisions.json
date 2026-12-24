@@ -1,0 +1,622 @@
+{
+  "changes": {
+    "GD-SZ-DEED-2004:organized:660e3301613b6e8d936b": {
+      "previous": [
+        "69644c1d183b0896398c7ab78b8aad9e75d1a7dbb59a12c9f6b7a8bf98783590",
+        "8905b344fe8a74575e50fb9320ea1d47d91240a475a017b846023be3785dff7c"
+      ],
+      "target": "cc87a7dfac58b939fe2c84cb7338f9fa58993f8dc9c9b244f276f120a449a717"
+    },
+    "GD-YJ-DBF-GUIDE-2025:organized:60896ee71c1ac4cb6703": {
+      "previous": [
+        "2bc1c0e57b73f3a9edba82feded0361cf8031af8583f2c38fa28e09c9083d7f6",
+        "4512fb469a1af8b0da800ba988cc801c19321595f76e088bb897eaed20a27157"
+      ],
+      "target": "45daac3ed2a4256010a2f5bb7f24e16d297fb291014299b66ef653f132e8bb7a"
+    },
+    "NAT-AGENCY-CREDIT-2026-1:organized:f043d296209b8fb4be6f": {
+      "previous": [
+        "75bd95a8f060082bd3fa138ae86c6016d580a6cea54f70016c8619a2d8f0c4aa",
+        "78dd2cfdfb17b663b7e849d9a3f0b07ccef8e55dd972174c8ea4e0c3762093ed"
+      ],
+      "target": "61b91443005433dc609c0e66275bff3c66229273408a3ac3a7b189f9d50eb402"
+    },
+    "NAT-AGENCY-ORDER-58:organized:0be61e99e81112c276a1": {
+      "previous": [
+        "c39d54bc24a39cd4feadd4fdc978251e4667a3f01a92c44d309e54faf27a3555"
+      ],
+      "target": "db2259c10a4c1d36c0ea55ac0e725b1052825439a278f5237a70c59dc5696192"
+    },
+    "NAT-AGRI-MKT-2023-50:organized:e313cbd0228ecd9dff7a": {
+      "previous": [
+        "5df2cf32820930d6c7d9d8e770b11e0584ec00587e02815a124d9656f01b2d88"
+      ],
+      "target": "cc300d62a36e136e49e2648f6f2cb842946a053b41653c693890116b25f3bb60"
+    },
+    "NAT-ARREARS-ORDER-61:organized:a01a84f7ffe1626f037b": {
+      "previous": [
+        "3c1891f6d21a032a72587d3e19a2b4fe683a285ceb505fc45c0e129ea413f144",
+        "fe7887dd3f8dcdf3772975daaeba62db119c4a93a0081f9b6d7cc4d938148a41"
+      ],
+      "target": "84f06afe12274c2ade341634db7aaee87db5f8f47fa9d5fa0bf426f615f97453"
+    },
+    "NAT-CLEANUP-ORDER-59:organized:8615c4e028567c449366": {
+      "previous": [
+        "c8ec11ad635e5ae354c2303420128e972e48b7ec31e5b8b6b722468df450e44d"
+      ],
+      "target": "f3d2dc328258ba85fd6b792dff2c43c01cd492a744f73e821ddeb11f7e726dfa"
+    },
+    "NAT-CREDIT-2014-40:organized:815d3064c46ee289403e": {
+      "previous": [
+        "dd7ee290f6722c093661404f4e36233d647f296dc0cfdb35e06ce903ecc7ed2d"
+      ],
+      "target": "76e3745bed82369b3c1c9014ea72385d97238ef0651d95af4b75c90cbb441346"
+    },
+    "NAT-CREDIT-2025-12:organized:74670593b85df4d4257f": {
+      "previous": [
+        "17dad1fb6acba3c5f430ce9195541efbd8b868b5c55b00ce8f306fd1fccd0e2b"
+      ],
+      "target": "344a09a6bc6d1cbbfd6d24cfbda8dfde1ee8ff319d3180230494a4746d27d2d5"
+    },
+    "NAT-CULTURE-FEE-2025-7:organized:55c48f40b3285c7a35b4": {
+      "previous": [
+        "f6465891014d07f6eb7ebca0e7c5a23b0703759f8270dde22f743abfb8c2ec2e"
+      ],
+      "target": "edde38554c03ae3c3e0c42721adf0e4863fc32f45ff0eb318597482606d0d75e"
+    },
+    "NAT-DBF-2023-8:organized:ea3ad186af8354306e5e": {
+      "previous": [
+        "5523ffa0408f7bf238fb9042ec0cebebd3d460b38b604d2b1bcab55d91d6e69c"
+      ],
+      "target": "cb9d501b0a72be344bbf5db76f304ddab7885beb1103177360ed1d11d83f5c2f"
+    },
+    "NAT-DEADLINE-2026:organized:fa4605cdb13534dcf42a": {
+      "previous": [
+        "e54401f3407c9a772f20bf80f70422cae655f512f8dd8ba2173fd6224427ac2c"
+      ],
+      "target": "3bb709ae34d0f4e5fe6beeeb145348a9b03d23fde0436c924d5aa7d6a83d4b08"
+    },
+    "NAT-DEED-LAW-2020:organized:a3c93c447cd066991b1f": {
+      "previous": [
+        "ecc673700d1fde27fb48a94aa44597cf5cf6aa3f033c80b16693cd9e8b06b655"
+      ],
+      "target": "147834f55cbb12470751618e3b863ab2ee2cac8da0642388f991d07eafef8b1c"
+    },
+    "NAT-DOC-CLEANUP-2026-18:organized:6a126220f7cd4fa799e5": {
+      "previous": [
+        "f624ffb53ea3ff8381716fb39af901ae0de8f127b12c3a82c61beb2e4f4cfe98"
+      ],
+      "target": "cfba55ae9ed10832b5f1bf085b7e993ffa20fe513e8760d952313b7cf2ece7c6"
+    },
+    "NAT-EIT-REORG-2026-13:organized:11468c029cbbf358b965": {
+      "previous": [
+        "2333bf0f6893bf49030e2e666890df136c447ace39f8d7289762b619056f4fba",
+        "b89dba4b826cb1565ec132294dafd392496c682fd9bdca3fe14b4b9d4c30f2ed"
+      ],
+      "target": "56af2a0e7d384d7d015980b4ea1666b53a4dba358dd61cc13eca10b0faf4759f"
+    },
+    "NAT-EIT-VOUCHER-2018-28:organized:8862ea58af0460a3fa7a": {
+      "previous": [
+        "4dee5bb87a073f14da8fe67d89ff12ee73b8ffe994f6b42d16a665ae301f8c6b"
+      ],
+      "target": "c23e246e7fc77fe20aec2f7e1afe8f9835e430c6b71ad32a54cfe73935c21059"
+    },
+    "NAT-LANDUSE-REG-2019:organized:8cb62c8ae50d91d30781": {
+      "previous": [
+        "7f7d4dea6b3e492c0ab7a7fb1c9829723de461a1cbd932acc561662858b2dbb3",
+        "9c6c79dbee304d04e35e9f448c45108c4c14ce621cf6ca8123e1c26d684cc440",
+        "dac12539134103e75ce1a2d63da8153946e423c14ae0daa48f883b7881193697"
+      ],
+      "target": "e19e60a79249d999988a9cbb0d0f11959a0caaa2d270a93634f46cd5e2af64d2"
+    },
+    "NAT-LAT-2026-3:organized:eb101019a87dd7d9cf1f": {
+      "previous": [
+        "a08237c660b692243654e7fae30ee90c239c8d60f47adfd9167ceb4c76b387ba"
+      ],
+      "target": "0558ff6685730c7d18b463698172dafba0dd50b17fb93cc9d44bc145441a3622"
+    },
+    "NAT-OFFSHORE-STAMP-2025-10:organized:40f3017d3f0ff7dbdde7": {
+      "previous": [
+        "8111ac5bbfbb8c441cba3bec79941a895fc74b49de9b2e997d202830f3092a8c"
+      ],
+      "target": "067f6ff2d41d08b1944eabb784ee544093d3eb246233d50d71af51bc71eb0288"
+    },
+    "NAT-PENALTY-2026-20:organized:5756bf4defb7b2993691": {
+      "previous": [
+        "c8a1277ed60521bad4e8d7c15528474b29deec8a369fe561e3982e6c532b60bc"
+      ],
+      "target": "7a018e041a8a844756f0d744d72ecfcd5bf34d9d99ab6e2e3e1a064ffb0a5b92"
+    },
+    "NAT-PROP-REG-1986:organized:88743d19c39aac9fb5c6": {
+      "previous": [
+        "310145391f3469a7081cee061e1b7c953ea1d57adbe77e55d55e0d31d25191f7"
+      ],
+      "target": "c456ca1a652f48777094ac400a065f3be97cc9af2e1d235a8784e1ba45d03c42"
+    },
+    "NAT-PUBRENT-2026-4:organized:0deaba9e9f4e19da2155": {
+      "previous": [
+        "f07ecae4f1304e63c1b8a8b27439f9c9e1fe7e62fd3aba13b9608243568a2d75"
+      ],
+      "target": "06853fa2ed7323db36a06afd1cd18cbc815a313e6f406e42b54af83e651abc6e"
+    },
+    "NAT-RET-OIL-2026-11:organized:431bc736c1eb970d95d8": {
+      "previous": [
+        "e482fb5222268b0fa1392665bb56ae70aa8a228e791f22a53ff67333daadf178"
+      ],
+      "target": "f8bd9eaa74a413a91435840b0f3e012ab46577c7413427130ce15571a5d21829"
+    },
+    "NAT-SME-FIN-2023-13:organized:b2bedeca6de2a193e196": {
+      "previous": [
+        "d08b74a81ff0a4865d72df3955432b62f7a4ace5af353fe6b363ac39772756c6"
+      ],
+      "target": "a7938bf23dbd3afa999b5a8ce6bd7c16d29e4430be70d00e7465902dcdbc3132"
+    },
+    "NAT-STAMP-CAL-2022-22:organized:198503869334a7c76f00": {
+      "previous": [
+        "d227c9ae09d6c1dda2e43a46b8ec05965a6e27254af30e8954df5bacafd8d81c"
+      ],
+      "target": "f843d92ee32ad1e588124ba1d199a69036d02ce7742adf3bd1ea7329dc1ee5b9"
+    },
+    "NAT-STAMP-IMPL-2022-14:organized:fae27f52f9ce526a94ca": {
+      "previous": [
+        "b060924d98c07e22d48a11c94a9bb25e037df163f7dad95460bdec224968c279"
+      ],
+      "target": "3f8db045645be1f2a6e2fdd3ed7a97b6d178debd59439ce436ce2280fb8d055f"
+    },
+    "NAT-STAMP-LAW-2021:organized:cf56e04ebc159d8d9b59": {
+      "previous": [
+        "6e22af9cfc2b971834f78e81b2cfe7cf2cc719f80f77f550c4318365d883c604"
+      ],
+      "target": "6b70564430753cfcbfa1123a7228d2d306c526fe686779e65178eecdc03a087a"
+    },
+    "NAT-STAMP-RELIEF-2022-23:organized:64382e64f3b2a41dc299": {
+      "previous": [
+        "ce1b5106015fb60a4ecb2b7ec598d110ebd8852359dddce1fd090b60a69e5f61"
+      ],
+      "target": "4ddf7cb6818b3c68043a418fa8107969b36a661fdf3a89856beba471be5e436f"
+    },
+    "NAT-STAMP-TEMP-1988:organized:ec5b8f87b9a102dac8a4": {
+      "previous": [
+        "be930cd5ba4cd00be27d605587f3f28056777213b7d822128ddfd3079a48a683"
+      ],
+      "target": "e6d7722055c4ffa0cbd2e3a050e592311bd09857eb9020a867fccad10eb49dc3"
+    },
+    "NAT-VAT-2025-17:organized:421dbf9132289c52e967": {
+      "previous": [
+        "e2230a01cc6d7639c213bc89308482d4c05c1472580946ba9d7d7ef24eb2c467"
+      ],
+      "target": "0f5e2e0e2a319f52ce88dee23ad9675cc668bdff91eb632a72be1b1e32258e10"
+    },
+    "NAT-VAT-2026-11:organized:379ef69210cefd74727b": {
+      "previous": [
+        "78e0a788fab5844e7724492e861fdf2c6638cb1468d700361c1056b8d5a0cbea"
+      ],
+      "target": "274196646a040eda18c1b17ac55ed4ecde90f1fb7c26f432bbcdc552ad0561a0"
+    },
+    "NAT-VAT-2026-13:organized:802d1d3103d5eb723799": {
+      "previous": [
+        "3e2be304174239df8015d61bf7bad411aa22fc3eb072c4b61a273c001b41ad98"
+      ],
+      "target": "f39a2d9960aab9fed2799e34629c7bd61008f137c36f2c9fac588c371fbd75d2"
+    },
+    "NAT-VAT-2026-14:organized:a2d5873b1feab8e29ce8": {
+      "previous": [
+        "8e7599ddcf40b395d9303ee048c17b5353cedcd9dfe5eb2aaf8e0aed9456c206"
+      ],
+      "target": "74377bb1b622fe6128cb37cbe53c293caddb7b863543c727702f2fd104f3b7a2"
+    },
+    "NAT-VAT-2026-15:organized:f6f92c015a6ee792c10f": {
+      "previous": [
+        "529bd5da1a89ba53a490d2b40a7134fe15195d4dcf6bda6f3a96a68e122c5ab5"
+      ],
+      "target": "24d5ecd792afe980db25ac235971a8b2b67014c8c6fb81aa6c304f721a3b9390"
+    },
+    "NAT-VAT-2026-17:organized:d3c8af98e3930ee3b5f5": {
+      "previous": [
+        "178760d7bcb1e9e1b354a42aabf0204a4bc548b92b6aad8d1ffb296869460b48"
+      ],
+      "target": "92aa90d0f4bbb7d64b7512548561d8860d667c54517b8e01e2c6bebee83d6db6"
+    },
+    "NAT-VAT-2026-5:organized:e41e954fa0765cad3b47": {
+      "previous": [
+        "3b6bcb0abc21508a8da0b2927200a79363910800eaa923b539da592e8c958c9d"
+      ],
+      "target": "02b1e75d2b52cd4fdc7ef2d2a5bcab1f8e5d0b45e609729d470ed11d87481ccd"
+    },
+    "NAT-VAT-ABNORMAL-2019-38:organized:b16ca9a59af812a28ca9": {
+      "previous": [
+        "5734607a7b5521469f688d081c2eb7a4bb8d846c17f9089453a710d2f7c720ce"
+      ],
+      "target": "59a2eb15eef26134337203cfe99b26936bc7fe7c41442687fc695b0fefa4fe6e"
+    },
+    "NAT-VAT-RETURN-2026-24:organized:55fbc3ebc58038ac658a": {
+      "previous": [
+        "662d4b4813e5e39c259316c6709c1c7bad4d28010393a76b190d24812f311759"
+      ],
+      "target": "e2b7ae91141227180fa9e8100c0506f37bc47d468419f32f050974dbee7cc6f4"
+    },
+    "NAT-VAT-SMALL-2022-5:organized:c91b80ec176eccca1c4b": {
+      "previous": [
+        "e0cacf27d91d468e8856836a707da0bd38cee54c8b44188b83fa44d45af853e2"
+      ],
+      "target": "67bd0bdb6e4d36e00b65da361b4ca2908e5567da8feb48a5424a758778b0816e"
+    },
+    "SH-AGENCY-2022-73:organized:cd7050f44b94ebdca7ed": {
+      "previous": [
+        "0397966bba25a33f1166abdf190a09ab968205ea6b833ed830082921f8cb5147",
+        "0698598935dd3025a649cafd82c77caa0074f5986510854439555c9167ff8673"
+      ],
+      "target": "f8eb5e214cb70d97538c90c90e53284fbb53d92205781e5d6813b88dc4b7096e"
+    },
+    "SH-BIZENV-2026-1:organized:a7f422895a46715994ea": {
+      "previous": [
+        "50162be25f7f3fcd66ce4493f6616f9898aca934ca27f30e19cad10e91268c19"
+      ],
+      "target": "e7f64d748247d7ad296a3910c590cbc40f7303d150d54175c32b21af225f0668"
+    },
+    "SH-CLEANUP-2025-1:organized:2c4c3941e3dba26b2ea9": {
+      "previous": [
+        "fa54ed5ed6b61889c8a17df42f03d55645b9972819bfbcb2e7025ac77ce12077"
+      ],
+      "target": "a0b77c594849ed8591c612aa230f9f89bff70077c2183c4c362694f17f240a3e"
+    },
+    "SH-CLEANUP-2025-1:organized:2c4c3941e3dba26b2ea9:附件1/未可靠分条正文": {
+      "previous": [
+        "038966de9f6b9a901b20b4c6ca8b2a46009feebe031babc842d43690c0bc222b"
+      ],
+      "target": "1ae3592f8248c3f879b56afe3f2ce6aad45ba898434796d35c565684397fb3e6"
+    },
+    "SH-COLLECTION-SAFEGUARD-2024:organized:6d6b696f8e1dcf8750f9": {
+      "previous": [
+        "636c619c991c45f77729f0baddaef75a143624fb7241edbf1a164045fbf73d11",
+        "ebbe6c06e7242ef931697e17a73ba9db5999c0fc4f30b807626ae64d8d13ab68"
+      ],
+      "target": "258e9d9ee94fd794c77cd01949c5057ec9e9418439f4054287fbd73dd69847a3"
+    },
+    "SH-CULTURE-FEE-2021-18:organized:fc21ab2be77b66dc1d75": {
+      "previous": [
+        "e232b28ba6649ce1db186f9f415fc8a38a1dad0b76b29dbb3a745492b16c9616",
+        "f5bbe4ae3b7efa40a09a8fc2ca514300a35b2df6e172f96494ddd1672c43f456"
+      ],
+      "target": "642511103dacd443b110d948a2c79441d3a4a2ba75aed3e9b445bac82c1adab4"
+    },
+    "SH-DBF-2020-9:organized:5da7cfcc6f4468965a03": {
+      "previous": [
+        "9e6a1555320ecb6356f496aa8beb586e9dedd5fe732f108179186569773d0441"
+      ],
+      "target": "9416dacccab345592e491deef3d4188cb7d3978bcd87d6af60170aec7406fac7"
+    },
+    "SH-DBF-2023-6:organized:629db2b006d541c9fd50": {
+      "previous": [
+        "6cd7efef98049927ec7576a03dbd4d72099368ae71d4d1eaff126dc880a56798",
+        "d4fc5aa2c700f5fdc9e6ec125ccc6fe7b2ad7476640c7626357a62b0f0394ed7",
+        "fbc8836b4470057f777027e7d7392dcbc184ba587892d167663dd654fed8cf36"
+      ],
+      "target": "e832e0bcdeaae7c2e5b6abe79be286b945b67111d50d22f0a52cfa5fa1142a72"
+    },
+    "SH-DBF-2025-11:organized:cf67c46265aa88eb26d6": {
+      "previous": [
+        "6575c6646db786c48ae2d91c50be85dfb0004c27efdefbfe8c88513b0405d123"
+      ],
+      "target": "aea4e8da13d855fdd4e1af50035e74840f7856c84988e06f60203878b89e4675"
+    },
+    "SH-DEED-2021-4:organized:1c4828fb86b971223475": {
+      "previous": [
+        "0dfbb7d99c4f422655081afcc990ebae84a21ba12076f4536e5d37b679829b93"
+      ],
+      "target": "e30676f6faebf60924630237334f555d32214086ac66abd6cb1babf64e07a2da"
+    },
+    "SH-DEED-2026-5:organized:acbd70df02d74024f54c": {
+      "previous": [
+        "dcf3a90568ab6a9597f1233ece4b57bf52f0e50708b6dd52f97a8eda704603fd"
+      ],
+      "target": "59b4eaa290d3c6f2fa3569e7695401a1734790d376df8d5a8cc685eaff8d2cbd"
+    },
+    "SH-DEED-REPEAL-2023-10:organized:62919c958ec624fbd88a": {
+      "previous": [
+        "25566d1af64e6ad4746cb2a6d012a0171917b2c2d8a295e10b995d363efa0d33"
+      ],
+      "target": "5f495e4d4f95933ea5839b6a8c58d80a90889ae1a18f2f193ecf87957a70195a"
+    },
+    "SH-EDU-1993-79:organized:9dfa69ac9f7342889117": {
+      "previous": [
+        "6a066608b61483bd221e39726f1100e459a7b538b85ac216863176df8b7de20b",
+        "eccc7293a1852d1290a3832eedb4a4b54812468a4f02b3ce66fdf490ac358fa3"
+      ],
+      "target": "3300d54afe969a3404c8b182be50cda24cc79f56a81fbab7b89d3592badece02"
+    },
+    "SH-EDU-CREDIT-2020-27:organized:73cd6eeccd162e075463": {
+      "previous": [
+        "6c0066e0b7c49030d11aa2d83a9e1cc4c4bc41e89b124222406c1d2c2c9201c1",
+        "6d27186361e979593db81fe613aa1ff8b551affdf77ee51a26efc6fd303218a0"
+      ],
+      "target": "62f7344dce4c23416afde6df02be878ca4b98c0cf0763b303d7c1d996cd88d7b"
+    },
+    "SH-EINVOICE-2023-1:organized:0aa260d28d6730ba8383": {
+      "previous": [
+        "58fe0a3ac015d695db96d918f6fd8ee40e76ee83aee28e4e1168cb5c6fb6ab86",
+        "edc28a44f950c36b157da243dba9f395cb0969a6a3a8030d6152a8adf29bb664"
+      ],
+      "target": "49b4193bbaee75dc444eff409c25aa0f504dff9b9e4518cd33bc8ba82add2164"
+    },
+    "SH-FTZ-STAMP-2024:organized:103720abacd82589a9d7": {
+      "previous": [
+        "22f66c619695db4cd1cf478e00b1143de78e6e1dff751414918ec3ded1cfe2e8"
+      ],
+      "target": "3fabcbed197db7aa18c4211c8ce074d867e6fb8ca6410944f8ae942abbf540e0"
+    },
+    "SH-FTZ-STAMP-NAT-2024-8:organized:9e0dbd99c9fdc3f9b9db": {
+      "previous": [
+        "115dbfdbab18d3544084403258a11f81f6df41a623dbac38f98d9a8890d77c6f"
+      ],
+      "target": "b7124710b5c04b651c56b19b187cdc44c26fc281343ca50af530e3e9fa7d20e2"
+    },
+    "SH-HOUSING-STD-2024-585:organized:c1486e460ccf1af95829": {
+      "previous": [
+        "be3c752ac33d413aca9e18a47ad2b7872af93309dde40c2c9dcdb1d93d4199f6"
+      ],
+      "target": "2b6b1c580cbb8ff35b15087cf17d1395c7443684f09bf6763353dddfff742931"
+    },
+    "SH-INTEGRATED-FILING-2020-3:organized:e2e3d4d720695695fd91": {
+      "previous": [
+        "05ace408e147efe08c346a7c69b970be1fc95d6723e9ef1098283e4deb613186",
+        "b24dfffc495880ca03c490bfd04e8cc27e02bbd8538282aac186bb0f32e19257"
+      ],
+      "target": "edce7c4bdef757c1da3bc3188e8d67d2650e7239f6bd4ea74d7add7235746497"
+    },
+    "SH-KEYGROUP-2023:organized:7dd3292f92ceebbc66ab": {
+      "previous": [
+        "92be83ee7a75754b968eb8d138c1d5a594a0ae9b4e65465c15657d2a458866e8"
+      ],
+      "target": "bbe9370229e0b363f0708bda9174bdb016ce86fe2426c599cf17239db49f2cf2"
+    },
+    "SH-LANDUSE-2019-6:organized:71e08bda404e2d8309aa": {
+      "previous": [
+        "d1029e4fe6056cc632166dbaae10db312b50b46af74c3c7c884c401d79462aa4"
+      ],
+      "target": "a44c3cde9aa08629255bae1f91342ff1bd54e538a8afd498ff16b48a8571ba5c"
+    },
+    "SH-LANDUSE-2023-63:organized:353d09b8e065dd0799b0": {
+      "previous": [
+        "ba3233b7182c62cd6a20b4441585a71095d26f272ebb9f95aa58230e736a656b"
+      ],
+      "target": "083ac9323b21089e7fe3b6ea4314834eed1f9842daeda5bae1fae38fdcaf6f13"
+    },
+    "SH-LANDUSE-DISAB-2025:organized:e2036238e48e91392607": {
+      "previous": [
+        "500585c28dc26846dd269d24d156dbaca851a1a41a133833ec32e7fcd7fbb7d8",
+        "5bf9e078fedd1bf20d1b668c753d81b4daaaf875f29fbdb837c8d68df5a43f60",
+        "b1f20ed53ca5848f7f6807f8c071df6c31e177bd139a2e5bd10c6f94042bcf13"
+      ],
+      "target": "3c7a8a84c87f5fe46e58d8865f8aae7ff821c77df6e24bb12a649de88dfc9dc0"
+    },
+    "SH-LANDUSE-RELIEF-2025-9:organized:dd6623f12fbd2b33f673": {
+      "previous": [
+        "b2f25eeb398c36d6d435c5da325fd57362ec52a8970ce06f82b8267296271f08"
+      ],
+      "target": "688c16d1e9d0238a8276e23b8cf48c07844c6c5e01a8f2a63298fe5be9a336e2"
+    },
+    "SH-LAT-2024-SETTLE:organized:f81babe4b856954289e1": {
+      "previous": [
+        "1e83317648029755a6c3bdac47abc6b9ce5ed883097c3ea5220983bb9842bc51"
+      ],
+      "target": "cc27c297adbad5cbb4d4d64f8f1623a70b0b031fdf8c3e5c87b8bd367f6da677"
+    },
+    "SH-LEDU-2020-35:organized:5e7e5e065a0c1a2ab0f8": {
+      "previous": [
+        "9a5915f177d7a44197a45a44fe985f36a8190500dffcb3995c4a50a34054da82"
+      ],
+      "target": "79d5d2ea9529ee9a6ae095f8d413ba9e4f3971e8d838193c72cad6b0140b4f14"
+    },
+    "SH-LEDU-2021-1:organized:8621de3c29f001d2d387": {
+      "previous": [
+        "413103dca3f189a4c1e94be5a5b6d5b95a0c57c88dd9f8ec354329152d5aae77"
+      ],
+      "target": "a8f55c3e216091e08a8dcfa3e2b227beca43fb2da925bccb0f80d3ff2329422c"
+    },
+    "SH-LEDU-2025-81:organized:ea40a60b7e5b537da711": {
+      "previous": [
+        "fbec15c55c94c0e576db7184cf59d8e290252e93b489741368647fce676c0c16"
+      ],
+      "target": "c607547fecfff2878a2dfaa0767466d0f3cde1f601cdd601e41e1f4709d99b97"
+    },
+    "SH-LEDU-2026-3:organized:b24900f7140c1dcf8214": {
+      "previous": [
+        "a12a4ac1fe8676ccd6de2a3f1935440aa4e5148a49b5af20b6f92bd46726ab4e"
+      ],
+      "target": "e335cbf18b2db4f00f1794f1236201db7efd37bf38008d23ef2d061cd4a47c18"
+    },
+    "SH-LINGANG-EIT-2025:organized:e81fadafaccda4e627ca": {
+      "previous": [
+        "c0a4e40611ac97a8d9ece8c3c4fcc35521f8cc048e2aeaebabee0b8ed909fa5d"
+      ],
+      "target": "c6d00a51caf5526c2ff0d94aff38ea50522b177301c44ece9b0d0638cc71a44b"
+    },
+    "SH-LINGANG-SUBST-2023:organized:584a830b591edcd88a17": {
+      "previous": [
+        "7831df4d1b694e4c71f3133c384538ddea6eea414a9fa3f44e591d73928d2294",
+        "a0a6bf517302ebfb7e66d272adace7768cd9082d2b3f4d97db7b91ac83613d80"
+      ],
+      "target": "c51dd10104f07df97cb6495c3740809ee42f4bc86c35d52fcb045b5894f9a8af"
+    },
+    "SH-PD-SERVICE-2025-29:organized:e82ef5deaa09bcbdd136": {
+      "previous": [
+        "1cb4f19d01601edaad9e06f368d04c21749c8d68ae4ef0882794d1d8d8108c33"
+      ],
+      "target": "8d12f446e45041fb3eb74dfdd796288d0abaaa14983e4bf9e82890d36d393977"
+    },
+    "SH-PENALTY-EC-2024-3:organized:8802ab6458a7c894ec43": {
+      "previous": [
+        "6fce8a36cb5455da1c30aa235c0bfdf6b51c80bfffc39604c5bc8a4221df30b6"
+      ],
+      "target": "627b8ffbae1ef331b81d49dc7d429fb6e52c2b84829b62570745bad4c62a24d3"
+    },
+    "SH-PIT-DISAB-2025:organized:efe82edb45a9e290365c": {
+      "previous": [
+        "951a169e678fd2388a8ada6bc9c8e81108a344c27dc916583687ca300abf36db",
+        "c3225fab072c14fedf3c5f41d4aab8beffe1b1b530cdfbbb7afc0b71b717ef4e"
+      ],
+      "target": "7190beea3b7de8993e37ca60e29d60a5ace2ae63a73413eccba4670339084417"
+    },
+    "SH-PIT-EQUITY-2022-3:organized:af9d4c7acb8ec9d26d16": {
+      "previous": [
+        "7363e4adee6374756d827848c95717754d2c39b6ba9bbaa5e581cdc4d092f55a",
+        "d7ab3bfc700140db6d57cbb3bda8c33be8abaef0f450686ad59038dfe9470a9e"
+      ],
+      "target": "b5721584ca94f6a4a755308bf913317e0c6da88d96fd514d0d2097fb0667fc78"
+    },
+    "SH-PIT-MAIL-2025-1:organized:8417b68ee4fbf23fb779": {
+      "previous": [
+        "99c05bd7ec8633f5162e66af138d1024b2122e86b4b16e49a9828cb738ca39ad",
+        "f6e3dbb5ed91d3a8c28098ba7727cb5ededfeee2f70d767ac0c60ed07f4dd710"
+      ],
+      "target": "f835e127e86b2178f0795dd570de5bb3d326d44d4db8f1e3f9621b6caaff33f7"
+    },
+    "SH-PROP-1986-129:organized:e21e77f5c7dfb88bc474": {
+      "previous": [
+        "2412e3ccfebf7ab7a83286d9056905c98df68203810fe35d259225b6d22de38d",
+        "6cb15c8ca5bef57c7ab1a0da607b2e8cfa5b3832e551dbd88c12909119fbcb13"
+      ],
+      "target": "cdfdd73aa6974eb8e950932a9a4b8cba6c2fef0b775800d9464a0a1ceb180fed"
+    },
+    "SH-PROP-INDIV-2025-5:organized:1000038336b5ec6e2fd1": {
+      "previous": [
+        "6e434ff3a3808220f0a56f9ebb7e324c273b33698ab310c77999237577c1d56f",
+        "9743929f9109d678801a4b0b7002a6435f282fa312ec0cc64098be5e3f7bdd2e"
+      ],
+      "target": "7b8f1300759c6a175813741cf1779ed8cefc247a4d7fe9e412a46911bc03eb89"
+    },
+    "SH-PROP-INDIV-2026-1:organized:fc296e9efa8f21860df3": {
+      "previous": [
+        "176def54647b76e17cbb268608e49ae36b747509d910662a530e3a2a0beab155",
+        "743d5a3d284e6104ff45cd5b31e87621edc6f9a1e5286d69d572ddd7da1c8341",
+        "e9bad0b4cc378cffc934a5d102cdae7b57ea4e18386a32a239693d39d55fd783"
+      ],
+      "target": "bf314ff249cfada3aafbbf8fb3cb1eff9cd47f69a1c7d0a5e69a9ef1118eca96"
+    },
+    "SH-PROP-RELIEF-2024-10:organized:e1c2e5107c8291082525": {
+      "previous": [
+        "ba4c92258e7b125acc5812e3b593f17f1ce155bbed42365bf440f36bed58729f"
+      ],
+      "target": "aa9e47f4393d05a4af627bb34610a9db5b535b672bdafa07d610e3f0c3c2f0aa"
+    },
+    "SH-RESERVE-2024-3:organized:a2d586802248ba3494e9": {
+      "previous": [
+        "ed948494fff84af881e07e2763b132b0c691500a41af35d8455e07142f650efe"
+      ],
+      "target": "d2aaebfe28f9fdada624defc3f3020f2480ada2f13dc95e227a2ba60e2de272e"
+    },
+    "SH-RULING-2025-13:organized:e06591095937ed50c0c2": {
+      "previous": [
+        "0eadb204d4fe7292adc149df98e3f7281d5435b7ccd5e4c4d2cad5b71e3f5488",
+        "0f842dbcde7fdb18aaf48aa620af5f64d9bff364865ee31e5c7179f0eafb6974",
+        "15494adcc508522611d463a49c5b7f2a13df75e85f60df566e3cf75117924278",
+        "5c143bd7a67c2a43887af7f14ee3c2d04ccab506374a9c86d8ce24e55cdf13c3"
+      ],
+      "target": "d02e77f104c1bcb6e773a0011d8c3fc13bd7c2bbfda48437429c81996ce44144"
+    },
+    "SH-SI-BASE-2025:organized:988d8b08928aee66b820": {
+      "previous": [
+        "d96fec461760d429e057b625153c9f913d54b6d7b3eff1056ccc7dba7d2e45c1"
+      ],
+      "target": "aca2b06ad23ab40d3631ab33dc84f97ae0b4eb1c9e8385ad43de05ee9e5cfc24"
+    },
+    "SH-SI-BASE-2026:organized:b26f97b860458a939a94": {
+      "previous": [
+        "83c62fb119442da27ac40145465b5713803f8beecc2f130781417fd6495b019c"
+      ],
+      "target": "ec66b7528e4bb9861cd1efd671bc4ddd4c9c649b79074347dc6726fc89328133"
+    },
+    "SH-SI-MERGE-2022:organized:31c841b8f5464d1fa924": {
+      "previous": [
+        "0255f4bd12cf41017b4b410f3ea896bcede3e8d0a454c78345e6ea5400fcc086",
+        "c8bb85cee62eb997d1c82cbc80cbbb4d518d7d39016c7709e71cb33f92da409c"
+      ],
+      "target": "f0d851ef8f8ebaab4f25408ba8b61e8eab60db570a26795fc663060879d7131f"
+    },
+    "SH-SIXTWO-2019-10:organized:78ccb73bf8889c753be9": {
+      "previous": [
+        "a994a6e576faa3521561e4629bd835e64a311372314c71f6ab51860e52c3f817"
+      ],
+      "target": "9f23ccf0726ef918ae23fa0d5c996437b7fdc10b739768d6f6dbe48693cc0c81"
+    },
+    "SH-SME-2024-4:organized:7679d33d3030832bc2a3": {
+      "previous": [
+        "6c404e36215dca9ec2721ed7fa592b88059b32d4fb6ea8c50c04994a6bc0ccc5",
+        "ba83c9500c1728a7a5f0c72137738e6dc77f3bbda2435b3ebf1eb01538315a9c"
+      ],
+      "target": "28a525e164ff289bcdb7a1a0b4602b795fb2deebc116930e841e07870682fd35"
+    },
+    "SH-STAMP-2022-3:organized:b1a98eb5505e5bf717e4": {
+      "previous": [
+        "a2d5a1c73189c4b284d7cbf35ab5f85f0e297dedd2465f4de030ebfe6b9499f3"
+      ],
+      "target": "1e74067d29ecdcde35aac554f5639ea944d01af10ba77942b913cc51a86fdccc"
+    },
+    "SH-UMT-2021-5:organized:e246218e4cd1d4fcba75": {
+      "previous": [
+        "1aede7268d82c7cc2cec33312e135ea65824fb36fa73c27c5fae00ac53660aa9"
+      ],
+      "target": "3afb8cda37b2901ec4603308a66bed1daada3d0c13f56f2d0f1e4493bdfb81d3"
+    },
+    "SH-UMT-2026-6:organized:1e0475199cab7e1d823a": {
+      "previous": [
+        "ace93f98e3cdd7949235d62d39eee46f1901b2f478b0b7230f88866f1e4fa83c"
+      ],
+      "target": "7d0d13b596ac84098120d52033f9053fbf60da924a6427e264aa9808b703b379"
+    },
+    "SH-VAT-2026-1:organized:7125efe6ebb28ae2bd33": {
+      "previous": [
+        "2eb1f02e4cae3b8dfec1b13c5fd744bc5fbbb54d9da98d8b79c285e816aac238"
+      ],
+      "target": "c6d4ee1bf1578b4253daa17116e9dc9b821933dc366acb25b9e634f258523b76"
+    },
+    "SH-VAT-AGRI-2025-165:organized:167c9b883db451c79a6c": {
+      "previous": [
+        "1cfac92d60ef571295a978f06e64e019df8f0cea1437bf228764c248139083d7",
+        "22f99335d799a1e121ec0aa8cfc071e61b3d3002de8b8bd5fe218337d7f4aa56",
+        "469fa9d9c75e9c215ccd946b129548a2a4daa416bb664bac2c07a3aba21d267b",
+        "c1a33079f757e01f3d4c6b5d18f1b71fc1295b8470f0852b6bb124fdbc91f8b9"
+      ],
+      "target": "771a75c0d153e23c83c0f8d11491cd655f9d6ea8e7a944db32c871ba62aa97c2"
+    },
+    "SH-VETERAN-2023-9:organized:a4a6bf733391f0f5e18d": {
+      "previous": [
+        "7a6aaa547ee8ef34619f44f65b0ea3a991c08320d54a69e1515bb4e1d85595b6"
+      ],
+      "target": "2d780e48f9f8d2e90a0aa50cc82ba9ae94b4d517cefaddae2c44b3b6002d33a5"
+    },
+    "exp:rel:304dd209db209c8223a9": {
+      "previous": [
+        "407af9dba2a575dc1ae65582ff3214f690c112d13d01f618aafcf1e39488976b"
+      ],
+      "target": "bbe5000b36cfe1bcea661ceaa597f4e88de96ba3b336c9fbe97eba31b0fc504f"
+    },
+    "exp:rel:3c8f9bbd41e6a601f20c": {
+      "previous": [
+        "a7c6717f4c583859b738987bb259ac357e8bbe3939458a3a6fb3a5fc0dfad8f0"
+      ],
+      "target": "3413384564089e4ad893dd508c6277a75b0bb496674cd348cd57abc757678762"
+    },
+    "exp:rel:48476eb3ec70c004955c": {
+      "previous": [
+        "395cf00822cc134dd9a83228fea4a19bc210be9a6f797871d49e0eafa0a85e56"
+      ],
+      "target": "dacbff78ad6417917c3a54e6bfc52a74c4c48a24bd59377ec31e1121cb436049"
+    },
+    "exp:rule:74763d131851642b5f89": {
+      "previous": [
+        "1d8fc6ceb1f94c6326d6d5483d258fcb2e179e9869325b245d105c2219bf69fd"
+      ],
+      "target": "a37181ae58f248818d966ae69155c769c62446ba0ea49323cdfb8bef10c29604"
+    }
+  },
+  "replaced": {
+    "GD-DG-DBF-2025:organized:4c6ebdb10a53d7f53a73": "GD-DG-DBF-2025:organized:45ef6b90f662cf646dee",
+    "GD-DG-PROPLAND-2024:organized:39a1328a06bc4bd89118": "GD-DG-PROPLAND-2024:organized:8fe41d7b84469c92d22c",
+    "GD-FS-PROPLAND-2018:organized:1111a5cd42609adbf21a": "GD-FS-PROPLAND-2018:organized:88eb3b745ab6162ec948",
+    "GD-GZ-LAT-2025:organized:a3791f89778afc7e849f": "GD-GZ-LAT-2025:organized:e2d3676d5bc9165e158e",
+    "GD-GZ-PROPLAND-2018:organized:228f161d183acf0e289a": "GD-GZ-PROPLAND-2018:organized:f25ff4df1fce3b271f5f",
+    "GD-YJ-DBF-GUIDE-2025:organized:867dc7f33339f8021d34": "GD-YJ-DBF-GUIDE-2025:organized:60896ee71c1ac4cb6703"
+  }
+}

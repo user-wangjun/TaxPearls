@@ -4,16 +4,30 @@ import json
 from time import perf_counter
 
 from src import tax_conditions
+from . import rule_review
+from src.ai_policy_verification import REVIEWER
 from src.policy_paths import database_directory
 from src.public_policy_package import citation_view
 from . import applicability, keyword_search, relation_search, semantic_search, passages
 from .common import canonical, checked_task, clause_record, digest, period_basis, unit
 
 
-def content_hash(package):
+def content_hash(package, *, legacy_scores=False):
     """Compare evidence content, including legacy bundles with unordered review gaps."""
     core = {key: package[key] for key in ("task", "check", "facts", "metric_definitions", "conditions", "exceptions",
             "policy_evidence", "policy_leads", "relationships", "gaps", "fact_assessment", "risk_assessment")}
+    # Corpus-wide term frequencies change when unrelated documents arrive.
+    # Compare the actual references, provenance and selected passages, keeping
+    # rank and score in the frozen trace only.
+    for field in (() if legacy_scores else ("policy_evidence", "policy_leads")):
+        core[field] = [
+            {**item, "retrieval_matches": [
+                {k: v for k, v in match.items() if k not in {"score", "rank"}}
+                for match in item["retrieval_matches"]]}
+            if "retrieval_matches" in item else item for item in core[field]
+        ]
+    if 'assessment' in package:
+        core['assessment'] = package['assessment']
     core["gaps"] = sorted(core["gaps"], key=canonical)
     core["relationships"] = sorted(core["relationships"], key=canonical)
     if package.get("supporting_materials"):
@@ -166,6 +180,9 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     source_bound = bool(required and (rule.get('conversion_json') or reviewed_screen_basis))
     closure = relation_search.dependency_closure(db, required if source_bound else selected_ids | required)
     optional_ids = selected_ids - set(closure['clause_ids']) if source_bound else set()
+    review = rule_review.review_for(rule)
+    linked = relation_search.linked_context(db, rule.get('rule_code'), review) if review else {}
+    optional_ids.update(linked.keys() - set(closure['clause_ids']))
     # Preserve all required, parent and change-chain sources. Only optional
     # retrieval matches with reliable structural boundaries may be excerpted.
     dependency_ids = set(closure['clause_ids']) - selected_ids
@@ -195,15 +212,36 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
             gaps.append({"code": "entity_pending", "entity_id": edge["to_id"], "message": "适用主体尚未核实。"})
     evidence, leads, decisions, source_cache = [], [], {}, {}
     matches = {item["clause_id"]: item["matches"] for item in selected}
+    for cid, hit in linked.items():
+        matches.setdefault(cid, []).append(hit)
     has_reviews = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='PolicyReview'").fetchone()
     source_reviews = ([dict(r) for r in db.execute('SELECT * FROM PolicyReview WHERE coverage_start<=? AND coverage_end>=?',
                                                   (task['period_start'], task['period_end']))] if has_reviews else [])
+    automatic = {}
+    if has_reviews:
+        for pid, raw in db.execute(
+            "SELECT policy_id,evidence_json FROM PolicyReview AS a WHERE reviewed_by=? "
+            "AND NOT EXISTS (SELECT 1 FROM PolicyReview h WHERE h.policy_id=a.policy_id AND h.reviewed_by<>?)",
+            (REVIEWER, REVIEWER),
+        ):
+            receipt = json.loads(raw)
+            if receipt.get("is_human_review") is False:
+                automatic[pid] = receipt
     for cid in sorted(set(closure["clause_ids"]) | optional_ids):
         clause, policy = clause_record(db, cid)
         decision = applicability.check(clause, policy, task, closure["relationships"], source_cache=source_cache,
                                        source_root=database_directory(db), source_reviews=source_reviews)
+        link = rule_review.scope_check(review, clause)
+        if link and link['role'] in ('unrelated', 'historical'):
+            decision.update(status='excluded', reasons=[link['scope']])
+        if link and link['role'] in ('pending', 'conditional') and decision['status'] != 'excluded':
+            decision['status'] = 'needs_review'
+            decision['reasons'].append(link['scope'])
+        if link and link['role'] == 'background' and decision['status'] == 'applicable':
+            decision.update(status='context_only', context_kind='supporting_basis')
+            decision['reasons'].append(link['scope'])
         paths = context["required"].get(cid, [])
-        if paths and all(path.get("review_status", "approved") != "approved" for path in paths):
+        if decision["status"] != "excluded" and paths and all(path.get("review_status", "approved") != "approved" for path in paths):
             decision["status"] = "needs_review"
             decision["reasons"].append("与本检查的关联关系尚未审核。")
         decisions[cid] = decision
@@ -216,6 +254,8 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
                   "applicability": decision["status"], "reasons": decision["reasons"], "segments": decision["segments"],
                   "required": cid in required, "retrieval_matches": matches.get(cid, []),
                   "review_status": clause["extraction_status"]}
+        if link:
+            record['link_review'] = link
         if decision.get('coverage_review'):
             record['coverage_review'] = decision['coverage_review']
         for field in ('tax_types_json', 'scope_json', 'date_evidence_json', 'source_metadata_json'):
@@ -224,12 +264,29 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
         selection = passages.select(record['text'], matches.get(cid, []),
                                     required=cid in required or bool(record.get('citation_corrections')), dependency=cid in dependency_ids)
         record.update(selection)
+        auto = automatic.get(policy["policy_id"])
+        if auto and cid in (linked.keys() | required):
+            state = {"in_force": "有效", "expired": "已失效", "repealed": "已废止",
+                     "partially_modified": "部分修改", "not_yet_effective": "尚未生效"}.get(auto.get("effective_state"))
+            if state:
+                record["source_verification"] = {
+                    "status": state, "as_of": auto.get("verified_on"),
+                    "period_known": bool(decision["effective_from"] and
+                                         (decision["effective_to"] or decision.get("coverage_review"))),
+                    "clause_checked": clause["extraction_status"] == "verified",
+                }
+                record["reasons"] = [*record["reasons"], f"来源自动核对状态：{state}，不代表本项规则已审核。"]
+        elif cid in linked and record.get("date_evidence", {}).get("auto_verified_not_human_approved"):
+            dates = record["date_evidence"]
+            record["reasons"] = [*record["reasons"], "来源自动核对记录：" +
+                                 dates.get("observed_validity_status", "效力待核对") + "（非人工审核结论）"]
         if cid in optional_ids:
             if decision['status'] == 'excluded':
                 excluded.append({'clause_id':cid, 'stage':'applicability', 'reasons':decision['reasons']})
             else:
                 record.update(retrieval_only=True, applicability='needs_review', reasons=[
-                    *decision['reasons'], '检索线索尚未关联为本规则依据，不参与本项检查判定。'])
+                    *record['reasons'], ('本项关联政策尚未审核，仅供核对，不参与判定。' if cid in linked
+                                           else '检索线索尚未关联为本规则依据，不参与本项检查判定。')])
                 leads.append(record)
             continue
         if decision["status"] == "excluded":
@@ -318,5 +375,7 @@ def build(db, task, rule_id, supplied_facts, *, topic="", keywords=(), source_ca
     bundle["execution"]["elapsed_ms"] = round((perf_counter() - started) * 1000, 3)
     bundle["analysis_readiness"] = bundle["bundle_status"]
     bundle["analysis_mode"] = "evidence_assessment" if bundle["bundle_status"] == "ready" else "review_only"
+    if review:
+        bundle['assessment'] = rule_review.assess(bundle, review, supplied_facts)
     bundle["content_hash"] = content_hash(bundle)
     return bundle

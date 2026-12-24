@@ -24,7 +24,7 @@ body.university-ready #appMain .nav-collapsed .nav button[data-panel="userSettin
 .university-workspace .practice-materials { display:grid; grid-template-rows:auto auto minmax(0,1fr); gap:18px; }
 .university-workspace .practice-materials-heading .muted { margin-top:8px; }
 .university-workspace .practice-report-tabs { --report-index:0; --report-count:3; position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--report-count),minmax(0,1fr)); gap:2px; padding:2px; border:1px solid var(--line); border-radius:999px; corner-shape:round; border-shape: none; }
-.university-workspace .practice-report-tabs::before { content:""; pointer-events:none; position:absolute; z-index:-1; top:3px; bottom:3px; left:calc(3px + var(--report-index) * ((100% - (var(--report-count) * 2px + 4px)) / var(--report-count) + 2px)); width:calc((100% - (var(--report-count) * 2px + 4px)) / var(--report-count)); transition:left .3s cubic-bezier(.22,1,.36,1); border:1px solid var(--line); border-radius:999px; corner-shape:round; border-shape: none; box-sizing:border-box; }
+.university-workspace .practice-report-tabs::before { content:""; pointer-events:none; position:absolute; z-index:-1; top:3px; bottom:3px; left:calc(3px + var(--report-index) * ((100% - (var(--report-count) * 2px + 4px)) / var(--report-count) + 2px)); width:calc((100% - (var(--report-count) * 2px + 4px)) / var(--report-count)); transition:left var(--slider-motion); border:1px solid var(--line); border-radius:999px; corner-shape:round; border-shape: none; box-sizing:border-box; }
 .university-workspace .practice-mode-tabs { max-width:520px; margin:20px 0; }
 .university-workspace #pr-card > .row { max-width:360px; margin-bottom:16px; }
 .university-workspace #pr-open { margin-top:20px; }
@@ -171,7 +171,7 @@ html[data-theme=dark] #appMain #universityContent .practice-report-tabs button[a
 .university-workspace[data-view=practice] #pr-wrong-section { display:none; }
 .university-workspace[data-view=wrongs] #pr-card > :not(.row):not(#pr-wrong-section),
 .university-workspace[data-view=wrongs] #pr-card > .row > div:not(:first-child) { display:none; }
-.university-workspace #pass-modal > .card { width:min(440px,calc(100vw - 32px)) !important; padding:26px; border-radius:calc(14px * var(--continuous-corner-scale, 1)); corner-shape:squircle; border-shape: --continuous-corners(14px); background:var(--bg); color:var(--ink); }
+.university-workspace #pass-modal > .card { width:min(440px,calc(100vw - 32px)) !important; padding:26px; --glass-corner-radius:14px; background:var(--bg); color:var(--ink); }
 html[data-theme=dark] .university-workspace .sheet { background:#1b2635; }
 html[data-theme=dark] .university-workspace .badge { background:#253c5b; color:#bdd5ff; }
 html[data-theme=dark] .university-workspace .badge.warn { background:#443b26; color:#f0d18e; }
@@ -182,10 +182,10 @@ html[data-theme=dark] .university-workspace .ok { color:#8bdbbe; }
   #appMain #universityNav { display:flex; flex-direction:column; align-self:stretch; flex:1 1 auto; min-height:0; gap:6px; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--line) transparent; padding:3px; margin:-3px; }
   #appMain #universityNav[hidden] { display:none; }
   body.university-ready #appMain #appHeader { flex:none; margin-top:8px; }
-  #appMain #universityNav button { position:relative; justify-content:flex-start; margin-inline:auto; overflow:hidden; }
+  #appMain #universityNav button { position:relative; justify-content:flex-start; margin-inline:auto; overflow:hidden; transition:width var(--nav-motion); }
   #appMain #universityNav .nav-icon { position:absolute; left:10.5px; top:50%; transform:translateY(-50%); }
   #appMain #universityNav .nav-label { display:inline-block; margin-left:35px; white-space:nowrap; }
-  #appMain .nav-collapsed #universityNav button { width:46px; }
+  #appMain .nav-collapsed #universityNav button { width:calc(100% - 2 * var(--nav-item-inset)); }
   #appMain .nav-collapsed #universityNav .nav-label { opacity:0; pointer-events:none; }
 }
 @media(max-width:760px) {

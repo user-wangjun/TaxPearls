@@ -15,6 +15,15 @@ FIELDS = {
 }
 
 
+# Reviewed legacy accounts must match by both code and name. Never infer a
+# missing cost account or mix account systems within the same metric.
+LEGACY_ACCOUNTS = {
+    "营业收入": {"5101": "主营业务收入", "5102": "其他业务收入"},
+    "账面.销项税额": {"21710105": "销项税额"},
+    "账面.进项税额": {"21710101": "进项税额"},
+}
+
+
 def source_kind(name):
     if name in config.ACCOUNT_MAP:
         return 'account_balance'
@@ -43,7 +52,15 @@ def binding(name, ids, field, aggregation, basis, processing, task, reviewer):
         raise ValueError('科目取数借贷方向与原规则定义不符。')
     if name in config.ACCOUNT_MAP:
         codes=[catalog[i].get('account_code') for i in ids]
-        if set(codes)!=set(config.ACCOUNT_MAP[name]['accounts']) or len(codes)!=len(set(codes)):
+        standard = set(config.ACCOUNT_MAP[name]['accounts'])
+        legacy = LEGACY_ACCOUNTS.get(name, {})
+        legacy_match = (
+            set(codes) == set(legacy)
+            and all(catalog[i].get('account_name') == legacy[catalog[i]['account_code']] for i in ids)
+            and not any(r.get('material_type') == kind and r.get('account_code') in standard
+                        for r in catalog.values())
+        )
+        if len(codes) != len(set(codes)) or (set(codes) != standard and not legacy_match):
             raise ValueError('原规则要求的科目须完整且各取一次，不能遗漏科目或混选父子级重复汇总。')
     if kind=='invoice_detail':
         direction = 'output' if ('销项' in name or '开具' in name) else 'input'
@@ -124,6 +141,9 @@ def resolve(definition, processing, task):
             if row['material_type']=='invoice_detail' and (row.get('void_status') not in {'正常','未作废','normal','valid'}
                     or row.get('red_letter_status') not in {'蓝字','红字','blue','red'}):
                 return {**unknown,'reason':'发票红字或作废状态未核实；作废不计入绑定。'}
+        from .material_cleaning import eligible,rollup
+        if len(eligible(selected,chosen["field"]))!=len(selected) or len(rollup(selected,chosen["field"]))!=len(selected):
+            return {**unknown,"reason":"绑定包含重复层级或已计入票面合计的明细，请核对来源。"}
         values=[]
         for row in selected:
             if row.get('value_states',{}).get(chosen['field'])!='present':

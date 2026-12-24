@@ -15,9 +15,9 @@ from fastapi import Cookie, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.kg_retrieval import agent_loop, batching, bundle, metrics, relation_search, semantic_search, outbound
-from src.kg_retrieval.common import digest, implementation_fingerprint
+from src.kg_retrieval.common import digest
 from webapp import core_inputs, material_batches as batches, members
-from webapp import knowledge_batches
+from webapp import knowledge_batches, material_tokens
 from webapp.access import AccessDenied, current_actor
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +39,7 @@ ANALYSIS_PROMPT = (
     "规则门槛也属于金额，禁止在text中写数字金额或数字阈值，具体比较值保留在程序条件中。"
     "仅程序明确标为内部筛查参数的门槛可称内部筛查阈值；法定免税标准等仍称法定标准，不得改称内部筛查阈值。来源性质未明确时只称规则所列门槛。"
     "fact_assessment为程序已保存事实，不能改写；风险待核查不能否定已确认差额。"
+    "开票与申报比较的合计、差额（含零差额）由程序展示，不能把它们当作单条原始指标。该项只写定性描述，amounts返回空数组。"
     "每项type必须严格使用response_constraints.required_type，不得因事实差额为零或已知而改成其他类型。"
     "所有引用必须来自本包，缺少企业事实时source_ids和amounts可为空。政策条款存在时必须引用；没有政策不得编造引用。列出需补材料。"
     "优先合并同类缺口，最多返回三项简洁分析，不重复长段原文。严格逐字使用response_constraints中的允许ID，不补造来源。"
@@ -129,32 +130,10 @@ def analysis_profile(settings, output_tokens=None, *, agent_max_rounds=1):
     return digest(items)
 
 
-def acceptance_gate(path=None):
-    if path is None:
-        from webapp.retrieval_checks import current_gate
-        saved = current_gate()
-        if saved is not None:
-            return saved
-    path = Path(path) if path else ROOT / "output/kg-retrieval/retrieval_report.json"
-    try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-        values = report["metrics"]
-        ids = {r["id"] for r in report["cases"] if r["passed"]}
-        valid = (report["gate_passed"] is True and values["recall"] >= .95 and values["precision"] >= .8
-                 and values["exception_coverage"] == values["change_relation_coverage"] == values["source_traceability"] == 1
-                 and values["wrong_period_region_uses"] == values["invented_references"] == values["duplicate_clauses"] == 0
-                 and values["semantic_ready"] is True and values["external_api_calls"] == 0
-                 and {f"K{i:02}" for i in range(1, 13)} <= ids
-                 and all(c["passed"] for c in report["cases"])
-                 and report["implementation_fingerprint"] == implementation_fingerprint())
-        reason = ('检索检测版本已过期，请平台管理员重新运行检测。'
-                  if report['implementation_fingerprint'] != implementation_fingerprint()
-                  else '检索检测未通过，请平台管理员查看检测结果。')
-        return {"passed": bool(valid), "reason": '检索检测通过。' if valid else reason,
-                "report_hash": digest(report), "data_scope": report["data_scope"],
-                "formal_policy_acceptance": False, "model_fingerprints": report["model_fingerprints"]}
-    except (OSError, ValueError, KeyError, TypeError):
-        return {"passed": False, "reason": "尚无检索检测报告，请平台管理员在管理页面运行检测。"}
+def acceptance_gate():
+    # CLI retrieval reports contain no live OCR result and cannot authorize platform use.
+    from webapp.retrieval_checks import current_gate
+    return current_gate()
 
 
 def _assessment_items(answer, *, allow_empty):
@@ -337,8 +316,13 @@ def validate_saved_analysis(analysis, package):
         if analysis['assessments'] != list(claims.values()):
             raise ValueError('汇总分析与已校验的分批记录不一致。')
         combined_results = [*results, *delta_results]
-        if analysis.get('batch_summary') != knowledge_batches.summarize(package, combined_results, fact_only_review=limited):
-            raise ValueError('跨批汇总与已校验的证据记录不一致。')
+        summary = knowledge_batches.summarize(package, combined_results, fact_only_review=limited)
+        if analysis.get('batch_summary') != summary:
+            # Historical receipts included search scores. Recompute their exact
+            # digest from the frozen package, never trust a stored digest alone.
+            legacy = {**summary, 'evidence_hash': bundle.content_hash(package, legacy_scores=True)}
+            if analysis.get('batch_summary') != legacy:
+                raise ValueError('跨批汇总与已校验的证据记录不一致。')
         if not limited:
             summary_package = {**package, 'policy_leads': [*package['policy_leads'], *supplemental]}
             validate_answer({'assessments': analysis['batch_summary']['assessments']}, summary_package)
@@ -368,13 +352,19 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
     gate = acceptance_gate()
     model_fingerprint = package["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
     if not gate["passed"]:
-        raise HTTPException(409, gate.get('reason') or "检索检测未通过，请联系平台管理员。")
+        raise HTTPException(409, gate.get('reason') or "平台检查未通过，请联系平台管理员。")
     if model_fingerprint not in gate.get('model_fingerprints', []):
         raise HTTPException(409, '本次使用的检索模型与检测报告不一致，请平台管理员重新检测。')
     if package["batching"]["unsplittable"]:
         return {"status": "needs_review", "validated": False, "assessments": [], "external_api_calls": 0,
                 "reason": "单条结构化记录或基础核查信息仍超出本次容量，已保留完整内容，请核对模型容量或缩小核查范围。"}
-    from webapp.knowledge import _chat_json, ai_config, SELECTED_SETTINGS, ContextLengthExceeded, OutputLengthExceeded
+    from webapp.knowledge import _chat_json as transport, ai_config, SELECTED_SETTINGS, ContextLengthExceeded, OutputLengthExceeded
+    def _chat_json(system,body,failure):
+        scope=material_tokens.ACTIVE.get()
+        if scope is None:
+            return transport(system,body,failure)
+        return scope.call(transport,system,body,failure)
+
     from src.ai_transport import USAGE_OBSERVER, chat_payload
     from src.settings import AISettings
     from webapp import ai_keys
@@ -498,6 +488,14 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
         # validation scope, whose allowed dates have always used this same set.
         clauses = payload['policy_evidence'] + payload['policy_leads']
         wire_payload['response_constraints']['allowed_dates'] = sorted(_allowed_dates(payload['task'], clauses))
+        if part.get('batch_category') == 'supporting_materials' and payload['bundle_status'] != 'ready':
+            # A fragment of a ledger cannot establish a legal conclusion. Keep
+            # the same evidence scope and validate the reply against it as usual.
+            wire_payload['response_constraints']['supporting_scope'] = (
+                '本批只核对佐证材料。仅返回一条 insufficient_evidence，说明本批提供了哪些凭证、'
+                '还缺哪些资料。无关时仅写“本批佐证与本项指标未建立直接对应关系，需核对原始凭证”。'
+                'dates 与 amounts 必须为空数组。不复述整体结论、日期、数字、金额、法条、风险或免责措辞，不评价企业是否合规。')
+
         meta['context_bytes'] = {'original': batching.encoded_size(payload),
                                  'sent': batching.encoded_size(wire_payload)}
 
@@ -579,7 +577,33 @@ def analyze(package, prior=None, *, retriever=None, max_rounds=1, reflect_fn=Non
                 accepted, rejected = _validate_receipt_claims(answer, transmitted, allow_empty=True)
                 discarded += rejected
             else:
-                accepted = validate_answer(answer, transmitted)['assessments']
+                try:
+                    accepted = validate_answer(answer, transmitted)['assessments']
+                except (ValueError, TypeError, KeyError):
+                    # A fragmented evidence-only batch may contain provider-added
+                    # source keys. Remove only unknown citations from an
+                    # insufficient-evidence claim, then run the full validator
+                    # again. Risk clues and condition conclusions stay strict.
+                    claims = answer.get('assessments', []) if isinstance(answer, dict) else []
+                    allowed_sources = {sid for fact in transmitted['facts'] for sid in fact['source_ids']}
+                    allowed_sources |= {row['source_id'] for row in transmitted.get('supporting_materials', [])}
+                    allowed_clauses = {p['clause_id'] for p in transmitted['policy_evidence'] + transmitted['policy_leads']}
+                    if (claims and all(isinstance(claim, dict) and claim.get('type') == 'insufficient_evidence'
+                                       for claim in claims)):
+                        cleaned = [{**claim,
+                                    'source_ids': [sid for sid in claim.get('source_ids', []) if sid in allowed_sources],
+                                    'clause_ids': [cid for cid in claim.get('clause_ids', []) if cid in allowed_clauses]}
+                                   for claim in claims]
+                        try:
+                            accepted = validate_answer({'assessments': cleaned}, transmitted)['assessments']
+                        except (ValueError, TypeError, KeyError):
+                            # This is an evidence-only fragment. If its citation
+                            # cannot be bound after filtering, keep no claim from
+                            # that fragment instead of failing the whole rule.
+                            accepted = []
+                            discarded += len(claims)
+                    else:
+                        raise
         except (ValueError, TypeError, KeyError) as exc:
             meta.update(status='invalid', reason=str(exc))
             return False
@@ -977,12 +1001,9 @@ def register(app, get_store, get_user, allow):
                     prior = old.get('ai') if same_input else None
                     if not body.use_ai:
                         result = None
-                    elif body.agent_max_rounds > 1:
-                        retriever = agent_loop.StoreRetriever(store)
-                        result = (analyze(package, prior=prior, retriever=retriever, max_rounds=body.agent_max_rounds)
-                                  if prior else analyze(package, retriever=retriever, max_rounds=body.agent_max_rounds))
                     else:
-                        result = analyze(package, prior=prior) if prior else analyze(package)
+                        retriever = agent_loop.StoreRetriever(store) if body.agent_max_rounds > 1 else None
+                        result = material_tokens.analyze_task(payload,analyze,package,prior,retriever=retriever,max_rounds=body.agent_max_rounds)
                 finally:
                     _AUTHORIZE_BATCH.reset(authorized)
                 slot = {"bundle": package, "ai": result, "stale": False, "analyzed_at": members.now(),

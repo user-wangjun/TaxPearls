@@ -2,17 +2,41 @@
 
 // Standalone connection probe: deliberately imports no TaxPearls business service.
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
+const fs = require('node:fs');
+const { resolve } = require('node:path');
+const { parseEnv } = require('node:util');
 const lark = require('@larksuiteoapi/node-sdk');
 const { bridgeSettings, createBindingBridge } = require('./binding.cjs');
+const { card, button } = require('./cards.cjs');
 
 const ACTIONS = Object.freeze({ create: '创建任务', ongoing: '进行中的任务', completed: '已完成的任务' });
 const MAX_AGE = 10 * 60 * 1000;
 
-function readConfig(env = process.env) {
+// Resolve from the entry point even when launched outside the package directory.
+// Keep unrelated website secrets out of process.env and the SDK.
+function loadFeishuEnv(env = process.env) {
+  let defaults = {};
+  try {
+    defaults = parseEnv(fs.readFileSync(resolve(__dirname, '../../.env'), 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const values = {};
+  for (const field of ['APP_ID', 'APP_SECRET', 'TENANT_KEY', 'ALLOWED_OPEN_IDS',
+    'BINDING_ENABLED', 'BRIDGE_URL', 'BRIDGE_KEY']) {
+    const key = 'TAXPEARLS_FEISHU_' + field;
+    values[key] = env[key] ?? defaults[key];
+  }
+  return values;
+}
+
+const missingCredentials = '请在项目根目录 .env 或服务环境变量中填写 TAXPEARLS_FEISHU_APP_ID 和 TAXPEARLS_FEISHU_APP_SECRET。';
+
+function readConfig(env = loadFeishuEnv()) {
   const appId = (env.TAXPEARLS_FEISHU_APP_ID || '').trim();
   const appSecret = (env.TAXPEARLS_FEISHU_APP_SECRET || '').trim();
   if (!/^cli_[A-Za-z0-9]+$/.test(appId) || !appSecret) {
-    throw new Error('请在本目录 .env 填写 TAXPEARLS_FEISHU_APP_ID 和 TAXPEARLS_FEISHU_APP_SECRET。');
+    throw new Error(missingCredentials);
   }
   return {
     appId, appSecret,
@@ -47,21 +71,15 @@ function createProbe(config, client, { log = console.log, now = Date.now, capaci
     return { payload, signature: sign(payload) };
   }
 
-  function card(openId, chatId, clicked = '') {
-    return {
-      config: { wide_screen_mode: true },
-      header: { template: 'blue', title: { tag: 'plain_text', content: 'TaxPearls · 联通测试' } },
-      elements: [
-        { tag: 'markdown', content: clicked
-          ? `已收到【${ACTIONS[clicked]}】的点击回传。\n此处仅验证连接，尚未读取或创建真实任务。`
-          : '欢迎使用 TaxPearls，请直接选择下面的入口。\n当前为联通测试，尚未接入真实任务。' },
-        { tag: 'action', actions: Object.entries(ACTIONS).map(([action, label]) => ({
-          tag: 'button', text: { tag: 'plain_text', content: label },
-          type: action === 'create' ? 'primary' : 'default', value: actionValue(action, openId, chatId),
-        })) },
-        { tag: 'note', elements: [{ tag: 'plain_text', content: '联通测试 · 不调用 AI · 不接收材料 · 按钮有效期 10 分钟' }] },
-      ],
-    };
+  function probeCard(openId, chatId, clicked = '') {
+    const message = clicked
+      ? `已收到【${ACTIONS[clicked]}】的点击回传。\n此处仅验证连接，尚未读取或创建真实任务。`
+      : '欢迎使用 TaxPearls，请直接选择下面的入口。\n当前为联通测试，尚未接入真实任务。';
+    const actions = Object.entries(ACTIONS).map(([action, label]) =>
+      button(label, actionValue(action, openId, chatId), action === 'create' ? 'primary' : 'default'));
+    return card('TaxPearls · 联通测试', message, actions, {
+      note: '联通测试 · 不调用 AI · 不接收材料 · 按钮有效期 10 分钟',
+    });
   }
 
   function sendMenu(key, openId, chatId, automatic = false, command = 'menu') {
@@ -86,7 +104,7 @@ function createProbe(config, client, { log = console.log, now = Date.now, capaci
     let sendStarted;
     // Acknowledge the WebSocket event immediately; HTTP latency must not block it.
     const delivery = Promise.resolve().then(async () => {
-      const content = binding ? await binding.menu(openId, chatId, key, command) : card(openId, chatId);
+      const content = binding ? await binding.menu(openId, chatId, key, command) : probeCard(openId, chatId);
       sendStarted = performance.now();
       const result = await client.im.message.create({
         params: { receive_id_type: 'chat_id' },
@@ -160,7 +178,7 @@ function createProbe(config, client, { log = console.log, now = Date.now, capaci
       if (menuEntry) menuEntry.until = now() + MAX_AGE;
       return {
         toast: { type: 'success', content: ACTIONS[value.action] + '：按钮回传成功' },
-        card: { type: 'raw', data: card(openId, chatId, value.action) },
+        card: { type: 'raw', data: probeCard(openId, chatId, value.action) },
       };
     } catch { return rejected; }
   }
@@ -180,7 +198,8 @@ function createDispatcher(config, client, options = {}) {
 }
 
 async function main() {
-  const config = readConfig();
+  const managed = process.argv.includes('--managed');
+  const config = readConfig(managed ? process.env : loadFeishuEnv());
   if (process.argv.includes('--check')) {
     console.log('本地配置格式通过；未联网校验凭据、连接、权限或送达。');
     return;
@@ -190,7 +209,7 @@ async function main() {
   const binding = createBindingBridge(config, client);
   const { dispatcher } = createDispatcher(config, client, {binding});
   binding?.start();
-  const ws = new lark.WSClient({ appId: config.appId, appSecret: config.appSecret, logger, domain: lark.Domain.Feishu });
+  const ws = new lark.WSClient({ appId: config.appId, appSecret: config.appSecret, logger, domain: lark.Domain.Feishu, autoReconnect: true });
   let lastState;
   const timer = setInterval(() => {
     const state = ws.getConnectionStatus().state;
@@ -202,13 +221,21 @@ async function main() {
   const stop = () => { clearInterval(timer); binding?.stop(); ws.close({ force: true }); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  if (managed) {
+    // Only the Web process holds the writing end of this pipe.
+    process.stdin.once('end', () => {
+      stop();
+      setTimeout(() => process.exit(0), 1000).unref();
+    });
+    process.stdin.resume();
+  }
   console.log(binding ? '正在启动飞书账户与任务服务。支持绑定、任务创建确认和真实任务查询。' : '正在启动飞书联通测试。支持私聊文字与测试卡片按钮。');
   try { await ws.start({ eventDispatcher: dispatcher }); }
   catch { stop(); process.exitCode = 1; console.error('飞书启动失败，请检查本地配置和网络。'); }
 }
 
-module.exports = { readConfig, safeLogger, createProbe, createDispatcher };
+module.exports = { loadFeishuEnv, readConfig, safeLogger, createProbe, createDispatcher };
 if (require.main === module) main().catch(error => {
-  console.error(error?.message?.startsWith('请在本目录') ? error.message : '飞书启动失败，请检查本地配置和依赖。');
+  console.error(error?.message === missingCredentials ? missingCredentials : '飞书启动失败，请检查项目根目录 .env、服务环境变量和依赖。');
   process.exitCode = 1;
 });

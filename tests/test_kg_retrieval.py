@@ -338,6 +338,20 @@ class RetrievalTests(unittest.TestCase):
         with patch.object(Path, 'read_bytes', lambda path: original(path) + b'\n# changed source\n'):
             self.assertNotEqual(implementation_fingerprint(), expected)
 
+    def test_unrelated_index_scores_do_not_change_policy_evidence(self):
+        package = self.package('K05')
+        item = (package['policy_leads'] + package['policy_evidence'])[0]
+        match = {'route': 'keyword', 'rank': 1, 'score': 4.7, 'reason': 'matched'}
+        item['retrieval_matches'] = [match]
+        original = bundle.content_hash(package)
+        match.update(rank=2, score=4.8)
+        self.assertEqual(original, bundle.content_hash(package))
+        match['reason'] = 'replaced'
+        self.assertNotEqual(original, bundle.content_hash(package))
+        match['reason'] = 'matched'
+        item['text'] += ' changed'
+        self.assertNotEqual(original, bundle.content_hash(package))
+
     def test_dependency_order_and_legacy_review_gap_order_do_not_invalidate_content(self):
         self.db.execute("UPDATE Relationship SET review_status='candidate' WHERE relation_type='AMENDS'")
         first = relation_search.dependency_closure(self.db, ['CL05A', 'CL20'])
@@ -428,6 +442,13 @@ class RetrievalTests(unittest.TestCase):
         self.assertTrue(result['validated'])
         self.assertEqual(result['status'],'reviewed_clues')
         self.assertEqual(result['batch_summary']['completed_batches'],9)
+        legacy = deepcopy(result)
+        legacy['batch_summary']['evidence_hash'] = bundle.content_hash(package, legacy_scores=True)
+        self.assertNotEqual(legacy['batch_summary']['evidence_hash'], result['batch_summary']['evidence_hash'])
+        service.validate_saved_analysis(legacy, package)
+        legacy['batch_summary']['evidence_hash'] = 'invalid'
+        with self.assertRaisesRegex(ValueError, '跨批汇总'):
+            service.validate_saved_analysis(legacy, package)
         successful_answer=answer
         attempt=[0]
         def intermittent(system, part, failure):
@@ -1101,6 +1122,41 @@ class CoreReportTests(unittest.TestCase):
         self.assertEqual(saved['status'], 'reviewed_clues')
         self.assertEqual(saved['batch_summary']['status'], 'completed')
 
+    def test_chat_files_only_nominate_cited_originals_and_leave_task_unchanged(self):
+        tid, checked = self.checked()
+        base = "/api/enterprise/input-tasks/" + tid
+        revision = checked["revision"]
+        fingerprint = checked["bundle"]["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
+        question = dict(question="合同说明有什么依据？", rule_id="@task", expected_revision=revision)
+        files = [("files", ("其他.csv", b"note,value\nother,unused\n")),
+                 ("files", ("合同.csv", b"note,value\ncontract,source wording\n"))]
+
+        def send():
+            return self.client.post(base + "/investigation/files", data={"question": json.dumps(question)}, files=files)
+
+        with (
+            patch("webapp.knowledge_evidence.acceptance_gate",
+                  return_value={"passed": True, "model_fingerprints": [fingerprint]}),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json", return_value=({"answer": "需核实。", "citations": ["附件2"]}, "test")) as ai,
+        ):
+            response = send()
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            self.assertNotIn("候选字段", ai.call_args.args[1])
+            self.assertNotIn("review_choices", result)
+            self.assertEqual(result["used_files"], [1])
+            self.assertEqual(result["citations"]["附件2"]["title"], "合同.csv")
+            self.assertIn("source wording", ai.call_args.args[1]["资料"]["附件2"]["text"])
+            ai.return_value = ({"answer": "未使用。", "citations": ["本项"]}, "test")
+            self.assertEqual(send().json()["used_files"], [])
+            files[0] = ("files", ("敏感.csv", b"note,value\nnumber,12345678901234567890\n"))
+            self.assertEqual(send().status_code, 422)
+            question["expected_revision"] = revision - 1
+            self.assertEqual(send().status_code, 409)
+            self.assertEqual(ai.call_count, 2)
+        self.assertEqual(self.client.get(base).json()["revision"], revision)
+
     def test_extra_upload_requires_recheck_and_report_keeps_trace_and_previous_version(self):
         tid, checked = self.checked()
         base = "/api/enterprise/input-tasks/" + tid
@@ -1121,6 +1177,87 @@ class CoreReportTests(unittest.TestCase):
         self.assertTrue(any(row["file_name"] == "合同说明.csv" and row["source_position"] == "第2行" for row in current["sources"]))
         previous = self.client.get(base + "/reports/1?format=json").json()
         self.assertFalse(previous["checks"]["R01"]["bundle"].get("supporting_materials"))
+
+    def test_chat_review_targets_only_current_check_sources(self):
+        from webapp.investigation import _review_fields, _review_choices
+
+        tid, checked = self.checked()
+        base = "/api/enterprise/input-tasks/" + tid
+        task = self.client.get(base).json()
+        doc = task["documents"][0]
+        row = doc["records"][0]
+        revision = checked["revision"]
+        fingerprint = checked["bundle"]["retrieval_trace"]["routes"]["semantic"].get("model_fingerprint")
+
+        def answer(_, prompt, *args):
+            options = prompt.get("候选字段", [])
+            index = next((o["序号"] for o in options if o["字段"] == "申报金额" and o["单元格"] == "C6"), None)
+            if index:
+                hint = options[index - 1]
+                self.assertEqual(
+                    (hint["材料"], hint["项目"], hint["当前值"], hint["单位"]),
+                    ("增值税申报表", "应税销售额", "100.0123", "元"),
+                )
+                self.assertNotIn(doc["name"], str(options))
+            return {"answer": "已重读原件并订正。", "citations": ["本项"], "review": index}, "test"
+
+        with (
+            patch(
+                "webapp.knowledge_evidence.acceptance_gate",
+                return_value={"passed": True, "model_fingerprints": [fingerprint]},
+            ),
+            patch("webapp.knowledge.ai_config", return_value=("https://example.org", "test", "")),
+            patch("webapp.knowledge._chat_json", side_effect=answer),
+        ):
+
+            def ask(q):
+                response = self.client.post(
+                    base + "/investigation", json=dict(rule_id="@task", question=q, expected_revision=revision)
+                )
+                self.assertEqual(response.status_code, 200, response.text[:200])
+                return response.json()
+
+            for q in ("应税销售额是多少？", "解释申报金额的计算依据", "不要复检申报金额", "上期金额识别错了吗"):
+                reply = ask(q)
+                self.assertNotIn("review_choices", reply)
+                self.assertNotIn("已重读", reply["answer"])
+            dialog = ask("应税销售额识别错了吧，应该是95？")
+            self.assertNotIn("已重读", dialog["answer"])
+        self.assertEqual(self.client.get(base).json()["revision"], revision)
+        (target,) = dialog["review_choices"]
+        self.assertEqual(
+            (target["field"], target["position"], target["record_id"]),
+            ("declared_value", "增值税纳税申报表主表!C6", row["id"]),
+        )
+        spec = {key: target[key] for key in ("field", "file_id", "record_id")}
+        spec.update(reason=dialog["question"], dialog_id=dialog["dialog_id"])
+        response = self.client.post(base + "/prepare", json=dict(expected_revision=revision, reinspection=spec))
+        self.assertEqual(response.json()["reinspection"]["status"], "same")
+        self.assertEqual(response.json()["reinspection"]["candidate"], row["declared_value"])
+        refs = {"本项": {"facts": [{"name": "申报金额", "source_ids": [r["id"] for r in doc["records"]]}]}}
+        fields = _review_fields(task, refs, "请复检申报金额")
+        index = next(i for i, (_, t) in enumerate(fields, 1) if t["field"] == "declared_value")
+        self.assertEqual(len(_review_choices(fields, index, "请复检申报金额")), 2)
+        specific = _review_fields(task, refs, "请复检 C6 的申报金额")
+        self.assertEqual(len(_review_choices(specific, 1, "请复检 C6 的申报金额")), 1)
+        hint, target = specific[0]
+        same_cell = specific + [
+            (dict(hint, 材料="科目余额表"), dict(target, field="opening_balance", position="余额表!C6"))
+        ]
+        for selected in (1, 2, "choose"):
+            self.assertEqual(len(_review_choices(same_cell, selected, "复检C6")), 2)
+        self.assertEqual(len(_review_choices(fields, "choose", "复检申报金额")), 2)
+        self.assertTrue(_review_fields(task, refs, "销项税额好像多算了"))
+        amount = _review_fields(task, refs, "应税销售额这笔95元好像不对，应该是100元吧？")
+        self.assertEqual([t["field"] for _, t in amount], ["declared_value"])
+        self.assertFalse(_review_choices(amount, "choose", "应税销售额是多少？"))
+        self.assertEqual(len(_review_choices(amount, "choose", "应税销售额重新核一下")), 1)
+        for invalid in (False, 0, 999, {"field": "declared_value"}):
+            self.assertFalse(_review_choices(fields, invalid, "请复检"))
+        self.assertFalse(_review_fields(task, dict(refs, 跨期对比={}), "请复检"))
+        self.assertFalse(_review_fields(dict(task, completion={"report_version": 1}), refs, "请复检"))
+        task["source_options"][doc["id"]]["excluded"] = True
+        self.assertFalse(_review_fields(task, refs, "请复检"))
 
     def test_review_rechecks_previously_unverified_amount_and_links_dialog(self):
         tid, checked = self.checked()
@@ -1301,6 +1438,14 @@ class CoreReportTests(unittest.TestCase):
         slot['bundle']['policy_leads'] = [{**evidence, 'applicability': 'needs_review'}]
         lead_html = env.get_template('core_check_report.html').render(report=report)
         self.assertIn('政策线索，尚未核实为本项依据', lead_html)
+        slot['bundle']['policy_leads'][0]['source_verification'] = {
+            'status': '有效', 'as_of': '2026-12-22', 'period_known': False, 'clause_checked': False,
+        }
+        auto_html = env.get_template('core_check_report.html').render(report=report)
+        self.assertIn('来源自动核对（2026-12-22）显示有效', auto_html)
+        self.assertIn('本期适用性待核实', auto_html)
+        self.assertIn('条款原文待复核', auto_html)
+        self.assertIn('政策线索，尚未核实为本项依据', auto_html)
         slot['bundle']['policy_leads'] = []
         slot['bundle']['policy_evidence'] = [{**evidence, 'applicability': 'context_only'}]
         context_html = env.get_template('core_check_report.html').render(report=report)

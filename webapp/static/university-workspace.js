@@ -203,19 +203,21 @@ window.universityWorkspace = (() => {
     }
   }
   async function mount() {
-    const kind = identity.universityKind;
-    await Promise.all([
-      loadClientScript("/member-links.js?v=20261027-login-first-1"),
-      loadClientScript("/policy-source.js?v=20261027-login-first-1"),
+    const owner = identity, kind = owner.universityKind;
+    const initial = !controller;
+    const path = "/api/training/workspace/template/" + (kind === "student" ? "student" : "staff");
+    const [template] = await Promise.all([
+      initial ? fetch(path, {credentials:"same-origin"}).then(response => {
+        if (!response.ok) throw new Error(`页面加载失败（${response.status}）`);
+        return response.text();
+      }) : null,
+      loadClientScript(panelScriptURL("member-links.js")),
+      loadClientScript(panelScriptURL("policy-source.js")),
       loadTrainingController(kind)
     ]);
-    const initial = !controller;
-    if (!controller) {
-      const path = "/api/training/workspace/template/" + (kind === "student" ? "student" : "staff");
-      const response = await fetch(path, {credentials:"same-origin"});
-      if (!response.ok) throw new Error(`页面加载失败（${response.status}）`);
-      const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
-      // Fixed local templates use the shared controllers and their request lifecycle.
+    if (identity !== owner) return;
+    if (initial) {
+      const parsed = new DOMParser().parseFromString(template, "text/html");
       const main = parsed.querySelector("main"), app = main.querySelector("#app-view");
       const helpers = document.createElement("div"); helpers.hidden = true;
       helpers.append(parsed.querySelector("header"));

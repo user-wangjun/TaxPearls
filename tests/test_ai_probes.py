@@ -1345,6 +1345,44 @@ class ProbeAPITests(unittest.TestCase):
         self.assertEqual(self.client.put(url,json=body).status_code,401)
         self.assertEqual(self.client.post(url+'/reveal',json=body).status_code,401)
 
+    def test_order_controls_primary_and_backup_across_usages_and_restart(self):
+        self.login(self.root)
+        url = '/api/admin/ai-keys'
+        first, second = self.client.get(url).json()['keys']
+        edited = self.client.put(url + '/' + second['id'], json={
+            'revision': second['revision'], 'usage': 'knowledge'})
+        self.assertEqual(edited.status_code, 200)
+        def keys(usage):
+            return ai_keys.apply(SETTINGS, Store(self.store.path), usage=usage).api_keys
+        self.assertEqual(keys('knowledge'), ('synthetic-backup', SECRET))
+        data = self.client.get(url).json()
+        body = {'revision': data['order_revision'], 'key_ids': [first['id'], second['id']]}
+        result = self.client.post(url + '/order', json=body)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(keys('knowledge'), (SECRET, 'synthetic-backup'))
+        self.assertEqual(keys('report'), (SECRET,))
+        fresh = self.client.get(url).json()
+        self.assertEqual(fresh['order_revision'], result.json()['order_revision'])
+        self.assertEqual([row['id'] for row in fresh['keys']], body['key_ids'])
+        self.assertEqual(self.client.post(url + '/order', json=body).status_code, 409)
+        self.assertEqual(self.client.put(url + '/' + first['id'], json={
+            'revision': first['revision'], 'api_key': 'synthetic-new'}).status_code, 200)
+        self.assertEqual(keys('knowledge'), ('synthetic-new', 'synthetic-backup'))
+
+    def test_order_requires_admin_same_origin_and_full_permutation(self):
+        self.login(self.root)
+        url = '/api/admin/ai-keys'
+        data = self.client.get(url).json()
+        ids = [row['id'] for row in data['keys']]
+        body = {'revision': data['order_revision'], 'key_ids': ids[::-1]}
+        for invalid in (ids[:1], ids[:1] * 2, [ids[0], 'unknown']):
+            self.assertEqual(self.client.post(url + '/order', json={**body, 'key_ids': invalid}).status_code, 422)
+        self.assertEqual(self.client.post(url + '/order', json=body,
+                         headers={'Origin': 'https://other.example'}).status_code, 403)
+        self.login(self.owner)
+        self.assertEqual(self.client.post(url + '/order', json=body).status_code, 403)
+        self.assertEqual(ai_keys.apply(SETTINGS, self.store).api_keys, SETTINGS.api_keys)
+
     def test_assign_none_suppresses_environment_credential_after_restart(self):
         self.login(self.root); row=self.client.get('/api/admin/ai-keys').json()['keys'][0]
         response=self.client.put('/api/admin/ai-keys/'+row['id'],json={'revision':row['revision'],'usage':'none'})

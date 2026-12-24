@@ -34,6 +34,33 @@ class ConversionTests(unittest.TestCase):
         self.addCleanup(self.db.close)
         pg.sync_rules(self.db,list(RULES.values()))
 
+    def test_reviewed_legacy_accounts_require_complete_unambiguous_codes_and_names(self):
+        task = {'start_date': '2026-01-01', 'end_date': '2026-01-31'}
+        rows = [{'id': code, 'material_type': 'account_balance', 'account_code': code,
+                 'account_name': label} for code, label in [
+                     ('5101', '主营业务收入'), ('5102', '其他业务收入'),
+                     ('21710101', '进项税额'), ('21710105', '销项税额')]]
+
+        def bind(ids, name='营业收入', field='current_credit'):
+            return rule_bindings.binding(name, ids, field, 'sum', '逐项核对旧科目',
+                                         {'records': rows}, task, 'reviewer')
+
+        income = ['5101', '5102']
+        self.assertEqual(bind(income)['record_ids'], income)
+        bind(['21710101'], '账面.进项税额', 'current_debit')
+        bind(['21710105'], '账面.销项税额')
+        with self.assertRaises(ValueError):
+            bind(['5101'])
+        with self.assertRaises(ValueError):
+            bind(income, field='current_debit')
+        rows[1]['account_name'] = '其他业务支出'
+        with self.assertRaises(ValueError):
+            bind(income)
+        rows[1]['account_name'] = '其他业务收入'
+        rows.append(dict(rows[0], id='new', account_code='6001'))
+        with self.assertRaises(ValueError):
+            bind(income)
+
     def test_small_scale_special_invoice_binding_rechecks_ticket_type(self):
         name = '小规模.开具专票不含税销售额'
         definition = conversion.compile_rule(RULES['R-025'])['bases'][name]
@@ -375,11 +402,23 @@ class BindingHTTPTests(unittest.TestCase):
             chat.return_value = ({"answer": "需核实。", "citations": ["伪造"]}, "test")
             self.assertEqual(self.client.post(path, json=body).status_code, 502)
             chat.return_value = ({"answer": "需核实。", "citations": ["本项"]}, "test")
+            def echo(system, wire, failure):
+                self.assertNotIn("纯合成测试规则企业", str(wire))
+                self.assertNotIn(TAX, str(wire))
+                self.assertIn("【企业-", wire["问题"])
+                self.assertIn("13%", wire["问题"])
+                return {"answer": wire["问题"], "citations": ["本项"]}, "test"
+
+            chat.side_effect = echo
             for q in [body["question"], "还差哪些资料？"]:
+                q += "纯合成测试规则企业 " + TAX + " 13%"
                 r = self.client.post(path, json=dict(body, question=q))
                 self.assertEqual(r.status_code, 200, r.text[:200])
             sent = chat.call_args.args[1]
-            self.assertEqual(sent["对话线索"][0]["question"], body["question"])
+            self.assertEqual(r.json()["answer"], q)
+            chat.side_effect = None
+            self.assertTrue(sent["对话线索"][0]["question"].startswith(body["question"]))
+            self.assertIn("【企业-", sent["对话线索"][0]["answer"])
             self.assertNotIn("15万", str(sent["资料"]))
             next_task = self.client.post(
                 "/api/enterprise/input-tasks",
@@ -601,9 +640,14 @@ class BindingHTTPTests(unittest.TestCase):
         self.assertEqual(report.status_code,200,report.text)
         url='/api/enterprise/input-tasks/'+task['id']+'/reports/'+str(report.json()['version'])
         html=self.client.get(url).text
-        self.assertIn('现有资料或适用依据尚不足以完成本项判断',html)
-        self.assertIn('暂无法完成本项检查',html)
-        self.assertIn('本项判断依据尚待确认',html)
+        assessment = result['bundle']['assessment']
+        self.assertEqual(assessment['fact_state'], 'within_tolerance')
+        self.assertFalse(assessment['basis_confirmed'])
+        self.assertIn('存在差异，未超过筛查阈值', html)
+        self.assertNotIn('核对两侧数值一致', html)
+        self.assertIn('税务风险待复核', html)
+        self.assertIn('政策适用性', html)
+        self.assertIn('筛查规则与条款的对应关系仍需正式审核',html)
         self.assertNotIn('TaxRule',html)
         self.assertNotIn('布尔数值',html)
         self.assertNotIn('子条件1计算',html)

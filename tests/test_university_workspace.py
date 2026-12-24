@@ -432,6 +432,68 @@ class UniversityWorkspaceTests(unittest.TestCase):
         self.assertNotIn('audits', data)
         self.assertNotIn('taxpayer_id', response.text)
 
+    def course_chat_tasks(self):
+        group = self.client.post('/api/classes', json={
+            'name': '答疑班', 'student_ids': [self.student['id']]}).json()['id']
+        case = self.client.post('/api/exercises', json={
+            'rule_id': 'R-020', 'seed': 17, 'expected_version': '2.0'}).json()['audit_id']
+        common = {'class_id': group, 'published': True}
+        paper = self.client.post('/api/papers', json={
+            **common, 'title': '增值税期末试卷', 'deadline_at': '2032-01-01T00:00:00Z',
+            'items': [{'audit_id': case, 'points': 100}]}).json()['id']
+        assignment = self.client.post('/api/assignments', json={
+            **common, 'title': '进项税额作业', 'audit_id': case}).json()['id']
+        return [{'kind': 'paper', 'id': paper}, {'kind': 'assignment', 'id': assignment}]
+
+    def ask_course(self, tasks, files=None, **extra):
+        question = {'question': '我应该怎么复习？', 'tasks': tasks, **extra}
+        parts = [('question', (None, json.dumps(question)))] + (files or [])
+        return self.client.post('/api/training/knowledge/task-ask', files=parts)
+
+    def test_student_course_chat_uses_only_released_results_and_temporary_files(self):
+        tasks = self.course_chat_tasks()
+        paper_item = self.client.get('/api/papers/' + tasks[0]['id']).json()['items'][0]['id']
+        self.assertEqual(self.ask_course(tasks).status_code, 403)
+        self.login(self.student)
+        for aid in (paper_item, tasks[1]['id']):
+            result = self.client.post('/api/assignments/' + aid + '/submit', json={'selected_rule_ids': []})
+            self.assertEqual(result.status_code, 200, result.text)
+        with patch('webapp.knowledge._chat_json') as ai:
+            ai.return_value = ({'answer': '复习漏检项。', 'citations': ['任务2', '附件1']}, 'test')
+            result = self.ask_course(tasks, [('files', ('笔记.csv', b'topic,review\nVAT,deductions\n'))])
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()['citations'], {'任务2': '进项税额作业', '附件1': '笔记.csv'})
+            evidence = ai.call_args.args[1]['evidence']
+            self.assertFalse(evidence['任务1']['解析已开放'])
+            self.assertNotIn('本人已开放的成绩与解析', evidence['任务1'])
+            self.assertTrue(evidence['任务2']['本人已开放的成绩与解析'][0]['漏检'])
+            self.assertIn('deductions', evidence['附件1']['text'])
+            self.assertNotIn(self.student['id'], json.dumps(evidence))
+            self.assertEqual(ai.call_args.kwargs['usage'], 'tutor')
+            self.assertEqual(self.ask_course(tasks).status_code, 502)
+            self.assertNotIn('附件1', ai.call_args.args[1]['evidence'])
+            self.assertEqual(self.ask_course(tasks, student_id='other').status_code, 422)
+            self.assertEqual(self.ask_course([{'kind': 'assignment', 'id': paper_item}]).status_code, 404)
+            self.assertEqual(ai.call_count, 2)
+
+    def test_student_course_chat_blocks_unavailable_and_revoked_tasks(self):
+        tasks = self.course_chat_tasks()
+        self.client.put('/api/training/tasks/paper/' + tasks[0]['id'] + '/settings',
+                        json={'open_at': '2031-01-01T00:00:00Z'})
+        self.login(self.student)
+
+        def revoke(*args, **kwargs):
+            with self.store.connect() as db:
+                db.execute("DELETE FROM training_class_members WHERE student_id=?", (self.student['id'],))
+            return {'answer': '过期结果', 'citations': ['任务1']}, 'test'
+
+        with patch('webapp.knowledge._chat_json', side_effect=revoke) as ai:
+            self.assertEqual(self.ask_course(tasks).status_code, 404)
+            self.assertEqual(self.ask_course(tasks[1:] * 2).status_code, 422)
+            self.assertEqual(self.ask_course(tasks[1:]).status_code, 404)
+            self.assertEqual(self.ask_course(tasks[1:]).status_code, 404)
+            self.assertEqual(ai.call_count, 1)
+
     def test_student_public_question_uses_only_public_evidence(self):
         from tests.test_public_rag import fixtures
         from webapp import node_qa, public_rag

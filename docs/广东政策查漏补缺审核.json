@@ -1,0 +1,1573 @@
+{
+  "generated_at": "2026-12-23T00:50:31+08:00",
+  "scope": "P2 广东省既有92份政策查漏补缺审核及广州/深圳/东莞/佛山地市级补充",
+  "baseline_gd_count": 92,
+  "baseline_region_code_counts": {
+    "CN-GD": 91,
+    "CN-44": 1
+  },
+  "baseline_tax_type_counts": {
+    "VAT": 87,
+    "MIXED": 3,
+    "房产税": 1,
+    "契税": 1
+  },
+  "baseline_pre_2019_count": 82,
+  "baseline_2019_2024_count": 5,
+  "baseline_2025_plus_count": 1,
+  "baseline_missing_effective_from": 52,
+  "baseline_city_level_count": 0,
+  "new_guangdong_supplements_count": 7,
+  "new_guangdong_by_region_code": {
+    "CN-44-DG": 2,
+    "CN-44-FS": 1,
+    "CN-44-GZ": 2,
+    "CN-44": 1,
+    "CN-44-SZ": 1
+  },
+  "shenzhen_boundary_note": "深圳市（CN-44-SZ）为计划单列市，具有独立税务执法及地方口径；本轮直接访问 shenzhen.chinatax.gov.cn 超时/连接失败，已从 www.sz.gov.cn 归档契税历史通知并明确标注独立口径与待补缺口；广东省级非税指引（GD-YJ-DBF-GUIDE-2025）已通过 excluded_regions=['CN-44-SZ'] 隔离。",
+  "guangdong_remaining_gaps": [
+    "shenzhen.chinatax.gov.cn 本环境直连失败，深圳市现行房产税/土地增值税/社保/六税两费地市级公告待补采",
+    "佛山市2023年10月后新的房产税与城镇土地使用税纳税期限公告待补采（已归档2018年已失效旧文作历史对照）",
+    "广州市、东莞市、佛山市2025-2026年度社保缴费基数上下限、印花税及地方教育附加细则待补采",
+    "基线92份广东政策中82份为2019年前发文，建议对照广东省税务局最新规范性文件清理目录逐批复核废止状态",
+    "基线91份广东政策仍使用旧字母码 CN-GD（目前依赖 src/policy_metadata.py canonical_region 兼容归一化至 CN-44）"
+  ],
+  "new_guangdong_supplements": [
+    {
+      "id": "GD-DG-DBF-2025",
+      "title": "关于开展2025年征收残疾人就业保障金工作的通告（东莞市）",
+      "region_code": "CN-44-DG",
+      "classification": "社保依据",
+      "document_type": "公告及通知",
+      "publish_date": "2025-08-21",
+      "effective_from": "2025-08-01",
+      "effective_to": "2025-11-30",
+      "observed_validity_status": "历史期间有效",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/dgsw_tzgg/2025-08/19/content_965e1f1c0ad14a4fa80368730c431044.shtml",
+      "raw_sha256": "22a41bfcefdab2c5e7b4356399dc2c924db0e4f79bc4594674ed987cc565f3d9"
+    },
+    {
+      "id": "GD-DG-PROPLAND-2024",
+      "title": "国家税务总局东莞市税务局关于房产税和城镇土地使用税缴纳期限的公告",
+      "region_code": "CN-44-DG",
+      "classification": "房产税",
+      "document_type": "公告及通知",
+      "publish_date": "2024-08-19",
+      "effective_from": "2024-08-19",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/ssfgdgs/2024-08/19/content_aab7ca73480d4f33b2ed16e55794756d.shtml",
+      "raw_sha256": "74ecedc5731abfa1d51799559afb253b7a6153005bbfbbc680b441a2619e7df4"
+    },
+    {
+      "id": "GD-FS-PROPLAND-2018",
+      "title": "国家税务总局佛山市税务局关于房产税和城镇土地使用税纳税期限的公告",
+      "region_code": "CN-44-FS",
+      "classification": "房产税",
+      "document_type": "历史失效文件",
+      "publish_date": "2018-10-09",
+      "effective_from": "2018-10-01",
+      "effective_to": "2023-09-30",
+      "observed_validity_status": "已失效",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/gfxwjfss/2018-10/09/content_eceddbb3937e4a07819ca54d4a712482.shtml",
+      "raw_sha256": "33caeada872c1443fa6eeed02372659ac81fccb14e139d83cb5d2cbe714b178a"
+    },
+    {
+      "id": "GD-GZ-LAT-2025",
+      "title": "国家税务总局广州市税务局关于明确土地增值税预计增值率测算方法及公布土地增值税扣除项目金额参考标准的公告",
+      "region_code": "CN-44-GZ",
+      "classification": "土地增值税",
+      "document_type": "公告及通知",
+      "publish_date": "2025-03-26",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/gfxwjgzs/2025-03/26/content_2fae1b0ff3fe47799735ad51a168df36.shtml",
+      "raw_sha256": "b3d0e61d85903eb87dd3a5b215aefe19a258b1f50b26f9dd738cd089d65c6f76"
+    },
+    {
+      "id": "GD-GZ-PROPLAND-2018",
+      "title": "广州市地方税务局关于房产税和土地使用税有关税收问题的通知",
+      "region_code": "CN-44-GZ",
+      "classification": "房产税",
+      "document_type": "规范性文件",
+      "publish_date": "2018-07-05",
+      "effective_from": "1999-01-01",
+      "effective_to": null,
+      "observed_validity_status": "已废止",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/sffggzs/2018-07/05/content_e7315d6a91114badad76074f0f2f4b85.shtml",
+      "raw_sha256": "46e826f7881ed2fd2cd9173cbf6dbee0b894386539e4d141221de2060b0ef873"
+    },
+    {
+      "id": "GD-YJ-DBF-GUIDE-2025",
+      "title": "广东省2025年残疾人就业保障金政策要点及申报指引",
+      "region_code": "CN-44",
+      "classification": "社保依据",
+      "document_type": "官方办税指南",
+      "publish_date": "2025-07-29",
+      "effective_from": null,
+      "effective_to": null,
+      "observed_validity_status": "全文有效",
+      "source_url": "https://guangdong.chinatax.gov.cn/gdsw/tjss/2025-07/29/content_662e6e7bfeaa42ebb5f6322d50c711df.shtml",
+      "raw_sha256": "6b019d04107f7048918e89769f382ab0cab2169eef228a408c4f699ac31fbf6c"
+    },
+    {
+      "id": "GD-SZ-DEED-2004",
+      "title": "深圳市财政局关于契税征收管理若干具体事项的通知（历史参考）",
+      "region_code": "CN-44-SZ",
+      "classification": "契税",
+      "document_type": "历史失效文件",
+      "publish_date": "2004-03-22",
+      "effective_from": "2004-01-01",
+      "effective_to": null,
+      "observed_validity_status": "待核验",
+      "source_url": "https://www.sz.gov.cn/zfgb/2004/gb383/content/post_4993022.html",
+      "raw_sha256": "e3cb42c0085ec374f3a2f6a0e8fc6bca45d3eeca4e1cd52e4a2c0d70e5a24656"
+    }
+  ],
+  "baseline_gd_audit": [
+    {
+      "policy_id": "migration:policy:bfc6f80aaa3c14b85b3b98768872e617",
+      "title": "广东省人大常委会公报2021年第6期：契税决定及第86号公告",
+      "document_no": "广东省第十三届人民代表大会常务委员会公告第86号",
+      "issuer": "广东省人民代表大会常务委员会",
+      "region_code": "CN-GD",
+      "tax_type": "契税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "migration:policy:85d9f05804940de11c71013693a03847",
+      "title": "广东省人民政府关于废止和修改部分省政府规章的决定",
+      "document_no": "粤府令第289号",
+      "issuer": "广东省人民政府",
+      "region_code": "CN-GD",
+      "tax_type": "MIXED",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "repeal_notice_or_historical",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "VAT-COVERAGE-17c55b24c37f414e7f276999:organized:d5a19512c64b41530716",
+      "title": "广东省国家税务局 广东省财政厅关于调整电信企业汇总申报缴纳增值税预征率的公告",
+      "document_no": "广东省国家税务局 广东省财政厅公告2015年第15号",
+      "issuer": "广东省国家税务局 广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": "2017-06-29",
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "migration:policy:9e3fc6cfb311bf09845e606bd20561af",
+      "title": "广东省房产税施行细则（2021修订文本）",
+      "document_no": "粤府〔1986〕168号；广东省人民政府令第289号修改",
+      "issuer": "广东省人民政府",
+      "region_code": "CN-GD",
+      "tax_type": "房产税",
+      "publish_date": null,
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-4dd1f4db8ab11782fb44:organized:cd6089a64f0b0c5c0755",
+      "title": "广东省国家税务局关于邮电通讯企业征收增值税问题的批复",
+      "document_no": "粤国税函〔1997〕364号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "1997-09-12",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-1725899a5084852ca7ae:organized:6b981605de915931de10",
+      "title": "广东省国家税务局关于农村电网维护费征免增值税问题的补充通知",
+      "document_no": "粤国税函[1998]第452号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "1998-11-12",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-e9bb25bc88655f3cc645:organized:22b97ae902429cf9e101",
+      "title": "广东省国家税务局关于对药用植物加工成干膏增值税适用税率问题的批复",
+      "document_no": "粤国税函〔2001〕282号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2001-06-25",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-5d0b4077c6671679cd5f:organized:53d137099996699bffbc",
+      "title": "广东省国家税务局关于成品油零售加油站增值税有关问题的通知",
+      "document_no": "粤国税函〔2002〕548号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2002-08-27",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-b5a954f9094a299d71e7:organized:a9cafa7cd2a8fa82ac83",
+      "title": "关于对生产企业自营或委托外贸企业代理出口自产货物免抵增值税征收城市维护建设税和教育费附加问题的通知",
+      "document_no": "粤地税发﹝2002﹞141号",
+      "issuer": "广东省地方税务局",
+      "region_code": "CN-GD",
+      "tax_type": "MIXED",
+      "publish_date": "2002-08-30",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-31864997d87205bc70ea:organized:9a2bd927b3b5803ec162",
+      "title": "广东省国家税务局关于磷脂增值税适用税率问题的批复",
+      "document_no": "粤国税函〔2002〕797号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2002-12-26",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-a21fe2ddcbec2bbe72d0:organized:56d79e0069830f94e1b8",
+      "title": "广东省国家税务局关于加强我省农业产品收购业务增值税管理有关问题的通知",
+      "document_no": "粤国税发〔2003〕22号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2003-01-15",
+      "effective_from": "2003-03-01",
+      "effective_to": "2015-09-30",
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-acde6b12590058c944d1:organized:dd878ce8125400db9267",
+      "title": "广东省国家税务局关于纳税人销售自产货物提供增值税劳务并同时提供建筑业劳务征收流转税问题的补充通知",
+      "document_no": "粤国税函〔2003〕164号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2003-03-28",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-6d9cf992c7858a31c0f5:organized:d00850031d185b068ee5",
+      "title": "广东省国家税务局关于成品油零售加油站征收增值税有关问题的通知",
+      "document_no": "粤国税函〔2003〕487号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2003-10-08",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-a3a93d320ebeffbfd74a:organized:be27fcd8eba7932b0a0f",
+      "title": "广东省国家税务局关于进一步加强我省小规模纳税人增值税征收管理的通知",
+      "document_no": "粤国税发〔2003〕239号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2003-11-25",
+      "effective_from": "2004-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-ac30a58918b79070f0ae:organized:8f37581402507de8d1b8",
+      "title": "广东省国家税务局关于推广应用增值税专用发票抵扣联信息企业采集方式的通知",
+      "document_no": "粤国税办发〔2003〕109号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2003-12-19",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-495fc42808f9d673e8bf:organized:a6d7a298283de6722d4f",
+      "title": "关于货物运输发票增值税抵扣有关问题的通知",
+      "document_no": "粤国税发〔2003〕278号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2003-12-30",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-9b4fefc4a987853d9da9:organized:ac99cc36da3fef72fbba",
+      "title": "关于中国石油化工股份有限公司广东分公司实行加油IC卡业务征收增值税有关问题的通知",
+      "document_no": "粤国税函〔2004〕98号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2004-03-02",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-76ec68764ba145aec212:organized:a75f0c22b396d10677b5",
+      "title": "广东省国家税务局关于加油站销售成品油同时无偿赠送矿泉水和纸巾等物品是否征收增值税问题的批复",
+      "document_no": "粤国税函〔2004〕106号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2004-03-08",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-3cfe8cbfae542ef06550:organized:cda74eee5e7b95923048",
+      "title": "广东省国家税务局关于推广运用增值税专用发票抵扣联信息企业采集方式的补充通知",
+      "document_no": "粤国税办发〔2004〕30号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2004-07-26",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-3aee9c6527612c1fbfce:organized:67056ef58da667cb181b",
+      "title": "广东省国家税务局关于中国石油天然气股份有限公司广东销售分公司统一汇总缴纳增值税有关问题的通知",
+      "document_no": "粤国税函〔2004〕629号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2004-12-30",
+      "effective_from": "2005-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-5a0f7ac675e08f98970a:organized:c8062c298323bc1e2bd6",
+      "title": "关于广东通驿高速公路服务区有限公司汇总缴纳增值税的通知",
+      "document_no": "粤国税函〔2004〕601号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2004-12-31",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-862bab264522fd0e8004:organized:d91a5f4d10c1ecb0fa84",
+      "title": "广东省国家税务局关于增值税一般纳税人实行电子申报有关问题的通知",
+      "document_no": "粤国税函〔2005〕86号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2005-03-18",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-42f1b9ff616ad2e09e82:organized:15185836f9d2c1c9323a",
+      "title": "关于进一步加强我省工业小规模纳税人增值税征收管理的通知",
+      "document_no": "粤国税函〔2005〕328号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2005-07-11",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-b13f69323cb6c91351f8:organized:e9cda62540f9f29b5fd8",
+      "title": "广东省国家税务局关于饲料添加剂适用增值税税率的批复",
+      "document_no": "粤国税函〔2005〕329号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2005-07-11",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-b2701942204bcbfdfff2:organized:7a0e91103c6292d1b21a",
+      "title": "关于二手车经营增值税有关问题的通知",
+      "document_no": "粤国税函〔2005〕566号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2005-11-03",
+      "effective_from": null,
+      "effective_to": "2015-02-28",
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-828298d083af74b3790d:organized:28dfe5159017e06c99f7",
+      "title": "广东省国家税务局关于农村电网维护费免征增值税问题的批复",
+      "document_no": "粤国税函〔2006〕188号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2006-05-15",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-4b8d43b4aa7f9a0bfd6f:organized:df9b40af88114ff2068d",
+      "title": "广东省国家税务局关于明确增值税管理若干问题的通知",
+      "document_no": "粤国税发〔2006〕121号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2006-06-16",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-40776c626e71b6ac838c:organized:aaeecc25dac19b490bed",
+      "title": "关于增值税普通发票使用问题的通知",
+      "document_no": "粤国税函〔2007〕23号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2007-01-10",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-61d3e19637a6515f230a:organized:db9e91e7465ad10556c0",
+      "title": "广东省国家税务局关于金融机构开展个人实物黄金交易业务增值税有关问题的通知",
+      "document_no": "粤国税发〔2007〕32号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2007-02-28",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-a97de9fd41627ed1337f:organized:ae839577b09d9be60dc5",
+      "title": "关于启用2005版增值税纳税申报表（适用于小规模纳税人）有关问题的通知",
+      "document_no": "粤国税函〔2007〕300号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2007-06-15",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-1b825c21ef6f602ddce4:organized:8d587f105fda7ff534ae",
+      "title": "广东省国家税务局关于加强水产品加工出口企业增值税征收管理的通知",
+      "document_no": "粤国税发〔2007〕192号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2007-10-17",
+      "effective_from": "2007-10-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-47bde065ff6ca5023b59:organized:304371ba2a940ed3c1c5",
+      "title": "广东省国家税务局关于广东通驿高速公路服务区有限公司新增服务区连锁店纳入汇总缴纳增值税范围的",
+      "document_no": "粤国税函〔2008〕4号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2008-01-03",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-bbaf20899c82cd2ec299:organized:1419c227a94cbc8b1a97",
+      "title": "广东省国家税务局关于增值税小规模纳税人查补税款适用税率有关问题的通知",
+      "document_no": "粤国税函〔2008〕270号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2008-05-26",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-6d91f86f2528450b8666:organized:4891535e0fdc928dc703",
+      "title": "关于加强水产品加工出口企业增值税征收管理的补充通知",
+      "document_no": "粤国税函〔2008〕291号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2008-06-04",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-54517a47d2ff3675801a:organized:37c1d3fa450e9a28f272",
+      "title": "广东省国家税务局关于进一步加强商贸企业增值税征收管理有关问题的通知",
+      "document_no": "粤国税函〔2008〕514号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2008-10-21",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-b7d410d77611ae97d8b4:organized:68cc9a55e2cda1eec063",
+      "title": "广东省国家税务局 广东省信息产业厅关于进一步鼓励和加快我省软件产业发展加强软件产品增值税管理的通知",
+      "document_no": "粤国税发〔2008〕211号",
+      "issuer": "广东省国家税务局 广东省信息产业厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2008-10-24",
+      "effective_from": "2008-11-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-4be3da67a89189c8232e:organized:d7015cf40a302bdaa623",
+      "title": "广东省国家税务局关于加强增值税一般纳税人纳税申报有关问题的通知",
+      "document_no": "粤国税函〔2008〕652号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2008-12-26",
+      "effective_from": "2009-01-01",
+      "effective_to": "2009-06-30",
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-19cba131e386ad9f4fb6:organized:0bc699a34808a1d56ef4",
+      "title": "广东省国家税务局关于广东联合电子收费股份有限公司汇总缴纳增值税的通知",
+      "document_no": "粤国税函〔2009〕252号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2009-05-27",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-6eff6bb41cf37a4c2902:organized:4ef2cd7ddd871a9f32d9",
+      "title": "广东省国家税务局关于印发重新修订的《广东省增值税一般纳税人纳税申报办法》的通知",
+      "document_no": "粤国税发〔2009〕115号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2009-06-25",
+      "effective_from": "2009-07-01",
+      "effective_to": "2016-05-31",
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-219d07dab478c6b05292:organized:968c8dea193aece4563f",
+      "title": "广东省国家税务局关于中国工商银行广东省分行亚运贵金属交易业务缴纳增值税问题的通知",
+      "document_no": "粤国税函〔2010〕309号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2010-05-10",
+      "effective_from": "2010-05-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-f8be60d4d5aeb8ccf083:organized:50fbaf5bc2f6e5421215",
+      "title": "广东省国家税务局关于电力企业之间互供电量征收增值税有关问题的通知",
+      "document_no": "粤国税函〔2010〕683号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2010-10-19",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-f0d61656244b26ac0597:organized:c17b1b4848b9dd8f8e5a",
+      "title": "广东省国家税务局关于广东省增值税起征点调整后有关问题的公告",
+      "document_no": "广东省国家税务局公告2012年1号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-01-04",
+      "effective_from": "2012-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-8b9e8176cbfe8c6b336a:organized:b1339ff6bea7e8d09df4",
+      "title": "关于增值税一般纳税人资格认定有关问题的公告",
+      "document_no": "广东省国家税务局公告2012年2号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-02-06",
+      "effective_from": "2012-02-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-7c322b7cce7e678eec79:organized:210ba3d7f34e2258ca87",
+      "title": "关于在部分行业试行农产品增值税进项税额核定扣除办法的公告",
+      "document_no": "广东省国家税务局公告2012年4号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-06-27",
+      "effective_from": "2012-07-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-7ff449eddcbc7089ccd4:organized:014bb31d9142c1eec5aa",
+      "title": "关于广东省开展交通运输业和部分现代服务业营业税改征增值税试点的公告",
+      "document_no": "广东省国家税务局公告2012年6号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-09-18",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-f0b2352edb721236a823:organized:afe10549a0a3ba1534c0",
+      "title": "关于广东省营业税改征增值税试点有关发票事项的公告",
+      "document_no": "广东省国家税务局公告2012年9号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-10-11",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-4d134598c9df51d2f229:organized:2f31d313996bce309502",
+      "title": "广东省国家税务局 广东省地方税务局关于营业税改征增值税试点税收征管衔接工作有关问题的通告",
+      "document_no": "广东省国家税务局 广东省地方税务局通告2012年3号",
+      "issuer": "广东省国家税务局 广东省地方税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-10-20",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-4ec4c36dc2542f320190:organized:4fc3cd99cd9e7a919217",
+      "title": "广东省国家税务局关于营业税改征增值税试点纳税人代开发票有关事项的公告",
+      "document_no": "广东省国家税务局公告2012年11号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-10-23",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-05bf074268d4c8b74816:organized:bdaf01a490d3f837ee1d",
+      "title": "关于在部分行业试行农产品增值税进项税额核定扣除办法有关问题的公告",
+      "document_no": "广东省国家税务局公告2012年13号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2012-12-04",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-ffd39280240a5dd7c6a3:organized:a98472a7a824c682d024",
+      "title": "广东省国家税务局关于加强饲料产品免征增值税管理工作的公告",
+      "document_no": "广东省国家税务局公告2013年第3号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-03-20",
+      "effective_from": "2013-04-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-4267ebed8251b7041943:organized:dbd9067428552668ec62",
+      "title": "广东省国家税务局关于货物运输业增值税专用发票税控系统（含机动车销售统一发票税控系统）购置和技术服务等有关问题的公告",
+      "document_no": "广东省国家税务局公告2013年第8号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-06-28",
+      "effective_from": "2013-07-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-96c9b6459bd5a1110c0d:organized:b7336e5887eee48b6209",
+      "title": "广东省国家税务局关于广东电网公司执行农村电网维护费免征增值税有关问题的公告",
+      "document_no": "广东省国家税务局公告2013年第9号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-07-17",
+      "effective_from": "2013-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "VAT-COVERAGE-74503f8c2d1b3bf385d9d655:organized:5f10362482c1eca15920",
+      "title": "广东省国家税务局关于废止和调整营业税改征增值税部分文件的公告",
+      "document_no": "广东省国家税务局公告2013年第12号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-44",
+      "tax_type": "VAT",
+      "publish_date": "2013-08-26",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "repeal_notice_or_historical",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-e57d79e6a050342ea378:organized:6e114611c2e4f65f73e0",
+      "title": "广东省国家税务局 广东省财政厅 广东省经济和信息化委员会关于发布《广东省资源综合利用产品及劳务增值税减免税管理办法》的公告",
+      "document_no": "广东省国家税务局 广东省财政厅 广东省经济和信息化委员会公告2013年第14号",
+      "issuer": "广东省国家税务局 广东省财政厅 广东省经济和信息化委员会",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-12-12",
+      "effective_from": "2014-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-84494a709e0e4a205758:organized:4d31fb108e2a39146cd6",
+      "title": "广东省国家税务局关于铁路运输和邮政业纳入营业税改征增值税试点的公告",
+      "document_no": "广东省国家税务局公告2013年第16号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-12-23",
+      "effective_from": "2014-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-1cc8f89ec0ee7b8e0247:organized:379d2fc21d3e1d01e8c8",
+      "title": "广东省国家税务局 广东省财政厅关于在水产品行业试行农产品增值税进项税额核定扣除办法的公告",
+      "document_no": "广东省国家税务局 广东省财政厅公告2013年第17号",
+      "issuer": "广东省国家税务局 广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-12-25",
+      "effective_from": "2014-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-f1ac1026174bd3f26e46:organized:1fd8a4cc2da3b7f582ee",
+      "title": "广东省国家税务局关于营业税改征增值税试点有关文化事业建设费征收管理问题的公告",
+      "document_no": "广东省国家税务局公告2013年第18号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2013-12-27",
+      "effective_from": "2014-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-6bad73f685359e603bca:organized:7e3f10410148d094d5ad",
+      "title": "广东省国家税务局关于铁路运输和邮政业营业税改征增值税发票及相应开票系统使用问题的公告",
+      "document_no": "广东省国家税务局公告2014年第1号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-01-02",
+      "effective_from": "2014-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-5bb366d270ab6a5ac366:organized:30c2b6338d400e4b34ef",
+      "title": "广东省国家税务局关于铁路运输和邮政业营业税改征增值税后纳税申报有关事项的公告",
+      "document_no": "广东省国家税务局公告2014年第2号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-02-17",
+      "effective_from": "2014-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-66c435ab67f8c01a07bc:organized:c18adc982a397505db87",
+      "title": "广东省财政厅 广东省国家税务局关于邮政企业汇总申报缴纳增值税问题的公告",
+      "document_no": "广东省国家税务局 广东省财政厅公告2014年第3号",
+      "issuer": "广东省财政厅 广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-03-05",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-26be553c48f415bfaacc:organized:9891648246eef8ce1d9c",
+      "title": "广东省国家税务局关于电信业纳入营业税改征增值税试点的公告",
+      "document_no": "广东省国家税务局公告2014年第7号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-05-30",
+      "effective_from": "2014-06-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-d9bdacde7ab4c9cca633:organized:172676f91acf87836ea0",
+      "title": "广东省国家税务局关于推行增值税专用发票网上办税拓展功能的通知",
+      "document_no": "粤国税函〔2014〕415号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-07-07",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-40ea9b5d6d9e0f826e96:organized:22428d6a7fd02b9424cb",
+      "title": "广东省国家税务局 广东省财政厅关于电信企业汇总申报缴纳增值税问题的公告",
+      "document_no": "广东省国家税务局 广东省财政厅公告2014年第10号",
+      "issuer": "广东省国家税务局  广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-07-08",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-64d3a48244499bbc34f7:organized:6b78df6b4d9b65a42191",
+      "title": "广东省国家税务局关于增值税专用发票最高开票限额实地查验有关问题的公告",
+      "document_no": "广东省国家税务局公告2014年第12号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-07-29",
+      "effective_from": "2014-09-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-a2479f3ed238258624d8:organized:194b3dff128867a4c744",
+      "title": "广东省国家税务局关于废止和调整营业税改征增值税部分文件的公告",
+      "document_no": "2014年第18号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-12-15",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "repeal_notice_or_historical",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-dac5cb2c74a6d239009a:organized:ed97af5a0ca9a0294e70",
+      "title": "广东省国家税务局 广东省财政厅关于跨地区经营总分支机构增值税征收管理有关事项的公告",
+      "document_no": "公告〔2015〕2号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2014-12-31",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-e422b2ecf1e4c8939e13:organized:7e6239abfa2534cfc93f",
+      "title": "广东省国家税务局 广东省财政厅关于在制糖等5个行业试行农产品增值税进项税额核定扣除办法的公告",
+      "document_no": "2015年第1号",
+      "issuer": "广东省国家税务局       广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2015-01-04",
+      "effective_from": "2015-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-410771fc3989095deaf8:organized:33cd9440188fdcdb3d9e",
+      "title": "广东省国家税务局关于发布《广东省二手车交易增值税征收管理办法》的公告",
+      "document_no": "公告〔2015〕3号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2015-01-08",
+      "effective_from": "2015-03-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-42d791d85c029981fdad:organized:bc0c4f69ad57becb0552",
+      "title": "广东省国家税务局 广东省财政厅关于邮政企业汇总申报缴纳增值税问题的公告",
+      "document_no": "公告〔2015〕12号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2015-08-07",
+      "effective_from": "2015-10-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-f66ddc87fa1b44f72e57:organized:3b5a2b2889fe47c4afeb",
+      "title": "广东省国家税务局关于废止和调整部分增值税文件的公告",
+      "document_no": "公告〔2015〕17号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2015-08-19",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "repeal_notice_or_historical",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-103060ad2d8654d92dd3:organized:65d18a956ea432f5d3b8",
+      "title": "广东省国家税务局关于出口商品开具增值税普通发票有关问题的公告",
+      "document_no": "公告〔2015〕18号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2015-08-31",
+      "effective_from": "2015-09-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-d0c519fbc46f13a301e3:organized:ecd3ce07bb61f7119399",
+      "title": "广东省国家税务局关于下发2015年第2批农产品试点纳税人增值税进项税额扣除标准的通知",
+      "document_no": "粤国税函〔2015〕1134号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2015-12-30",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-82d2895e483c3d6f92b5:organized:814015798dc897fd3b78",
+      "title": "广东省国家税务局 广东省地方税务局关于全面推开营业税改征增值税试点税收征管衔接工作有关问题的公告",
+      "document_no": "公告〔2016〕8号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2016-04-27",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-8ae9198cf1ea83837fd7:organized:63bd1e792239b0722f0b",
+      "title": "广东省国家税务局关于广东省营业税改征增值税有关发票和税控开票系统有关事项的公告",
+      "document_no": "广东省国家税务局公告2016年第7号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2016-04-27",
+      "effective_from": "2016-05-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-d79415197532a76eb3e8:organized:d65afef8922a5a1c0ea2",
+      "title": "广东省国家税务局关于全面推开营业税改征增值税试点后增值税纳税申报有关事项的公告",
+      "document_no": "公告〔2016〕9号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2016-05-13",
+      "effective_from": "2016-06-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "historical_bt_to_vat_transition"
+      ]
+    },
+    {
+      "policy_id": "GD-f466c21ca570244e1c82:organized:f8bb129606c3edd741b5",
+      "title": "广东省国家税务局办公室关于使用商品和服务税收分类与编码开具增值税发票工作的通知",
+      "document_no": "粤国税办函〔2016〕147号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2016-06-21",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-f76aaa147e8dae5a2825:organized:1ec4dc4f3834022c5a72",
+      "title": "广东省国家税务局关于推行增值税电子普通发票有关事项的公告",
+      "document_no": "公告〔2016〕21号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2016-09-14",
+      "effective_from": "2016-10-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-54feffa9fde9829a54e4:organized:93605adce460a1f2fc39",
+      "title": "广东省国家税务局 广东省地方税务局关于纳税人申请代开增值税发票办理流程的公告",
+      "document_no": "公告〔2016〕24号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2016-11-07",
+      "effective_from": "2016-11-15",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-b5f763bfa949b5304924:organized:91087c705bceb4ae1b85",
+      "title": "广东省国家税务局 广东省财政厅关于废止增值税2个税收规范性文件的公告",
+      "document_no": "公告〔2017〕2号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "MIXED",
+      "publish_date": "2017-02-10",
+      "effective_from": "2017-04-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "repeal_notice_or_historical"
+      ]
+    },
+    {
+      "policy_id": "GD-8947ff0c4e5709d01f9c:organized:933930ba47a780eece02",
+      "title": "广东省国家税务局 广东省财政厅关于调整中国移动通信集团广东有限公司等3户电信企业汇总申报缴纳增值税预征率的公告",
+      "document_no": "公告〔2017〕9号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2017-06-19",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-16c7df2e77f69282d423:organized:917680c14ed239d4cd74",
+      "title": "广东省国家税务局办公室关于印有本单位名称的增值税普通发票（卷票）有关事项的通知",
+      "document_no": "粤国税办函〔2017〕87号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2017-06-30",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-18748d2c1c1ad584a098:organized:4856721bbb5f57683394",
+      "title": "广东省国家税务局办公室关于印有本单位名称的增值税普通发票（折叠票）有关事项的通知",
+      "document_no": "粤国税办函〔2018〕3号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2018-01-17",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-65f7a82e7a560ecfe3b5:organized:47579483dabcf31756e6",
+      "title": "广东省国家税务局 广东省经济和信息化委员会关于废止软件产品增值税管理文件的公告",
+      "document_no": "公告〔2018〕3号",
+      "issuer": "广东省国家税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2018-02-11",
+      "effective_from": "2018-02-11",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check",
+        "repeal_notice_or_historical"
+      ]
+    },
+    {
+      "policy_id": "GD-d96fdef914b25be223f5:organized:861283fdc3b4bd35601a",
+      "title": "国家税务总局广东省税务局关于开展互联网物流平台企业代开增值税专用发票试点工作的公告",
+      "document_no": "国家税务总局广东省税务局公告2018年第20号",
+      "issuer": "国家税务总局广东省税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2018-09-17",
+      "effective_from": "2018-11-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-f9a2e248ecee9fc3c624:organized:58cb06a709eedeb89ea3",
+      "title": "国家税务总局广东省税务局 广东省财政厅关于在棉纺纱、缫丝加工行业试行农产品增值税进项税额核定扣除办法的公告",
+      "document_no": "国家税务总局广东省税务局 广东省财政厅2018年第23号",
+      "issuer": "国家税务总局广东省税务局 广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2018-10-31",
+      "effective_from": "2018-11-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-2fe7c27a66b7eed48e79:organized:f3060f1c60f8970a5bbc",
+      "title": "国家税务总局广东省税务局 广东省财政厅关于在淀粉及淀粉制品制造行业试行农产品增值税进项税额核定扣除办法的公告",
+      "document_no": "国家税务总局广东省税务局  广东省财政厅公告2018年第25号",
+      "issuer": "国家税务总局广东省税务局   广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2018-12-10",
+      "effective_from": "2019-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "pre_2019_needs_validity_check"
+      ]
+    },
+    {
+      "policy_id": "GD-e1e3d5b8da03030bdb06:organized:c14a5cbacbd7ff013f71",
+      "title": "国家税务总局广东省税务局关于废止饲料产品免征增值税管理文件的公告",
+      "document_no": "国家税务总局广东省税务局公告2019年第1号",
+      "issuer": "国家税务总局广东省税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2019-03-04",
+      "effective_from": null,
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD",
+        "repeal_notice_or_historical",
+        "missing_effective_from"
+      ]
+    },
+    {
+      "policy_id": "GD-4da48af512ba4c07ed59:organized:7aa991042eb4d81437ba",
+      "title": "国家税务总局广东省税务局关于明确增值税纳税申报有关事项的公告",
+      "document_no": "国家税务总局广东省税务局公告2019年第3号",
+      "issuer": "国家税务总局广东省税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2019-04-22",
+      "effective_from": "2019-05-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD"
+      ]
+    },
+    {
+      "policy_id": "GD-171a6aab6725b06d2d65:organized:4fefab60605ab69b8606",
+      "title": "国家税务总局广东省税务局关于开展网络平台道路货物运输企业代开增值税专用发票试点工作的公告",
+      "document_no": "国家税务总局广东省税务局公告2020年第4号",
+      "issuer": "国家税务总局广东省税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2020-08-11",
+      "effective_from": "2020-10-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD"
+      ]
+    },
+    {
+      "policy_id": "GD-f84f681e09afd86c012f:organized:e4155d51d3432a6feff9",
+      "title": "国家税务总局广东省税务局 广东省财政厅关于在酱油制造和豆豉制造行业试行农产品增值税进项税额核定扣除办法的公告",
+      "document_no": "国家税务总局广东省税务局 广东省财政厅公告2020年第5号",
+      "issuer": "国家税务总局广东省税务局 广东省财政厅",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2020-12-02",
+      "effective_from": "2021-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD"
+      ]
+    },
+    {
+      "policy_id": "GD-848ba18b5fbee958a6d7:organized:1cbcf9b016e1c399a2ed",
+      "title": "国家税务总局广东省税务局关于发布《广东省纳税人申领增值税发票分类分级管理办法》的公告",
+      "document_no": "国家税务总局广东省税务局公告2020年第6号",
+      "issuer": "国家税务总局广东省税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2020-12-28",
+      "effective_from": "2021-01-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD"
+      ]
+    },
+    {
+      "policy_id": "GD-539214ed8cd1e1b40047:organized:b7e6758b1692a30f72d3",
+      "title": "国家税务总局广东省税务局关于开展增值税及附加税费申报试点的公告",
+      "document_no": "国家税务总局广东省税务局公告2026年第1号",
+      "issuer": "国家税务总局广东省税务局",
+      "region_code": "CN-GD",
+      "tax_type": "VAT",
+      "publish_date": "2026-09-28",
+      "effective_from": "2026-10-01",
+      "effective_to": null,
+      "audit_flags": [
+        "legacy_region_code_CN-GD"
+      ]
+    }
+  ]
+}

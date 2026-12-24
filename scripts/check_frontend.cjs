@@ -7,7 +7,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
 // Sending consumes the question immediately; delayed answers cannot erase a new draft.
 (async()=>{
   const source=fs.readFileSync("webapp/static/graph.js","utf8");
-  const code=source.slice(source.indexOf("function investigationPath("),source.indexOf("async function loadInvestigation("))
+  const code=source.slice(source.indexOf("let chatFiles="),source.indexOf("async function loadInvestigation("))
     +source.slice(source.indexOf("const ragFollowupDraft="),source.indexOf('$("graphAskPublic").addEventListener'))
     +source.slice(source.indexOf("async function readNodeStream("),source.indexOf("let graphResizeTimer;"));
   function setup(mode="rag"){
@@ -19,15 +19,15 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
       addEventListener(type,handler){if(type==="submit")submit=handler;else this[type]=handler;}});
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
     const calls=[];
-    const send=(path,options)=>{calls.push({path,body:JSON.parse(options.body)});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
-    const ctx={investigation:null,updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
+    const send=(path,options)=>{calls.push({path,body:typeof options.body==="string"?JSON.parse(options.body):options.body});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
+    const ctx={investigation:null,FormData,renderTaskTools(){},updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
       graphSelected:mode==="rag"?null:"rule",graphData:{ai:{configured:true},...(mode==="enterprise"?{audit_id:"audit",taxpayer_id:"company"}:{})},
       graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,ragFollowup:null,
       nodeGateLabels:{},graphRagMode:()=>mode==="rag",graphCurrent:(version,owner)=>version===ctx.graphRequest&&owner===ctx.currentUser.id,
       fetch:send,api:send,formatPolicySourceLocation:()=>""};
     vm.createContext(ctx);vm.runInContext(code,ctx);
     const raw="  增值税进项税额抵扣有哪些规定？  ";get("graphQuestion").value=raw;
-    return {ctx,get,raw,calls,submit:()=>submit({preventDefault(){}}),reject(error){reject(error);},
+    return {ctx,get,raw,calls,answer:result=>resolve(result),submit:()=>submit({preventDefault(){}}),reject(error){reject(error);},
       async context(manifest={node_ids:[]}){
         resolve({ok:true,headers:new Headers({"content-type":"text/event-stream"}),body:new ReadableStream({start(controller){stream=controller;}})});
         stream.enqueue(new TextEncoder().encode('data: '+JSON.stringify({type:"context",message:"已检索并读取 13 条公共原文。",manifest})+'\n\n'));
@@ -62,6 +62,56 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     assert.deepEqual(test.calls[0].body,{rule_id:"@task",expected_revision:9,attachments,question:test.raw.trim()});
     test.complete();await pending;
     assert.equal(test.get("graphMessages").children[0].children[2].textContent,"核对原文");
+  }
+  {
+    const test=setup("student");
+    const tasks=[{kind:"paper",id:"exam"},{kind:"assignment",id:"homework"}];
+    test.ctx.investigation={study:tasks.map(t=>({...t,title:"课程任务"})),ready:true};
+    vm.runInContext('chatFiles=["notes.csv"]',test.ctx);
+    for(let i=0;i<2;i++){
+      test.get("graphQuestion").value="复习建议";
+      const pending=test.submit(),{path,body}=test.calls[i];
+      assert.equal(path,"/api/training/knowledge/task-ask");
+      const question=JSON.parse(body.get("question"));
+      assert.deepEqual(question.tasks,tasks);
+      assert.equal(question.history.length,i);
+      assert.deepEqual(body.getAll("files"),i?[]:["notes.csv"]);
+      test.answer({answer:"先复习错题",citations:{"任务1":"考试"}});
+      assert.equal(await pending,true);
+    }
+  }
+  for(const used of [[],[1]]){
+    const test=setup("enterprise"),synced=[];
+    test.ctx.investigation={task:"A",rule:"@task",attachments:[],revision:7,ready:true};
+    test.ctx.window={KnowledgeRetrieval:{syncFiles:async(item,files)=>synced.push(...files)}};
+    vm.runInContext('chatFiles=["one.csv","two.csv"]',test.ctx);
+    const pending=test.submit();
+    assert.equal(test.calls[0].path,"/api/enterprise/input-tasks/A/investigation/files");
+    assert.deepEqual(test.calls[0].body.getAll("files"),["one.csv","two.csv"]);
+    test.get("graphQuestion").value="追问草稿";
+    test.answer({answer:"核对结果",citations:{},used_files:used});
+    assert.equal(await pending,true);
+    assert.deepEqual(synced,used.length?["two.csv"]:[]);
+    assert.equal(test.get("graphQuestion").value,"追问草稿");
+    assert.equal(vm.runInContext("chatFiles.length",test.ctx),0);
+  }
+  {
+    const {ctx,get}=setup("enterprise"),turn=get("graphMessages"),calls=[];
+    ctx.window={KnowledgeRetrieval:{review:async(item,body)=>calls.push(body)}};
+    ctx.action=(label,click)=>({label,click});
+    const item={task:"task-A",revision:7,attachments:[]};
+    const target={file_id:"file",record_id:"row",field:"declared_value",position:"表!C6",candidate:95};
+    const row={question:"申报金额不对",dialog_id:"dialog",review_choices:[target]};
+    await ctx.reviewAnswer(turn,item,row);
+    assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{reinspection:{
+      file_id:"file",record_id:"row",field:"declared_value",reason:row.question,dialog_id:"dialog"
+    }}],"only a review request can be emitted by the answer");
+    await ctx.reviewAnswer(turn,{...item,archived:true},row);
+    await ctx.reviewAnswer(turn,{...item,attachments:[{}]},row);
+    await ctx.reviewAnswer(turn,item,{...row,review_choices:[target,{...target,record_id:"second"}]});
+    assert.equal(calls.length,1,"archive, comparison and ambiguous results cannot auto-run");
+    await turn.children.at(-1).click();
+    assert.equal(calls[1].reinspection.record_id,"second");
   }
   for(const mode of ["rag","node","enterprise"]){
     const test=setup(mode),pending=test.submit();
@@ -630,7 +680,10 @@ for(const file of ["training-ai-coach.js","teaching-case-ui.js"]){
   assert.equal(format('C:/private/source.txt:L8'), '');
   assert.equal(format('{bad-json'), '');
   assert.equal(format('[]'), '');
-  assert.ok(readConsole().includes('load("policy-source.js")'));
+  const consoleSource=readConsole(), manifest={};
+  vm.runInNewContext(consoleSource.slice(consoleSource.indexOf("const materialScripts"),consoleSource.indexOf("function warmWorkspacePanel"))+
+    ";this.assets=panelScripts",manifest);
+  for(const id of ["knowledgePanel","examPanel"]) assert.ok(manifest.assets[id].includes("policy-source.js"));
   for(const file of ['training-portal.html','training-staff.html'])assert.ok(fs.readFileSync('webapp/static/'+file,'utf8').includes('/policy-source.js?'));
 }
 // Registration gives feedback before submission and rechecks both fields after edits.
@@ -793,6 +846,36 @@ for (const match of fs.readFileSync("webapp/static/index.html", "utf8").matchAll
   vm.runInContext(fs.readFileSync("webapp/static/retrieval-checks.js","utf8"),ctx);
   const ui=ctx.createRetrievalChecks({api,el,$,user:()=>actor,active:()=>visible});
   await ui.load();assert.equal($("retrievalChecksAdmin").hidden,false);assert.equal($("retrievalCheckHours").value,"24");
+  state.history=[{id:"run",status:"failed",case_count:13,passed_count:13,ocr_count:4,ocr_passed_count:3}];
+  state.gate={passed:false,run_id:"run",retrieval:{passed:true},ocr:{passed:false,reason:"材料解析/OCR检查未通过"}};
+  state.report={case_count:13,passed_count:13,gate_passed:true,ocr:{case_count:4,passed_count:3,cases:[{id:"O01",passed:false,failures:["金额错误"]}]}};
+  await ui.load();
+  assert.match($("retrievalCheckStatus").textContent,/未就绪/);
+  assert.match($("retrievalSummary").textContent,/13\/13/);
+  assert.match($("ocrSummary").textContent,/未通过/);
+  const groups=$("retrievalCheckResults").children.filter(n=>n.tag==="details");
+  assert.equal(groups.length,2);assert.equal(groups[1].open,true);
+  assert.match(groups[1].children[0].textContent,/材料解析\/OCR检查.*3\/4/);
+  assert.match(JSON.stringify(groups[1]),/金额错误/);
+  state.gate.passed=state.gate.ocr.passed=true;state.history[0].ocr_passed_count=4;
+  await ui.load();assert.match($("ocrSummary").textContent,/4\/4/);
+  assert.match($("retrievalCheckStatus").textContent,/已就绪/);
+  state.active={id:"live",status:"running",progress:{K01:true,K02:true,O01:false}};
+  await ui.load();
+  assert.match($("retrievalCheckStatus").textContent,/3\/17/);
+  assert.equal($("retrievalProgress").value,2);assert.equal($("ocrProgress").value,1);
+  assert.match($("ocrSummary").textContent,/1 项未通过/);
+  assert.equal($("retrievalCheckResults").hidden,true);
+  assert.equal($("retrievalCheckRun").disabled,true);
+  const [token,poll]=[...timers.entries()].at(-1);timers.delete(token);
+  hold=Promise.resolve({id:"live",status:"running",progress:{K01:true,K02:true,K03:true,O01:false}});
+  await poll();hold=null;
+  assert.match(calls.at(-1).url,/retrieval-checks\/live$/);
+  assert.match($("retrievalCheckStatus").textContent,/4\/17/);
+  state.active=null;
+  await ui.load();
+  assert.equal($("retrievalCheckResults").hidden,false);
+  assert.equal($("retrievalCheckRun").disabled,false);
   $("retrievalCheckHours").value="12";$("retrievalCheckHours").oninput();state.schedule.revision=1;
   await ui.load();assert.equal($("retrievalCheckHours").value,"12","polling retains unsaved input");
   await $("retrievalCheckSave").onclick();assert.equal(JSON.parse(calls.find(c=>c.options?.method==="PUT").options.body).interval_hours,12);
@@ -1528,7 +1611,7 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
     addEventListener(event,handler){if(event==="close")this.onclose=handler;else this[event]=handler;}});
   const ctx={currentUser:{id:"root",role:"platform_admin"},memberRequest:0,memberSnapshot:null,
     $:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},el:node,
-    clearMemberInvitations(){},renderMemberInvitations(){},renderAdminLogs(){},showError(){},
+    clearMemberInvitations(){},renderMemberInvitations(){},renderAdminLogs(){},showError(){},prepareWorkspacePanel:async()=>{},
     api:(url,options)=>url==="/api/audit-log"?Promise.resolve([]):new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}))};
   vm.createContext(ctx);
   vm.runInContext(source.slice(source.indexOf("function memberCurrent("),source.indexOf("function clearMemberInvitations("))+
@@ -1712,6 +1795,56 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   await staleStatus;
   assert.equal(entries.length,1);
   console.log('Startup: anonymous authentication stays independent, remembered sessions enter directly, script downloads coalesce/retry, stale loads and identities cannot override navigation.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Navigation hints only fetch public assets; actual initialization waits for every dependency.
+(async()=>{
+  const code=readConsole(), links=[], downloads=[], ready=[];
+  const ctx={currentUser:{id:"student"},navigator:{},document:{
+    createElement:()=>({remove(){}}),head:{append:node=>links.push(node)}},
+    window:{createTrainingClassroom:()=>{ready.push("classroom");return {};}},
+    classroomUI:null,api(){throw Error("Unexpected API call");},el(){},openExercise(){},showError(){}};
+  vm.createContext(ctx);
+  vm.runInContext(code.slice(code.indexOf("const clientScriptLoads"),code.indexOf("let workspaceScripts"))+
+    code.slice(code.indexOf("const preparedPanels"),code.indexOf("function deferWorkspacePanel")),ctx);
+  ctx.navigator.connection={saveData:true};ctx.warmWorkspacePanel("trainingPanel");
+  assert.equal(links.length,0);
+  ctx.navigator.connection={};ctx.warmWorkspacePanel("trainingPanel");ctx.warmWorkspacePanel("trainingPanel");
+  assert.equal(links.length,6);
+  assert.ok(links.every(link=>link.rel==="prefetch"&&link.as==="script"&&link.href.startsWith("/")&&!link.href.startsWith("/api/")));
+  ctx.loadClientScript=src=>new Promise(resolve=>downloads.push({src,resolve}));
+  const first=ctx.prepareWorkspacePanel("trainingPanel");
+  assert.equal(ctx.prepareWorkspacePanel("trainingPanel"),first);
+  assert.deepEqual(downloads.map(d=>d.src),links.map(l=>l.href));
+  assert.ok(!downloads.some(d=>/enterprise|core-inputs/.test(d.src)));
+  for(const item of downloads.slice(1))item.resolve();
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(ready.length,0);
+  downloads[0].resolve();await first;await ctx.prepareWorkspacePanel("trainingPanel");
+  assert.deepEqual(ready,["classroom"]);assert.equal(downloads.length,6);
+  const graph=ctx.prepareWorkspacePanel("knowledgePanel");
+  assert.equal(downloads.length,12,"Graph and material scripts must start in the same batch");
+  for(const item of downloads.slice(6))item.resolve();
+  ctx.enterpriseMaterials={};await graph;
+  assert.ok(ctx.workspacePanelReady("dashboardPanel"));
+  assert.ok(ctx.workspacePanelReady("adminPanel"));
+  console.log("Panel loading: static hints, save-data, coalescing, parallel downloads and initialization order passed.");
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+// The admin log and invitations can finish independently of the member list.
+(async()=>{
+  const code=readConsole(), pending={}, rendered=[];
+  const ctx={currentUser:{role:"platform_admin",id:"admin"},adminRequest:0,
+    isCampusUser:()=>false,loadMembers:()=>new Promise(resolve=>pending.members=resolve),
+    api:path=>new Promise(resolve=>pending[path]=resolve),
+    $:id=>id==="adminPanel"?{classList:{contains:()=>true}}:{append:()=>rendered.push(id)},
+    renderAdminLogs:()=>rendered.push("logs"),el:()=>({}),showError:assert.fail};
+  vm.runInNewContext(code.slice(code.indexOf("async function loadAdmin()"),code.indexOf("function inviteOrgTypeLabel")),ctx);
+  const done=ctx.loadAdmin();
+  assert.deepEqual(Object.keys(pending).sort(),["/api/audit-log","/api/invites","members"]);
+  pending["/api/invites"]([]);await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(rendered,["inviteList"]);
+  ctx.adminRequest++;pending["/api/audit-log"]([]);pending.members();await done;
+  assert.deepEqual(rendered,["inviteList"],"Do not paint stale audit logs");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Switching authentication views while workspace assets download cancels that entry.
