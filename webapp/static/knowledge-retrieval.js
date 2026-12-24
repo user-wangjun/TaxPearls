@@ -35,11 +35,21 @@
     const task=$kg("kgTask").value,rule=wholeTask?"@task":$kg("kgRule").value;
     const checks=detail?.tax_checks||{},slots=wholeTask?Object.values(checks):[checks[rule]].filter(Boolean);
     const attached=companions.map(id=>tasks.find(row=>row.id===id)).filter(Boolean);
+    // The upload panel and the graph can briefly hold different projections of
+    // the same task. The list projection already contains the saved check
+    // summary, so use it as a synchronization fallback while the detail
+    // projection is being refreshed. Archive state is deliberately excluded.
+    const summary=detail?.tax_check_summary||tasks.find(row=>row.id===task)?.checks||{};
+    const savedCount=Object.keys(checks).length||Number(summary.total)||0;
+    const selectedReady=slots.length>0;
+    const ready=!!detail&&(wholeTask?savedCount>0:selectedReady);
+    const reason=!task?"no_task":ready?"ready":detail?"no_saved_checks":"loading";
     window.setInvestigation?.(taskMode?{
       task,rule,historyRefresh,revision:detail?.revision,topic:wholeTask?"整次检查":checks[rule]?.bundle.check.topic,
-      stale:slots.length>0&&slots.every(s=>s.stale),archived:!!detail?.completion,ready:slots.length>0,
+      stale:slots.length>0&&slots.every(s=>s.stale),archived:!!detail?.completion,ready,
+      readyReason:reason,checkCount:savedCount,checkTotal:Number(summary.total)||savedCount,
       company:detail?.task.company_name,attachments:attached.map(t=>({task_id:t.id,revision:t.revision})),
-      stats:detail?.tax_check_summary||tasks.find(t=>t.id===task)?.checks
+      stats:summary
     }:null,keepChat);
   }
   function buttons(){syncInvestigation();const task=$kg("kgTask").value;$kg("kgAnalyze").disabled=busy||!task||!detail||!!detail.completion||!config?.acceptance?.passed||!config?.ai_configured;for(const id of ["kgArchiveReport","kgRecheck"])$kg(id).disabled=busy||!detail||!!detail.completion||!Object.keys(detail.tax_checks||{}).length;$kg("kgBackToInputs").hidden=!task;$kg("kgBackToInputs").disabled=busy;}
