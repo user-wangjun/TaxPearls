@@ -452,18 +452,38 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     const owner=user()?.id,ticket=generation,id=current.id;
     const valid=()=>owner===user()?.id&&ticket===generation&&enabled()&&current?.id===id;
     const stage=message=>{checkProgress.message=message;renderChecks();};
-    checkProgress={id,message:"正在核对企业与检查区间…",pending:[],done:0,total:0};checkPage=0;renderChecks();
+    checkProgress={id,message:"正在读取检查项目与平台状态…",pending:[],done:0,total:0};checkPage=0;renderChecks();
     $("coreCheckResult").scrollIntoView?.({block:"start",behavior:"smooth"});
     await action(async()=>{
-      await saveScope(true);if(!valid())return current;
-      if(Object.keys(current.scope_errors||{}).length||current.task.scope_confirmed===false)
-        throw new Error("企业与检查区间尚未核对通过，请补全页面提示后重试。");
-      stage("正在读取检查项目与 AI 配置…");
       const [rules,status]=await Promise.all([api(checksUrl),api("/api/knowledge/retrieval/status")]);
       if(!valid())return current;
       if(!Array.isArray(rules)||!rules.length)throw new Error("尚无可用检查项目，请先配置核查规则。");
       if(!status.ai_configured)throw new Error("尚未配置 AI 服务，请先完成 AI 服务配置后重新开始检查。");
-      if(!status.acceptance?.passed)throw new Error(status.acceptance?.reason||"平台检查尚未通过，暂不能进行 AI 检查。");
+      if(!status.acceptance?.passed){
+        checkProgress.platformBlocked=true;
+        if(status.acceptance?.code==="version_changed")
+          throw new Error("平台知识检索的检测结果已过期。请联系平台管理员在「平台检查」中点击「立即重新检测」，通过后再开始检查。无需重新上传材料。");
+        throw new Error(status.acceptance?.reason||"平台检查尚未通过，暂不能进行 AI 检查。");
+      }
+      stage("正在核对企业与检查区间…");
+      const previous=current;
+      try{await saveScope(true);}
+      catch(error){
+        if(!valid()||error.status!==409)throw error;
+        const latest=await api(base+"/"+encodeURIComponent(id));
+        if(!valid())return current;
+        // Only retry a direct parser completion. Never apply a stale form over another edit.
+        const job=latest.jobs?.[0];
+        const fields=["company_id","company_name","tax_no","taxpayer_type","range_kind","start_date","end_date"];
+        if(latest.id!==id||latest.completion||job?.state!=="done"||job.input_revision!==previous.revision||
+           job.result_revision!==latest.revision||latest.revision!==previous.revision+1||
+           fields.some(key=>previous.task[key]!==latest.task[key]))throw error;
+        current=latest;
+        await saveScope(true);
+      }
+      if(!valid())return current;
+      if(Object.keys(current.scope_errors||{}).length||current.task.scope_confirmed===false)
+        throw new Error("企业与检查区间尚未核对通过，请补全页面提示后重试。");
       checkProgress.pending=rules.map(r=>r.name);checkProgress.total=rules.length;
       stage("正在读取本轮资料并组装检查依据…");
       const controller=new AbortController();activeCheck=controller;let timer;
@@ -666,7 +686,7 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
       const list=el("ul","muted");for(const name of progress.pending)list.append(el("li","",name));
       pending.append(list);root.append(pending);
     }
-    if(progress?.error)root.append(button("重新读取最新任务",()=>{checkProgress=null;return action(()=>api(base+"/"+encodeURIComponent(current.id)));}));
+    if(progress?.error&&!progress.platformBlocked)root.append(button("重新读取最新任务",()=>{checkProgress=null;return action(()=>api(base+"/"+encodeURIComponent(current.id)));}));
     if(checks.length)renderReportActions(root);
     const legacyCount=checks.filter(slot=>slot.bundle&&legacyCheck(slot)).length;
     if(legacyCount)root.append(el("p","material-note",`已保存的检查中有 ${legacyCount} 项旧版结果，需点击「开始检查」重新生成。重新读取任务不会自动重算。`));
