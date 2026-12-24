@@ -1,4 +1,4 @@
-"""Compress UI text and complete graph JSON; forward business streams untouched."""
+"""Compress UI text and selected JSON responses, leaving business streams untouched."""
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 
@@ -21,11 +21,18 @@ class StaticCompressionMiddleware:
     def __init__(self, app):
         self.app = app
         self.compressed = GZipMiddleware(app, minimum_size=1024, compresslevel=5)
-        self.graph_compressed = GZipMiddleware(app, minimum_size=1024, compresslevel=1)
+        self.json_compressed = GZipMiddleware(app, minimum_size=1024, compresslevel=1)
 
     async def __call__(self, scope, receive, send):
         path = scope.get('path', '')
-        graph_json = path in {'/api/knowledge/graph', '/api/training/knowledge/graph'}
+        private_json = path in {
+            '/api/knowledge/graph', '/api/training/knowledge/graph', '/api/admin/ai-keys',
+            '/api/knowledge/checks', '/api/enterprise/materials/config', '/api/enterprise/materials',
+            '/api/enterprise/input-tasks', '/api/clients', '/api/archive', '/api/dashboard',
+            '/api/org/overview', '/api/org/reports', '/api/platform/retrieval-checks',
+            '/api/members/organizations', '/api/notifications', '/api/notifications/recipients',
+            '/api/classes', '/api/assignments', '/api/papers', '/api/submissions',
+        }
         public_text = (
             path in {'/', '/logo', '/favicon.ico', '/training-certificates', '/training-staff',
                      '/vendor/three.module.mjs'}
@@ -33,20 +40,19 @@ class StaticCompressionMiddleware:
             or (path.count('/') == 1 and path.endswith(('.js', '.mjs', '.css')))
         )
         headers = Headers(scope=scope) if scope['type'] == 'http' else None
-        if (scope['type'] != 'http' or scope['method'] != 'GET' or not (public_text or graph_json)
+        if (scope['type'] != 'http' or scope['method'] != 'GET' or not (public_text or private_json)
                 or headers.get('range')):
             await self.app(scope, receive, send)
             return
 
-        # Only UI assets and the two complete graph responses are eligible;
-        # uploads, reports and incremental AI/check streams bypass compression.
+        # Uploads, reports and incremental AI/check streams bypass compression.
         accepted = headers.get('accept-encoding', '')
         gzip_quality = encoding_quality(accepted, 'gzip')
 
         async def send_variant(message):
             if message['type'] == 'http.response.start':
                 outgoing = MutableHeaders(scope=message)
-                if graph_json:
+                if private_json:
                     outgoing['Cache-Control'] = 'private, no-store'
                 elif (message['status'] == 200 and path.count('/') == 1
                       and path.endswith(('.js', '.css', '.mjs')) and scope.get('query_string', b'').startswith(b'v=')
@@ -69,7 +75,7 @@ class StaticCompressionMiddleware:
             compressed_scope = {**scope, 'headers': [
                 (key, value) for key, value in scope['headers'] if key.lower() != b'accept-encoding'
             ] + [(b'accept-encoding', normalized)]}
-            compressor = self.graph_compressed if graph_json else self.compressed
+            compressor = self.json_compressed if private_json else self.compressed
             await compressor(compressed_scope, receive, send_variant)
         else:
             await self.app(scope, receive, send_variant)

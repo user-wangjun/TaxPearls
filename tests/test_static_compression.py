@@ -34,6 +34,7 @@ class StaticCompressionTests(unittest.TestCase):
             Route('/bundle.js', text, methods=['GET', 'POST']), Route('/small.js', small),
             Route('/api/private.js', text), Route('/report', text),
             Route('/api/knowledge/graph', graph), Route('/api/training/knowledge/graph', graph),
+            Route('/api/knowledge/checks', graph), Route('/api/enterprise/input-tasks', graph),
         ])))
         self.addCleanup(self.client.close)
 
@@ -86,7 +87,8 @@ class StaticCompressionTests(unittest.TestCase):
         self.assertEqual(response.content, b'let ready=true;')
 
     def test_graph_responses_compress_without_changing_data_or_private_headers(self):
-        for path in ['/api/knowledge/graph?audit_id=example', '/api/training/knowledge/graph']:
+        for path in ['/api/knowledge/graph?audit_id=example', '/api/training/knowledge/graph',
+                     '/api/knowledge/checks', '/api/enterprise/input-tasks?include_checks=true']:
             with self.subTest(path=path):
                 original = self.client.get(path, headers={'Accept-Encoding': 'identity'})
                 response = self.client.get(path, headers={'Accept-Encoding': 'gzip'})

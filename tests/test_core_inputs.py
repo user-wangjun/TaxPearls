@@ -1319,6 +1319,22 @@ class CoreAPITests(unittest.TestCase):
         self.assertEqual(detail.status_code, 200, detail.text)
         self.assertEqual(counts(), tuple(n + 1 for n in before))
 
+    def test_listing_uses_encrypted_summary_and_supports_legacy_revisions(self):
+        task = self.upload(self.create(), "account_balance")
+        path = "/api/enterprise/input-tasks?include_checks=true"
+        with patch.object(material_batches, "_open", wraps=material_batches._open) as decrypt:
+            rows = self.client.get(path).json()
+        self.assertEqual(rows[0]["task"], task["task"])
+        self.assertEqual(rows[0]["checks"]["total"], 0)
+        self.assertEqual(decrypt.call_count, 1)
+        self.assertIn(b"task-summary:", decrypt.call_args.args[1])
+        with self.store.connect() as db:
+            row = db.execute("SELECT * FROM core_task_summaries WHERE batch_id=?", (task["id"],)).fetchone()
+            self.assertEqual(row["revision"], task["revision"])
+            self.assertNotIn(TAX.encode(), row["summary_cipher"])
+            db.execute("DELETE FROM core_task_summaries WHERE batch_id=?", (task["id"],))
+        self.assertEqual(self.client.get(path).json(), rows)
+
     def test_listing_reads_committed_snapshot_while_another_writer_holds_lock(self):
         task = self.upload(self.create(), "account_balance")
         connect = sqlite3.connect
@@ -1402,7 +1418,7 @@ class CoreAPITests(unittest.TestCase):
         self.assertNotIn(task_id, [row["id"] for row in self.client.get("/api/enterprise/input-tasks").json()])
         self.assertEqual(self.client.get("/api/enterprise/input-tasks/" + other["id"]).status_code, 200)
         with self.store.connect() as db:
-            for table in ["material_originals", "material_revisions", "material_events", "material_executions", "material_jobs", "material_operations", "core_tax_reports"]:
+            for table in ["material_originals", "material_revisions", "material_events", "material_executions", "material_jobs", "material_operations", "core_tax_reports", "core_task_summaries"]:
                 self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table} WHERE batch_id=?", (task_id,)).fetchone()[0], 0, table)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM core_mapping_observations WHERE task_id=?", (task_id,)).fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM material_ai_slots WHERE job_id='delete-job'").fetchone()[0], 0)

@@ -80,7 +80,7 @@ def configured(settings):
             for key in settings.api_keys]
 
 
-def catalog(settings, logs):
+def latest_results(logs):
     last = {}
     for row in logs:
         if row['action'] != 'ai_key_probe':
@@ -90,16 +90,26 @@ def catalog(settings, logs):
             last.setdefault((row['target_id'], result['operation']), result)
         except (ValueError, KeyError, TypeError):
             continue
+    return last
+
+
+def catalog_key(item, name, last):
+    key_id = identity(item)
+    problem = item.problem()
+    return {'id': key_id, 'name': name, 'masked_key': '••••••••',
+            'base_url': item.base_url if not problem else '', 'model': item.effective_model,
+            'balance_protocol': balance_protocol(item), 'problem': problem,
+            'health': last.get((key_id, 'health')), 'balance': last.get((key_id, 'balance'))}
+
+
+def catalog(settings, logs):
+    last = latest_results(logs)
     return {'enabled': settings.enabled, 'providers': [
         {'id': key, **item} for key, item in PROVIDERS.items()
     ], 'api_protocols': [{'id': key, 'name': name} for key, name in ai_protocols.API_PROTOCOLS.items()],
         'balance_protocols': [{'id': key, 'name': name} for key, name in BALANCE_PROTOCOLS.items()], 'keys': [
-        {'id': identity(item), 'name': '主用密钥' if item.api_key == settings.api_key.strip()
-         else f'备用密钥 {index if settings.api_key.strip() else index + 1}',
-         'masked_key': '••••••••', 'base_url': item.base_url if not item.problem() else '',
-         'model': item.effective_model, 'balance_protocol': balance_protocol(item),
-         'problem': item.problem(), 'health': last.get((identity(item), 'health')),
-         'balance': last.get((identity(item), 'balance'))}
+        catalog_key(item, '主用密钥' if item.api_key == settings.api_key.strip()
+                    else f'备用密钥 {index if settings.api_key.strip() else index + 1}', last)
         for index, item in enumerate(configured(settings))
     ]}
 

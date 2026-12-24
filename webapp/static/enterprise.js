@@ -140,7 +140,7 @@ function createEnterpriseMaterials({api, el, $, user, clear, showError, showResu
       if (valid()) { batch = value; render(); showReview(); $("materialReview").scrollIntoView({block:"start"}); }
     });
   }
-  async function refresh() {
+  async function refresh({read=api}={}) {
     const root = $("enterpriseHistory"), owner = user()?.id, request = ++listRequest;
     root.hidden = !enabled();
     $("materialRetentionHint").textContent = enabled() ? "企业原件加密留存；本次检测一家企业、一个主期间" : "教学核对草稿仅暂存在内存，不使用真实企业原件";
@@ -148,7 +148,7 @@ function createEnterpriseMaterials({api, el, $, user, clear, showError, showResu
     const current = () => owner === user()?.id && request === listRequest && enabled();
     root.replaceChildren(el("h2", "", "继续已有材料批次"), el("p", "muted", "正在读取……"));
     try {
-      const [rows, config] = await Promise.all([api(base), api(base + "/config")]);
+      const [rows, config] = await Promise.all([read(base), read(base + "/config")]);
       if (!current()) return;
       if(config.policy_catalog) {
         const draft=uploadPolicyRead();

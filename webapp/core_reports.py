@@ -590,9 +590,10 @@ def archive_history(db, actor, query, period, date_from, date_to, risk):
     where, args = batches._scope(actor)
     # Completion and reopen each create a revision. An event at the current
     # revision selects completed tasks, including tasks archived before this list.
-    rows = db.execute("""SELECT b.id,b.revision,r.kind,r.payload_cipher FROM material_batches b
+    rows = db.execute(f"""SELECT b.id,b.revision,{batches.SUMMARY_COLUMNS} FROM material_batches b
         JOIN core_input_tasks ci ON ci.id=b.id
         JOIN material_revisions r ON r.batch_id=b.id AND r.revision=b.revision
+        {batches.SUMMARY_JOIN}
         LEFT JOIN clients c ON c.id=b.client_id
         WHERE """ + where + """ AND EXISTS (
             SELECT 1 FROM material_events e
@@ -602,9 +603,8 @@ def archive_history(db, actor, query, period, date_from, date_to, risk):
     query, period = query.casefold(), period.casefold()
     items = []
     for row in rows:
-        task_id, revision = row['id'], row['revision']
-        scope = batches._context(actor['org_id'], task_id, 'revision:' + row['kind'], revision)
-        payload = json.loads(batches._open(row['payload_cipher'], scope))
+        task_id = row['id']
+        payload = batches.read_task_summary(row, actor['org_id']) or {}
         completion = payload.get('completion')
         if not completion:
             continue
@@ -621,10 +621,8 @@ def archive_history(db, actor, query, period, date_from, date_to, risk):
         task_period = f"{task['start_date']} 至 {task['end_date']}"
         if period and period not in task_period.casefold():
             continue
-        if risk == 'hit':
-            counts = payload.get('tax_check_summary') or summary(payload.get('tax_checks', {}))
-            if not counts['clues']:
-                continue
+        if risk == 'hit' and not payload['checks']['clues']:
+            continue
         items.append({
             'id': task_id, 'kind': 'check_task', 'company_name': company, 'period': task_period,
             'audited_at': stamp.strftime('%Y-%m-%d %H:%M:%S'),

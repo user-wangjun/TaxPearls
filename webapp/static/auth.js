@@ -157,6 +157,17 @@ function loadTrainingController(kind) {
     : "/training-staff.js?v=20261203-browser-logout");
 }
 let workspaceScripts = null;
+const workspaceShell = "/workspace.js?v=20261221-panel-speed";
+const workspaceDependencies = [
+  "/university-workspace.js?v=20261221-panel-speed",
+  "/console.js?v=20261224-panel-load",
+  "/vuelendar.bundle.js?v=20261115-3"
+];
+function warmWorkspaceShell() {
+  const connection = navigator.connection;
+  if (workspaceScripts || connection?.saveData || ["slow-2g","2g"].includes(connection?.effectiveType)) return;
+  for (const url of [...workspaceDependencies, workspaceShell]) hintClientScript(url, "preload");
+}
 async function enterApp(user) {
   const form = $("authForm");
   const version = authViewVersion;
@@ -165,13 +176,9 @@ async function enterApp(user) {
   try {
     if (!workspaceScripts) {
       // Fetch the shell alongside its dependencies but execute it only after them.
-      const shell = "/workspace.js?v=20261221-panel-speed";
-      hintClientScript(shell, "preload");
-      workspaceScripts = Promise.all([
-        loadClientScript("/university-workspace.js?v=20261221-panel-speed"),
-        loadClientScript("/console.js?v=20261221-review-chat"),
-        loadClientScript("/vuelendar.bundle.js?v=20261115-3")
-      ]).then(() => loadClientScript(shell))
+      hintClientScript(workspaceShell, "preload");
+      workspaceScripts = Promise.all(workspaceDependencies.map(loadClientScript))
+        .then(() => loadClientScript(workspaceShell))
         .catch(error => { workspaceScripts = null; throw error; });
     }
     await workspaceScripts;
@@ -248,6 +255,7 @@ async function bootstrap() {
     $("authForm").dataset.inviteCode = inviteCode;
     $("authForm").dataset.inviteFromUrl = "1";
   }
+  if (!pendingEmailToken && !inviteCode && location.hash.startsWith("#panel=")) warmWorkspaceShell();
   const s = await api("/api/status");
   if (version !== authViewVersion) return;
   const setup = s.needs_setup;
@@ -456,6 +464,7 @@ $("authForm").addEventListener("submit", async (e) => {
       emailRegistrationProof=result;showAuthView("signup");return;
     }
     if(view==="emailLogin"){
+      warmWorkspaceShell();
       const result=await api("/api/auth/email/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("emailLoginAddress").value.trim(),code:$("signupEmailCode").value.trim()})});
       if(version===authViewVersion)await enterApp(result.user);return;
     }
@@ -490,6 +499,7 @@ $("authForm").addEventListener("submit", async (e) => {
     const body = {username: $("loginUser").value.trim(), password: $("loginPass").value, remember: !setup && $("loginRemember").checked};
     if (!setup && $("loginCollege").dataset.needed === "1") body.college = $("loginCollege").value.trim();
     if (setup) body.display_name = body.username;
+    warmWorkspaceShell();
     let loginResult = await api(setup ? "/api/setup" : "/api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
     if (setup) { form.dataset.setup = "0"; loginResult = await api("/api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({username:body.username,password:body.password})}); }
     const user = loginResult.user;

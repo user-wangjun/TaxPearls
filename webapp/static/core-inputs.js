@@ -1196,8 +1196,40 @@ function createCoreInputs({api, el, $, user, showError, continueCheck=()=>{}, po
     }root.append(problems);
     if(p.notices.length){const notes=el("details");notes.append(el("summary","",`来源说明（${p.notices.length}）`));for(const n of p.notices)notes.append(el("p","muted",n.message+(n.source_position?" · "+n.source_position:"")));root.append(notes);}
   }
-  async function history(){const owner=user()?.id,ticket=generation,rows=await api(base);if(owner!==user()?.id||ticket!==generation||!enabled())return;const root=$("coreTaskHistory");root.replaceChildren();for(const archived of [false,true]){const group=rows.filter(row=>(row.status==="archived")===archived);if(archived&&!group.length)continue;root.append(el("h3","",archived?"已完成并归档的任务":"继续资料处理任务"));for(const row of group)root.append(button(`${row.task.company_name||"待识别企业"} · ${row.task.start_date||"待确认"} 至 ${row.task.end_date||"待确认"} · ${archived?"已完成并归档":states[row.status]||row.status}`,()=>action(()=>api(base+"/"+row.id))));}}
-  async function refresh(){const active=enabled();if(formOwner!==user()?.id){reset();clearScope();formOwner=user()?.id;}$("coreInputs").hidden=!active;if(active){const owner=user()?.id,ticket=generation;if(policyUI()){const config=await api("/api/enterprise/materials/config");if(owner!==user()?.id||ticket!==generation)return;policyCatalog=config.policy_catalog;}const rows=await api("/api/clients");if(owner!==user()?.id||ticket!==generation||!enabled())return;clients=rows;const selected=$("coreClient").value;$("coreClient").replaceChildren();const empty=el("option","","新企业 / 从文件读取");empty.value="";$("coreClient").append(empty);for(const c of clients){const option=el("option","",`${c.name} · ${c.taxpayer_id}`);option.value=c.id;$("coreClient").append(option);}$("coreClient").value=selected;await history();if(!current){if(linkedTask&&/^[0-9a-f]{32}$/.test(linkedTask)){const id=linkedTask;linkedTask=null;await openTask(id);return;}let saved;try{saved=globalThis.sessionStorage?.getItem(resumeKey());}catch{}if(saved)await openTask(saved);}}}
+  let refreshRequest=0;
+  async function history(){
+    const owner=user()?.id,ticket=generation,rows=await api(base);
+    if(owner===user()?.id&&ticket===generation&&enabled())renderHistory(rows);
+  }
+  function renderHistory(rows){
+    const root=$("coreTaskHistory");root.replaceChildren();for(const archived of [false,true]){const group=rows.filter(row=>(row.status==="archived")===archived);if(archived&&!group.length)continue;root.append(el("h3","",archived?"已完成并归档的任务":"继续资料处理任务"));for(const row of group)root.append(button(`${row.task.company_name||"待识别企业"} · ${row.task.start_date||"待确认"} 至 ${row.task.end_date||"待确认"} · ${archived?"已完成并归档":states[row.status]||row.status}`,()=>action(()=>api(base+"/"+row.id))));}
+  }
+  async function refresh({read=api}={}){
+    const request=++refreshRequest;
+    if(formOwner!==user()?.id){reset();clearScope();formOwner=user()?.id;}
+    $("coreInputs").hidden=!enabled();
+    if(!enabled())return;
+    const owner=user()?.id,ticket=generation;
+    const [config,rows,tasks]=await Promise.all([
+      policyUI()?read("/api/enterprise/materials/config"):null,
+      read("/api/clients"),read(base)
+    ]);
+    if(request!==refreshRequest||owner!==user()?.id||ticket!==generation||!enabled())return;
+    if(config)policyCatalog=config.policy_catalog;
+    clients=rows;
+    const select=$("coreClient"),selected=select.value;
+    const empty=el("option","","新企业 / 从文件读取");empty.value="";select.replaceChildren(empty);
+    for(const c of clients){const option=el("option","",c.name+" · "+c.taxpayer_id);option.value=c.id;select.append(option);}
+    select.value=selected;
+    renderHistory(tasks);
+    if(current)return;
+    if(linkedTask&&/^[0-9a-f]{32}$/.test(linkedTask)){
+      const id=linkedTask;linkedTask=null;await openTask(id);return;
+    }
+    let saved;
+    try{saved=globalThis.sessionStorage?.getItem(resumeKey());}catch{}
+    if(saved)await openTask(saved);
+  }
   async function openTask(id,dialog=null){
     const opened=await action(()=>api(base+"/"+encodeURIComponent(id)));
     if(opened&&(dialog||reviewLink)){

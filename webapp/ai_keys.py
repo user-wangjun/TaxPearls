@@ -159,7 +159,10 @@ def _reasoning_settings(db, target, effort):
 
 
 def _reasoning_valid(db, item):
-    info = capability(db, item)
+    return _matches_reasoning(item, capability(db, item))
+
+
+def _matches_reasoning(item, info):
     if not item.reasoning_effort:
         return not item.disable_thinking or info.get('can_disable') is not False
     return ai_reasoning.allowed(info, item.reasoning_effort) and (
@@ -264,8 +267,13 @@ def same_profile(left, right):
 
 
 def catalog(settings, store, user):
-    items = entries(settings, store)
+    with store.connect() as db:
+        db.execute('BEGIN')
+        items = _entries(settings, db)
+        for entry in items:
+            entry['capability'] = capability(db, entry['settings'])
     logs = store.list_ai_key_probes(user, [ai_probes.identity(entry['settings']) for entry in items])
+    last = ai_probes.latest_results(logs)
     data = ai_probes.catalog(replace(settings, api_key='', backup_api_keys=()), [])
     data.update(order_revision=order_revision(items),
                 usages=[{'id': key, 'name': name} for key, name in USES.items()],
@@ -276,12 +284,11 @@ def catalog(settings, store, user):
                 default_json_mode=settings.json_mode, default_vision=settings.vision,
                 default_disable_thinking=settings.disable_thinking, default_reasoning_effort=ai_reasoning.mode(settings))
     for entry in items:
-        row = ai_probes.catalog(entry['settings'], logs)['keys'][0]
-        with store.connect() as db:
-            info = capability(db, entry['settings'])
-            if not _reasoning_valid(db, entry['settings']):
-                row['problem'] = '上游未确认支持已保存的思考程度，请编辑配置。'
-        row.update(name=entry['name'], source=entry['source'], revision=entry['revision'],
+        info = entry['capability']
+        row = ai_probes.catalog_key(entry['settings'], entry['name'], last)
+        if not _matches_reasoning(entry['settings'], info):
+            row['problem'] = '上游未确认支持已保存的思考程度，请编辑配置。'
+        row.update(source=entry['source'], revision=entry['revision'],
                    in_call_pool=bool(entry['usages']) and (entry['usage'] != 'all' or
                    in_pool(entry['settings'], settings)),
                    usage=entry['usage'] if entry['usage'] in USES else 'multiple' if entry['usages'] else 'none',

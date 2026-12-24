@@ -900,17 +900,21 @@ def register(app, get_store, get_user, allow):
             raise HTTPException(422, str(exc)) from None
 
     @app.get("/api/knowledge/retrieval/status")
-    def status(session: str | None = Cookie(default=None, alias="taxpearls_session")):
+    def status(session: str | None = Cookie(default=None, alias="taxpearls_session"), include_context: bool = True):
         get_user(session)
         model, reason = semantic_search.available()
         from webapp.knowledge import ai_config
         base, configured_model, _ = ai_config()
-        from webapp import ai_keys
-        from src.settings import AISettings
-        settings = ai_keys.apply(AISettings.from_env(), usage='knowledge')
-        return {"semantic_status": "ready" if model else "not_ready", "reason": reason,
-                "model": model.manifest["model_id"] if model else None, "acceptance": acceptance_gate(),
-                "ai_configured": bool(base and configured_model), "model_context": ai_keys.context_budget(settings)}
+        result = {"semantic_status": "ready" if model else "not_ready", "reason": reason,
+                  "model": model.manifest["model_id"] if model else None, "acceptance": acceptance_gate(),
+                  "ai_configured": bool(base and configured_model)}
+        # Browsing the graph does not need a potentially remote model capacity lookup.
+        if include_context:
+            from webapp import ai_keys
+            from src.settings import AISettings
+            settings = ai_keys.apply(AISettings.from_env(), usage='knowledge')
+            result["model_context"] = ai_keys.context_budget(settings)
+        return result
 
     @app.get("/knowledge-retrieval.js")
     def script():

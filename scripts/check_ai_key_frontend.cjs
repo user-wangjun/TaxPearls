@@ -34,6 +34,7 @@ function element(tag = "div", className = "", text = "") {
 }
 function descendants(node) { return [node, ...node.children.flatMap(descendants)]; }
 const tick = () => new Promise(resolve => setImmediate(resolve));
+const shell = fs.readFileSync("webapp/static/console.js", "utf8");
 const saved = {operation:"balance",status:"ok",checked_at:"2026-10-12T15:14:37Z",
   balances:[{currency:"CNY",total:"14.89"}],message:"账户余额"};
 const fresh = {...saved,checked_at:"2026-10-17T15:19:37Z",balances:[{currency:"CNY",total:"11.71"}]};
@@ -41,12 +42,13 @@ const fresh = {...saved,checked_at:"2026-10-17T15:19:37Z",balances:[{currency:"C
 function harness() {
   const nodes = new Map(), pending = [], windowEvents={};
   const $ = id => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
-  const context = {URL, Date, console, Event, innerWidth:1024, innerHeight:768,
+  const context = {URL, Date, console, Event, AbortController, setTimeout, clearTimeout, innerWidth:1024, innerHeight:768,
     addEventListener(name,fn) { windowEvents[name]=fn; }};
   vm.createContext(context);
+  vm.runInContext(shell.slice(shell.indexOf("function startAIKeyCatalog("), shell.indexOf("function switchPanel(")), context);
   vm.runInContext(fs.readFileSync("webapp/static/ai-keys.js", "utf8"), context);
-  const controller = context.createAIKeyProbes({el:element, $, user:()=>({id:"admin",role:"platform_admin"}),
-    api:(url, options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}))});
+  context.api = (url, options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}));
+  const controller = context.createAIKeyProbes({el:element, $, user:()=>({id:"admin",role:"platform_admin"}), api:context.api});
   const mockProviders = [
     {id:"deepseek",name:"DeepSeek 官方",base_url:"https://api.deepseek.com",model:"deepseek-flash"},
     {id:"kimi",name:"Kimi 国内站",base_url:"https://api.moonshot.cn/v1"},
@@ -63,6 +65,43 @@ function harness() {
 }
 
 (async () => {
+  {
+    const {controller, $, catalog, context, pending} = harness();
+    let ready, expire;
+    Object.assign(context, {
+      currentUser:{role:"platform_admin",id:"admin"}, panelLoadRequest:1, pendingPanelMessage:null,
+      preparedPanels:new Set(), panelLoadTickets:new WeakMap(), $, el:element,
+      setTimeout:fn=>{expire=fn;}, clearTimeout(){},
+      prepareWorkspacePanel:()=>new Promise(resolve=>{ready=resolve;}),
+      switchPanel:(id, request)=>controller.load(request)
+    });
+    $("aiKeysPanel").before = () => {};
+    context.deferWorkspacePanel("aiKeysPanel", 1, "admin");
+    const first = pending.shift();
+    assert.equal(first.url, "/api/admin/ai-keys", "start the list while the panel script is loading");
+    first.resolve({...catalog,keys:[]});
+    await tick();
+    assert.equal($("aiKeyCards").children.length, 0);
+    ready(); await tick();
+    assert.equal(pending.length, 0, "opening must reuse the first request");
+    assert.match($("aiKeyStatus").textContent, /0 把/);
+    const refresh = $("btnRefreshAIKeys"), retry = refresh.events.click();
+    const slow = pending.shift();
+    assert.ok(refresh.disabled && $("aiKeyCards").inert);
+    expire();
+    assert.ok(slow.options.signal.aborted);
+    slow.reject(new Error("无法连接服务器"));
+    await retry;
+    assert.match($("aiKeyStatus").textContent, /超时.*刷新/);
+    assert.equal(refresh.disabled, false);
+    assert.equal($("aiKeyCards").children.length, 0);
+    const leaving = refresh.events.click(), stale = pending.shift();
+    controller.reset();
+    assert.ok(stale.options.signal.aborted);
+    stale.resolve(catalog); await leaving;
+    assert.equal($("aiKeyStatus").textContent, "");
+    assert.equal(pending.length, 0);
+  }
   {
     const order = harness();
     const list = order.$("aiKeyCards");
@@ -178,7 +217,11 @@ function harness() {
   console.log("AI key usages: direct multi-select, detection-only, payloads, retry and cancel passed.");
 
   const refreshing = h.$("btnRefreshAIKeys").events.click();
+  assert.ok(h.$("aiKeyCards").inert);
+  assert.match(h.$("aiKeyCards").textContent, /wang/);
+  assert.match(h.$("aiKeyStatus").textContent, /上次读取/);
   h.pending.shift().resolve(h.catalog); await tick();
+  assert.equal(h.$("aiKeyCards").inert, false);
   assert.ok(!h.brief().textContent.includes("14.89"));
   h.pending.shift().resolve({operation:"balance",status:"network",message:"网络或 TLS 连接失败。",checked_at:fresh.checked_at});
   await refreshing;
