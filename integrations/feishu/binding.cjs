@@ -20,7 +20,8 @@ function bridgeSettings(env = process.env) {
 function createBindingBridge(config, client, { fetcher = fetch, log = console.log, now = Date.now } = {}) {
   if (!config.binding) return null;
   const pending = new Set();
-  let timer, polling = false, stopped = false;
+  let timer, polling = false, stopped = false, started = false;
+  let dirty = false, events = false, failures = 0;
   const request = createBridge({ ...config.binding, channel: 'feishu', appId: config.appId, fetcher, now });
   const taskSignature = payload => createHmac('sha256',config.binding.key).update('task-card:' + payload).digest('base64url');
   function taskButton(label, context, action, extra = {}, type = 'default') {
@@ -168,10 +169,15 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     return {toast:{type:accepted?'info':'warning',content:accepted?'正在处理，请等待结果卡片。':'请求较多，请稍后重试。'}};
   }
   async function poll() {
-    if (polling || stopped) return;
+    if (stopped) return;
+    if (polling) { dirty = true; return; }
+    clearTimeout(timer);
     polling = true;
+    let delay;
     try {
-      const {items, welcomes = []} = await request('pending');
+      const {items, welcomes = [], retry_ms} = await request('pending');
+      failures = 0;
+      if (Number.isFinite(retry_ms)) delay = Math.max(100, retry_ms);
       for (const welcome of welcomes) {
         if (stopped || !/^[0-9a-f]{32}$/.test(welcome.id) || !/^ou_[A-Za-z0-9]+$/.test(welcome.subject)
           || config.allowedOpenIds.size && !config.allowedOpenIds.has(welcome.subject)) continue;
@@ -197,8 +203,17 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
         ]), 'prompt:' + item.id);
         log('[feishu] binding_confirmation_sent：已发送原飞书账号最终确认卡片。');
       }
-    } catch { log('[feishu] binding_poll_failed：未能读取绑定确认队列。'); }
-    finally { polling = false; }
+    } catch {
+      delay = Math.min(30000, 1000 * 2 ** Math.min(5, failures++));
+      log('[feishu] binding_poll_failed：未能读取绑定确认队列。');
+    } finally {
+      polling = false;
+      // A commit during the HTTP request must not be lost.
+      if (dirty) delay = 0;
+      dirty = false;
+      if (!events && !failures) delay = Math.min(delay ?? 2500, 2500);
+      if (started && !stopped && delay != null) timer = setTimeout(poll, delay);
+    }
   }
   function onAction(data) {
     const value = data?.action?.value;
@@ -222,8 +237,8 @@ function createBindingBridge(config, client, { fetcher = fetch, log = console.lo
     return {toast:{type:accepted?'info':'warning',content:accepted?'正在核对绑定，请等待结果卡片。':'请求较多，请稍后重试。'}};
   }
   return {menu,onAction,onTaskAction,poll,request,drain:()=>Promise.all([...pending]),
-    start(){if(!timer){stopped=false;timer=setInterval(poll,2500);poll();}},
-    stop(){stopped=true;clearInterval(timer);timer=null;},
+    start(eventDriven=false){if(!started){started=true;events=eventDriven;stopped=false;return poll();}},
+    stop(){started=false;stopped=true;clearTimeout(timer);timer=null;},
   };
 }
 module.exports = {bridgeSettings,createBindingBridge};

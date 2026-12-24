@@ -277,3 +277,41 @@ test('provider app and tester validation still precede binding callbacks',async(
   const event={schema:'2.0',header:{app_id:'cli_other',event_type:'card.action.trigger'},event:{operator:{open_id:'ou_test'},context:{open_chat_id:'oc_test'},action:{value:{binding_action:'confirm'}}}};
   await dispatcher.invoke(event,{needCheck:false});assert.equal(invoked,0);
 });
+
+test('managed bridge drains concurrent notifications, retries leased cards and sleeps when empty', async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const f=fixture();
+  f.setResponse({items:[], retry_ms:30000});
+  const startup=f.bridge.start(true);
+  await f.bridge.poll();
+  await startup;
+  t.mock.timers.tick(1);
+  await new Promise(setImmediate);
+  assert.equal(f.requests.length,2);
+  f.setResponse({items:[]});
+  t.mock.timers.tick(30000);
+  await new Promise(setImmediate);
+  assert.equal(f.requests.length,3);
+  t.mock.timers.tick(60000);
+  assert.equal(f.requests.length,3);
+  f.bridge.stop();
+});
+
+test('managed bridge recovers from a failed wake, then cancels retries on stop', async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const f=fixture();
+  f.setResponse(()=>{throw new Error('offline');});
+  await f.bridge.start(true);
+  t.mock.timers.tick(999);
+  assert.equal(f.requests.length,1);
+  t.mock.timers.tick(1);
+  await new Promise(setImmediate);
+  assert.equal(f.requests.length,2);
+  f.setResponse({items:[],retry_ms:15000});
+  t.mock.timers.tick(2000);
+  await new Promise(setImmediate);
+  assert.equal(f.requests.length,3);
+  f.bridge.stop();
+  t.mock.timers.tick(60000);
+  assert.equal(f.requests.length,3);
+});

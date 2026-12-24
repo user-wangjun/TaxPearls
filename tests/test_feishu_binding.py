@@ -92,6 +92,25 @@ class FeishuBindingTests(unittest.TestCase):
         self.assertEqual(self.finish(prompt).status_code, 200)
         return ticket, prompt
 
+    def test_wake_observes_committed_request_and_retry_is_durable(self):
+        ticket = self.issue()
+        observed = []
+
+        def inspect_queue():
+            with self.store.connect() as db:
+                observed.append(db.execute("SELECT state FROM feishu_binding_requests WHERE id=?",
+                                           (ticket.split('.')[0],)).fetchone()[0])
+
+        with patch('webapp.feishu_binding.notify_pending', side_effect=inspect_queue):
+            self.assertEqual(self.claim(ticket).status_code, 200)
+        self.assertEqual(observed, ['web_confirmed'])
+        item = self.prompt()
+        after_restart = self.bridge('pending').json()
+        self.assertEqual(after_restart['items'], [])
+        self.assertGreater(after_restart['retry_ms'], 0)
+        self.assertEqual(self.finish(item).status_code, 200)
+        self.assertNotIn('retry_ms', self.bridge('pending').json())
+
     def test_two_consents_are_required_and_identity_resolves_only_at_end(self):
         ticket = self.issue()
         self.assertIsNone(channel_bindings.actor_for_subject(self.store, self.config.scope, 'ou_alice'))
