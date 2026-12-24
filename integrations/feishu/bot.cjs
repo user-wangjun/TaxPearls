@@ -208,12 +208,18 @@ async function main() {
   const client = new lark.Client({ appId: config.appId, appSecret: config.appSecret, logger, domain: lark.Domain.Feishu });
   const binding = createBindingBridge(config, client);
   const { dispatcher } = createDispatcher(config, client, {binding});
-  binding?.start();
+  const events = managed && process.env.TAXPEARLS_FEISHU_PIPE === '1';
+  if (events && binding) {
+    const lines = require('node:readline').createInterface({input: process.stdin, crlfDelay: Infinity});
+    lines.on('line', line => { if (line === 'pending') binding.poll(); });
+  }
+  binding?.start(events);
   const ws = new lark.WSClient({ appId: config.appId, appSecret: config.appSecret, logger, domain: lark.Domain.Feishu, autoReconnect: true });
   let lastState;
   const timer = setInterval(() => {
     const state = ws.getConnectionStatus().state;
     if (state !== lastState) {
+      if (events && state === 'connected' && lastState !== undefined) binding?.poll();
       lastState = state;
       console.log('[feishu] transport_' + state + '（仅表示连接状态，收发需实际测试）');
     }

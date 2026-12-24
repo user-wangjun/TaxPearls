@@ -27,6 +27,7 @@ from fastapi import Cookie, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from webapp.feishu_process import notify_pending
 from webapp import channel_bindings as bindings, members
 from webapp.access import AccessDenied
 
@@ -291,6 +292,7 @@ def oauth_complete(store, config, session, state, code, error):
             db.execute("UPDATE channel_binding_flows SET status='completed' WHERE id=?", (row['id'],))
             db.execute("UPDATE feishu_binding_requests SET state='cancelled' WHERE user_id=? AND state='web_confirmed'", (actor['id'],))
             db.execute('INSERT INTO feishu_oauth_welcomes VALUES (?,?,0)', (result['id'], time.time() + OAUTH_WELCOME_TTL))
+        notify_pending()
         return {'state': 'completed', 'binding': result, 'url': bot_url()}
     except Exception:
         with store.connect() as db:
@@ -414,7 +416,8 @@ def claim(store, config, session, ticket, web_proof):
         db.execute("UPDATE feishu_binding_requests SET state='web_confirmed',user_id=?,org_id=?,role=?,session_hash=? WHERE id=?",
                    (actor['id'], actor['org_id'], actor['role'], bindings._digest(session), row['id']))
         members.log(db, actor, 'feishu_binding_web_confirm', 'feishu_binding', row['id'], 'channel=feishu')
-        return {'state': 'web_confirmed'}
+    notify_pending()
+    return {'state': 'web_confirmed'}
 
 
 def pending_cards(store, config):
@@ -444,7 +447,19 @@ def pending_cards(store, config):
             items.append({**identity, 'id': row['id'], 'account_hint': _masked_account(db, actor),
                            'confirmation': _secret(config, 'confirm', row['id'] + ':' + row['session_hash'])})
             db.execute('UPDATE feishu_binding_requests SET last_prompt_at=? WHERE id=?', (stamp, row['id']))
-    return {'items': items, 'welcomes': welcomes}
+        # Recover leased cards after a restart, and drain batches larger than LIMIT.
+        due = db.execute("""SELECT MIN(at_time) FROM (
+            SELECT last_prompt_at+30 AS at_time FROM feishu_binding_requests
+            WHERE scope_key=? AND state='web_confirmed' AND expires_at>?
+            UNION ALL
+            SELECT w.next_attempt_at FROM feishu_oauth_welcomes w
+            JOIN channel_bindings b ON b.id=w.binding_id JOIN users u ON u.id=b.user_id
+            WHERE b.channel='feishu' AND b.scope_key=? AND u.active=1 AND u.org_id=b.org_id AND u.role=b.role
+        )""", (config.scope.key, stamp, config.scope.key)).fetchone()[0]
+    result = {'items': items, 'welcomes': welcomes}
+    if due is not None:
+        result['retry_ms'] = max(100, int((due - stamp) * 1000) + 1)
+    return result
 
 
 def finish(store, config, identity, subject, chat, confirmation, *, cancel=False):
