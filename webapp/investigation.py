@@ -253,6 +253,9 @@ def _context(store, user, payload, body, rid, *, search_previous=True):
         # Use them to narrow the candidates before opening full revisions.
         # This avoids decrypting up to 100 complete tasks for every question.
         from webapp import core_record_index
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            core_record_index.backfill(db, user)
         scope_key = core_record_index.keys(user["org_id"], task)[0]
         summaries = batches.listing(store, user, workflow="core", summaries=True, scope_key=scope_key)
         candidates = []
