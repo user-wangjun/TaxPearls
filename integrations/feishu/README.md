@@ -22,7 +22,7 @@ npm.cmd --prefix integrations/feishu ci --ignore-scripts
 
 在项目根目录的 `.env` 填写 `TAXPEARLS_FEISHU_APP_ID` 和 `TAXPEARLS_FEISHU_APP_SECRET`。如果以前在飞书子目录单独配置，请将需要的值迁到根目录。检查和启动都只从根目录文件读取机器人需要的字段，服务环境变量优先。部署时也可以只配置环境变量。
 
-可用 `TAXPEARLS_FEISHU_TENANT_KEY` 限制事件来源租户，用 `TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS` 限制测试者，多个 open_id 用英文逗号分隔。
+可用 `TAXPEARLS_FEISHU_TENANT_KEY` 限制事件来源租户，用 `TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS` 限制测试者，多个 open_id 用英文逗号分隔。需要支持外部组织或飞书个人版用户时，这两个变量必须留空（或不限制外部用户），否则机器人会丢弃外部租户/用户的事件。
 
 按[网站启动说明](../../README.md#快速启动)执行 `python -m webapp`。网站开始监听后自动启动机器人，未填全应用凭据时跳过。网络断开后 SDK 会尝试重连，停止网站时机器人一起退出。Docker 使用相同入口。
 
@@ -50,7 +50,11 @@ npm.cmd --prefix integrations/feishu ci --ignore-scripts
 
 外部用户通过机器人的分享二维码或 [AppLink](https://open.feishu.cn/document/uAjLw4CM/uYjL24iN/applink-protocol/supported-protocol/open-a-bot) 打开会话，按飞书提示确认开启单聊或提交申请。机器人不能只凭一个外部用户 ID 主动发起单聊；用户先建立会话后，机器人才能继续主动推送。企业用户还受其组织的对外沟通设置约束。
 
+外部组织及飞书个人版用户统一使用机器人私聊绑定入口：打开 `/connect/feishu` 页面（或用户设置中的飞书绑定入口），点击“在飞书中打开助手”或扫描二维码，在飞书私聊中点击“绑定 TaxPearls 账户”，按提示在网站登录确认，再回到原飞书私聊点击“确认绑定”。网页 OAuth 授权仅适用于望星科技内部员工；外部用户若在授权页看到“没有使用权限”，请改用上述私聊绑定入口。OAuth 可用时绑定页仍会保留“在飞书中打开助手”入口。
+
 机器人分享码用于打开会话，**不等于 TaxPearls 账号已经绑定**。产品绑定使用下文的短期请求、飞书会话身份、网站登录确认和原私聊最终确认。对外共享机器人不能获取外部用户的 user_access_token，因此不能直接套用内部员工的 OAuth 扫码登录作为所有外部用户的绑定方案。
+
+部署时必须保持 `TAXPEARLS_FEISHU_TENANT_KEY` 和 `TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS` 为空（或至少不限制外部用户）：机器人会用这两个变量过滤事件来源，设置租户限制后只接受该租户事件，设置 open_id 白名单后只接受名单内用户；任一限制都会导致外部租户或外部用户的事件被丢弃，表现为扫码打开后收不到绑定卡片或按钮无响应。当前线上容器环境变量 `TAXPEARLS_FEISHU_TENANT_KEY` 已设置为应用所属租户（与 `TAXPEARLS_FEISHU_APP_TENANT_KEY` 相同），`TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS` 未设置；要让外部用户使用，需清空 `TAXPEARLS_FEISHU_TENANT_KEY`，`TAXPEARLS_FEISHU_ALLOWED_OPEN_IDS` 保持留空。`TAXPEARLS_FEISHU_APP_TENANT_KEY` 是应用所属租户，必须保留，不能清空。
 
 外部验收至少覆盖一个其他组织账号、一个飞书个人版账号的扫码打开、开启单聊、收到卡片、三个按钮回传，并在业务绑定实现后分别验证任务权限与解除绑定。未完成这些实测，不宣称客户扫码接入已经完成。
 
@@ -80,11 +84,11 @@ npm.cmd --prefix integrations/feishu test
 
 此版本先支持 TaxPearls 企业管理员和会计。绑定后可通过受鉴权桥接创建和查询资料处理任务，不自动开启风险通知订阅。
 
-网页入口支持：点击「绑定飞书账户」→ 核对当前 TaxPearls 账号和机构 → 前往飞书授权 → 返回网站自动完成绑定 → 自动跳转飞书 AppLink 打开助手。此流程不需要再到私聊确认。仅本次授权绑定成功后自动打开，普通访问或刷新已绑定页面不会重复唤起；浏览器可能要求用户确认打开飞书，成功页保留手动打开入口。网页绑定需要在网站服务端配置同一机器人的 App Secret，并在飞书开发者后台启用网页应用、开通「获取用户基本信息」（`contact:user.base:readonly`）权限，将 `https://taxpearls.wxtech.site/connect/feishu/callback` 加入安全设置的重定向 URL，发布配置；其他域名使用各自 `PUBLIC_BASE_URL` 加上同一路径。应用可用范围内的账号才能授权，外部及个人账号仍需实际确认应用是否支持授权。
+网页入口支持：点击「绑定飞书账户」→ 核对当前 TaxPearls 账号和机构 → 前往飞书授权 → 返回网站自动完成绑定 → 自动跳转飞书 AppLink 打开助手。此流程不需要再到私聊确认。仅本次授权绑定成功后自动打开，普通访问或刷新已绑定页面不会重复唤起；浏览器可能要求用户确认打开飞书，成功页保留手动打开入口。网页绑定需要在网站服务端配置同一机器人的 App Secret，并在飞书开发者后台启用网页应用、开通「获取用户基本信息」（`contact:user.base:readonly`）权限，将 `https://taxpearls.wxtech.site/connect/feishu/callback` 加入安全设置的重定向 URL，发布配置；其他域名使用各自 `PUBLIC_BASE_URL` 加上同一路径。应用可用范围内的账号才能授权，网页授权仅适用于望星科技内部员工；外部组织及飞书个人版用户请使用 `/connect/feishu` 页面上的“在飞书中打开助手”入口，通过机器人私聊完成绑定。
 
 网站到飞书的授权凭据和用户身份 HTTPS 请求超时均为 600 秒（包含连接及 TLS 握手等待），证书校验保持开启；授权流程有效期仍为 10 分钟。较长请求仍受流程到期及登录权限复核约束。正式站反向代理或网关的响应超时也需容纳实际等待时间，应用内超时不会覆盖网关限制。
 
-原私聊绑定入口继续可用：打开机器人 → 绑定链接卡片 → 登录 TaxPearls 并核对账号/机构 → 网站确认 → 原飞书私聊点击确认 → 网站显示绑定成功。
+原私聊绑定入口继续可用，也是外部组织及飞书个人版用户的绑定入口：打开机器人 → 绑定链接卡片 → 登录 TaxPearls 并核对账号/机构 → 网站确认 → 原飞书私聊点击确认 → 网站显示绑定成功。
 
 ### 网站与机器人共用的根目录配置
 

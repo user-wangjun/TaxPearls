@@ -495,6 +495,7 @@ class FeishuBindingTests(unittest.TestCase):
         response = self.client.get('/api/channels/feishu/entry')
         self.assertEqual(response.json()['url'], 'https://applink.feishu.cn/client/bot/open?appId=cli_test')
         self.assertTrue(response.json()['binding_ready'])
+        self.assertIn('外部组织', response.json()['message'])
         qr = self.client.get('/api/channels/feishu/qr.svg')
         self.assertEqual(qr.status_code, 200)
         self.assertIn('<svg', qr.text)
@@ -639,6 +640,8 @@ class FeishuBindingTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers['referrer-policy'], 'no-referrer')
         self.assertIn("frame-ancestors 'none'", response.headers['content-security-policy'])
+        self.assertIn('通过飞书私聊绑定', response.text)
+        self.assertIn('若飞书提示没有使用权限，请使用上方入口通过私聊绑定', response.text)
         self.assertEqual(self.client.get('/feishu-connect.js').status_code, 200)
 
     def test_missing_or_invalid_bot_id_cannot_produce_an_entry_or_qr(self):
