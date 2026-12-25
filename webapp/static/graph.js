@@ -374,16 +374,27 @@ function checkContext(item){
     return;
   }
   if(!item.task){
-    context.textContent="点击「＋」引用检查任务";
+    context.textContent="请点击「＋」引用已完成的检查任务";
     return;
   }
-  const label=item.ready?(item.attachments.length?"跨期对比":item.topic)+" · V"+item.revision:"请先完成检查";
+  let label;
+  if(item.ready){
+    label=(item.attachments.length?"跨期对比":item.topic)+" · V"+item.revision;
+  }else if(item.readyReason==="loading"){
+    label="正在同步检查结果…";
+  }else if(item.readyReason==="no_saved_checks"&&item.checkTotal){
+    label=`已生成 ${item.checkTotal} 项检查，正在同步图谱…`;
+  }else{
+    label="尚未完成检查，请先运行检查";
+  }
   context.replaceChildren(el("strong","",label));
   if(item.attachments.length)context.append(el("span","muted"," · 共 "+(1+item.attachments.length)+" 次检查"));
   else if(item.stats&&item.ready)context.append(el("span","muted",`${item.stats.total} 项 · ${item.stats.clues} 条线索 · ${item.stats.needs_review} 待复核`));
-  if(item.ready&&!item.archived&&!item.attachments.length)context.append(action("重检",()=>$("kgRecheck").click()));
-  if(item.stale||item.archived)context.append(el("span","muted",item.archived?" 已归档 · 可追问":" 材料已更新，请先重检"));
+  if(item.ready&&!item.archived&&!item.attachments.length)context.append(action("重检",()=>$('kgRecheck').click()));
+  if(item.stale)context.append(el("span","muted"," 材料已更新，请先重检"));
+  if(item.archived)context.append(el("span","muted"," 已归档 · 仍可追问"));
 }
+
 function leaveTask(mode){
   graphQuestionMode=mode;
   if(investigation?.study)window.setInvestigation(null);
@@ -466,7 +477,7 @@ function renderTaskTools(){
   const study=investigation?.study;
   chips.replaceChildren();chips.hidden=!ids.length&&!study?.length;
   const blocked=student?(study?.length?"":"请先引用考试或作业"):!ids.length?"请先引用任务":investigation.archived?"任务已归档":
-    !investigation.ready?"请先完成检查":investigation.stale?"请先重检":"";
+    investigation.stale?"材料已更新，请先重检":!investigation.ready?(investigation.readyReason==="loading"?"正在同步检查结果…":investigation.checkTotal?`已生成 ${investigation.checkTotal} 项检查，正在同步图谱…`:"尚未完成检查，请先运行检查"):"";
   $("addTaskFile").disabled=graphBusy||!!blocked;
   $("chatUploadHint").textContent=blocked||"从设备选择文件";
   $("graphAssistant").classList.toggle("task-mode",!!investigation);
