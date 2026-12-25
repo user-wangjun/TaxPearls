@@ -305,7 +305,7 @@ def read_task_summary(row, org):
     return value if compact else task_summary(value)
 
 
-def listing(store, actor, *, workflow='all', include_latest=False, summaries=False):
+def listing(store, actor, *, workflow='all', include_latest=False, summaries=False, scope_key=None):
     """Read authorized metadata and optionally the current payload in one snapshot.
 
     Listing is not an evidence-detail view: do not append view events or load
@@ -318,6 +318,9 @@ def listing(store, actor, *, workflow='all', include_latest=False, summaries=Fal
         where, args = _scope(actor)
         if workflow in {'core', 'legacy'}:
             where += (' AND EXISTS' if workflow == 'core' else ' AND NOT EXISTS') + ' (SELECT 1 FROM core_input_tasks ci WHERE ci.id=b.id)'
+        if scope_key:
+            where += " AND EXISTS (SELECT 1 FROM core_business_sources bs JOIN core_business_records br ON br.record_key=bs.record_key WHERE bs.batch_id=b.id AND br.scope_key=?)"
+            args.append(scope_key)
         columns, join = 'b.id,b.revision,b.created_at', ''
         if include_latest or summaries:
             join = ' LEFT JOIN material_revisions r ON r.batch_id=b.id AND r.revision=b.revision'
@@ -466,6 +469,27 @@ def read_current(store, actor, batch_id, *, observe_history=True):
     """Read the current version without entering the full-history API."""
     return _read_snapshot(store, actor, batch_id, current_only=True,
                           observe_history=observe_history)
+
+
+def read_current_payload(store, actor, batch_id):
+    """Read only the current task payload for bounded cross-task lookups.
+
+    Investigation follow-ups need the task scope and saved checks, while the
+    full current snapshot also decrypts every original's metadata and job
+    record. Keeping this narrow preserves the same authorization and revision
+    checks without paying that cost for every historical candidate.
+    """
+    with store.connect() as db:
+        db.execute('BEGIN')
+        batch = dict(_authorize(db, actor, batch_id))
+        row = db.execute(
+            'SELECT kind,payload_cipher FROM material_revisions WHERE batch_id=? AND revision=?',
+            (batch_id, batch['revision']),
+        ).fetchone()
+    if row is None:
+        raise AccessDenied()
+    return json.loads(_open(row['payload_cipher'], _context(
+        batch['org_id'], batch_id, 'revision:' + row['kind'], batch['revision'])))
 
 
 def original(store, actor, batch_id, file_id, *, purpose='download'):

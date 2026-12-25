@@ -249,18 +249,27 @@ def _context(store, user, payload, body, rid, *, search_previous=True):
         and task.get("tax_no")
         and re.search("上[一月季年个期]|历史|往期|之前|去年|同期|跨期", body.question)
     ):
-        rows = batches.listing(store, user, workflow="core", include_latest=True)
-        for row in sorted(rows, key=lambda r: (r["payload"] or {}).get("task", {}).get("end_date", ""), reverse=True):
-            old = row["payload"] or {}
-            period = old.get("task", {})
-            check = old.get("tax_checks", {}).get(rid)
+        # The compact task summaries contain scope and completion metadata.
+        # Use them to narrow the candidates before opening full revisions.
+        # This avoids decrypting up to 100 complete tasks for every question.
+        from webapp import core_record_index
+        scope_key = core_record_index.keys(user["org_id"], task)[0]
+        summaries = batches.listing(store, user, workflow="core", summaries=True, scope_key=scope_key)
+        candidates = []
+        for row in summaries:
+            period = row.get("task") or {}
             if (
-                check
-                and period.get("end_date")
-                and not check.get("stale")
+                period.get("end_date")
                 and period.get("tax_no") == task["tax_no"]
                 and period["end_date"] < task["start_date"]
             ):
+                candidates.append(row)
+        candidates.sort(key=lambda row: (row["task"].get("end_date", ""), row["id"]), reverse=True)
+        for row in candidates:
+            old = batches.read_current_payload(store, user, row["id"])
+            period = old.get("task", {})
+            check = old.get("tax_checks", {}).get(rid)
+            if check and not check.get("stale"):
                 previous[row["id"]] = row["revision"]
                 refs[f"往期{len(previous)}"] = {
                     **_summary(check),

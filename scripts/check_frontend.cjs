@@ -115,12 +115,12 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
   }
   for(const mode of ["rag","node","enterprise"]){
     const test=setup(mode),pending=test.submit();
-    assert.equal(test.get("graphQuestion").value,"",mode+": clear as soon as the question is sent");
+    assert.equal(test.get("graphQuestion").value,test.raw,mode+": preserve submitted question while retrieving");
     assert.equal(test.get("graphMessages").children[0].children[0].textContent,"增值税进项税额抵扣有哪些规定？");
     assert.equal(test.calls[0].body.question,"增值税进项税额抵扣有哪些规定？");
     assert.equal(test.calls[0].path,mode==="rag"?"/api/knowledge/rag-ask":mode==="node"?"/api/knowledge/node-ask":"/api/knowledge/ask");
     if(mode!=="enterprise"){
-      await test.context();assert.equal(test.get("graphQuestion").value,"","Context events must not restore submitted text");
+      await test.context();assert.equal(test.get("graphQuestion").value,test.raw,"Context events preserve submitted text");
     }
     // Even an intentionally retyped identical question is a new draft.
     test.get("graphQuestion").value="增值税进项税额抵扣有哪些规定？";
@@ -169,8 +169,8 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
       test.fail();
     }
     await pending;
-    assert.equal(test.get("graphQuestion").value,failure==="new-draft"?"下一条问题":failure==="stale"?"":test.raw,
-      failure+": restore failed submissions only in the original, empty composer");
+    assert.equal(test.get("graphQuestion").value,failure==="new-draft"?"下一条问题":test.raw,
+      failure+": preserve the submitted draft unless the user replaces it");
   }
   {
     const test=setup(),pending=test.submit();
