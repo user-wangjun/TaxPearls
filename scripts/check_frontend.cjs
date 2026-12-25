@@ -1324,7 +1324,8 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
   await ctx.loadNoticeFeishu(vm.runInContext('noticeRequest',ctx),ctx.currentUser.id);
   assert.equal(ctx.$("noticeFeishuOpen").textContent,"绑定飞书账户 →");
   assert.equal(ctx.$("noticeFeishuOpen").href,"/connect/feishu");
-  assert.match(ctx.$("noticeFeishuStatus").textContent,/无需再到私聊确认/);
+  assert.match(ctx.$("noticeFeishuStatus").textContent,/外部组织.*私聊/);
+  assert.match(ctx.$("noticeFeishuIntro").textContent,/外部组织.*私聊/);
   ctx.$("noticeFeishuQr").onload();
   assert.equal(ctx.$("noticeFeishuQrBox").hidden,true,"OAuth users must not scan a bot-only QR and mistake it for authorization");
   assert.equal(typeof scheduledFeishuRefresh,"function","Unbound accounts keep checking while the panel is visible");
@@ -2120,3 +2121,49 @@ assert.ok(indexMarkup.includes('id="coreInputs"'));
   assert.equal(trigger.focusCount,focusCount+1);
   console.log("Vuelendar integration: lazy mounting, local drafts, range persistence, cancellation, clearing and mobile dismissal passed.");
 }
+
+// Feishu binding page keeps the bot private-chat entry visible even when web OAuth is available.
+(async()=>{
+  const html=fs.readFileSync("webapp/static/feishu-connect.html","utf8");
+  const source=fs.readFileSync("webapp/static/feishu-connect.js","utf8");
+  assert.ok(html.includes("通过飞书私聊绑定"),"Binding page must label the private-chat entry");
+  assert.ok(html.includes("外部组织或飞书个人版用户"),"Binding page must explain external users");
+  assert.ok(html.includes("若飞书提示没有使用权限，请使用上方入口通过私聊绑定"),"OAuth section must point users without permission to private-chat binding");
+  assert.ok(html.includes("绑定 TaxPearls 账户"),"Binding page must name the private-chat binding action");
+  const nodes=new Map();
+  const node=()=>({hidden:true,textContent:"",href:"",src:"",disabled:false,
+    addEventListener(){},replaceChildren(){},append(){}});
+  const get=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
+  const requests=[];
+  const entry={url:"https://applink.feishu.cn/client/bot/open?appId=cli_test",binding_ready:true,oauth_ready:true,
+    binding_url:"/connect/feishu",message:"望星科技内部员工可从网页授权绑定；外部组织或个人版用户请打开助手，在私聊中点击“绑定 TaxPearls 账户”完成绑定。"};
+  const fetch=async url=>{
+    requests.push(url);
+    const data=url==="/api/channels/feishu/entry" ? entry
+      : url==="/api/channels/feishu/oauth/account" ? {account:{username:"alice",display_name:"Alice",organization:"望星科技"},account_proof:"a".repeat(64)}
+      : url==="/api/channels/feishu/bindings" ? []
+      : null;
+    assert.ok(data!==null,"Unexpected request: "+url);
+    return {ok:true,json:async()=>data};
+  };
+  const ctx={document:{getElementById:get,addEventListener(){},hidden:false},
+    window:{addEventListener(){},confirm:()=>true},
+    location:{pathname:"/connect/feishu",search:"",hash:"",assign(){}},
+    history:{replaceState(){}},
+    sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
+    fetch,setTimeout:()=>1,clearTimeout(){},URLSearchParams};
+  vm.createContext(ctx);
+  vm.runInContext(source,ctx);
+  await new Promise(resolve=>setImmediate(resolve));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(get("entry").hidden,false,"OAuth availability must not hide the bot private-chat entry");
+  assert.equal(get("oauth").hidden,false,"Unbound OAuth-capable accounts still see web authorization");
+  assert.equal(get("bot-link").href,entry.url);
+  assert.equal(get("qr").src,"/api/channels/feishu/qr.svg");
+  assert.match(get("intro").textContent,/望星科技内部员工.*外部组织.*私聊/);
+  assert.match(get("status").textContent,/外部组织.*私聊/);
+  assert.ok(requests.includes("/api/channels/feishu/entry"));
+  assert.ok(requests.includes("/api/channels/feishu/oauth/account"));
+  assert.ok(requests.includes("/api/channels/feishu/bindings"));
+  console.log("Feishu binding page: private-chat entry stays visible with OAuth and external-user guidance passed.");
+})().catch(error=>{console.error(error);process.exitCode=1;});

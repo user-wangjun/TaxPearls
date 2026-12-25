@@ -59,11 +59,11 @@
         oauthReady = entry.oauth_ready === true;
         el('bot-link').href = entry.url; el('qr').src = '/api/channels/feishu/qr.svg'; entryReady = true;
         el('success-bot').href = entry.url;
-        el('intro').textContent = ticket && bindingReady ? '核对当前账号，在网页与原飞书私聊中完成确认。' : oauthReady ? '核对下方 TaxPearls 账号，再前往飞书授权绑定。' : bindingReady ? '用飞书扫一扫打开助手，再点击助手发来的“绑定账户”。' : '用飞书扫一扫或点击链接打开助手。';
+        el('intro').textContent = ticket && bindingReady ? '核对当前账号，在网页与原飞书私聊中完成确认。' : oauthReady ? '望星科技内部员工可直接网页授权绑定；外部组织或飞书个人版用户请扫码或点击打开助手，在私聊中完成绑定。' : bindingReady ? '用飞书扫一扫打开助手，再点击助手发来的“绑定 TaxPearls 账户”。' : '用飞书扫一扫或点击链接打开助手。';
         say(entry.message);
       }
       if (current !== generation) return;
-      show('entry', (!ticket && !oauthReady) || !bindingReady);
+      show('entry', true);
       if (!bindingReady) {
         show('login', false); show('account', false); show('bindings', false); show('claim', false); show('waiting', false); show('oauth', false);
         say('账号绑定暂不可用，可先扫码或点击链接打开飞书助手。');
@@ -94,7 +94,7 @@
         const bound = await loadBindings();
         show('oauth', oauthReady && !bound); show('login', false);
         if (bound) { show('success', true); say('飞书账户已绑定，可直接打开助手。'); el('intro').textContent = '你的飞书账户已与下方 TaxPearls 账号连接。'; }
-        else say(callbackMessage || (oauthReady ? '请核对当前账号，点击下方按钮前往飞书授权。' : '可管理已有绑定，或用飞书扫码打开助手。'));
+        else say(callbackMessage || (oauthReady ? '内部员工请核对当前账号后前往飞书授权；外部组织或个人版用户请使用上方入口，在飞书私聊中完成绑定。' : '可管理已有绑定，或用飞书扫码打开助手。'));
         return;
       }
       const result = await api('/api/channels/feishu/status', {ticket});

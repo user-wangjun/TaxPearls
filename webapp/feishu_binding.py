@@ -539,7 +539,7 @@ def register(app, store_provider, cookie_name):
             return {'url': url, 'binding_ready': False, 'oauth_ready': False,
                     'message': '账号绑定暂不可用，可先扫码或点击链接打开飞书助手。'}
         return {'url': url, 'binding_ready': True, 'oauth_ready': bool(os.getenv('TAXPEARLS_FEISHU_APP_SECRET', '').strip()),
-                'binding_url': '/connect/feishu', 'message': '可从网页授权绑定，或打开助手使用私聊绑定入口。'}
+                'binding_url': '/connect/feishu', 'message': '望星科技内部员工可从网页授权绑定；外部组织或个人版用户请打开助手，在私聊中点击“绑定 TaxPearls 账户”完成绑定。'}
 
     @app.get('/api/channels/feishu/oauth/account')
     def oauth_account(session: str | None = Cookie(default=None, alias=cookie_name)):
