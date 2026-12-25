@@ -12,7 +12,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     +source.slice(source.indexOf("async function readNodeStream("),source.indexOf("let graphResizeTimer;"));
   function setup(mode="rag"){
     const nodes=new Map();let submit,resolve,reject,stream;
-    const element=(tag,cls,text="")=>({tag,className:cls,textContent:text,value:"",children:[],dataset:{},focus(){},
+    const element=(tag,cls,text="")=>({tag,className:cls,textContent:text,value:"",children:[],dataset:{},focus(){},dispatchEvent(){},
       append(...items){this.children.push(...items);},insertBefore(item,before){this.children.splice(this.children.indexOf(before),0,item);},
       replaceChildren(...items){this.textContent="";this.children=items;},querySelectorAll(){return [];},
       querySelector(){return null;},getBoundingClientRect(){return {top:0};},setAttribute(key,value){this[key]=value;},
@@ -20,7 +20,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
     const get=id=>{if(!nodes.has(id))nodes.set(id,element("div"));return nodes.get(id);};
     const calls=[];
     const send=(path,options)=>{calls.push({path,body:typeof options.body==="string"?JSON.parse(options.body):options.body});return new Promise((yes,no)=>{resolve=yes;reject=no;});};
-    const ctx={investigation:null,FormData,renderTaskTools(){},updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
+    const ctx={investigation:null,Event,FormData,renderTaskTools(){},updateAIContext(){},$:get,el:element,AbortController,TextDecoder,TextEncoder,Uint8Array,currentUser:{id:"owner"},
       graphSelected:mode==="rag"?null:"rule",graphData:{ai:{configured:true},...(mode==="enterprise"?{audit_id:"audit",taxpayer_id:"company"}:{})},
       graphRequest:1,graphBusy:false,nodeQuestionKey:"scope",nodeQuestionHistory:[],nodeQuestionController:null,ragFollowup:null,
       nodeGateLabels:{},graphRagMode:()=>mode==="rag",graphCurrent:(version,owner)=>version===ctx.graphRequest&&owner===ctx.currentUser.id,
@@ -57,11 +57,22 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
   {
     const test=setup("enterprise");
     const attachments=[{task_id:"task-B",revision:2}];
-    test.ctx.investigation={task:"task-A",rule:"@task",attachments,revision:9,ready:true};
+    const scope={task:"task-A",rule:"@task",attachments,revision:9,ready:true};
+    test.ctx.investigation=scope;
     const pending=test.submit();
+    assert.equal(test.get("graphQuestion").value,"");
     assert.deepEqual(test.calls[0].body,{rule_id:"@task",expected_revision:9,attachments,question:test.raw.trim()});
     test.complete();await pending;
     assert.equal(test.get("graphMessages").children[0].children[2].textContent,"核对原文");
+    assert.equal(test.get("graphQuestion").value,"");
+    assert.equal(test.ctx.investigation,scope);
+    test.get("graphQuestion").value="下一条问题";
+    const followup=test.submit();
+    assert.equal(test.calls[1].path,test.calls[0].path);
+    assert.deepEqual(test.calls[1].body,{...test.calls[0].body,question:"下一条问题"});
+    test.reject(new Error("提问失败"));await followup;
+    assert.equal(test.get("graphQuestion").value,"下一条问题");
+    assert.equal(test.ctx.investigation,scope);
   }
   {
     const test=setup("student");
@@ -115,12 +126,12 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
   }
   for(const mode of ["rag","node","enterprise"]){
     const test=setup(mode),pending=test.submit();
-    assert.equal(test.get("graphQuestion").value,test.raw,mode+": preserve submitted question while retrieving");
+    assert.equal(test.get("graphQuestion").value,"",mode+": clear the submitted question immediately");
     assert.equal(test.get("graphMessages").children[0].children[0].textContent,"增值税进项税额抵扣有哪些规定？");
     assert.equal(test.calls[0].body.question,"增值税进项税额抵扣有哪些规定？");
     assert.equal(test.calls[0].path,mode==="rag"?"/api/knowledge/rag-ask":mode==="node"?"/api/knowledge/node-ask":"/api/knowledge/ask");
     if(mode!=="enterprise"){
-      await test.context();assert.equal(test.get("graphQuestion").value,test.raw,"Context events preserve submitted text");
+      await test.context();assert.equal(test.get("graphQuestion").value,"","Context events leave the input empty");
     }
     // Even an intentionally retyped identical question is a new draft.
     test.get("graphQuestion").value="增值税进项税额抵扣有哪些规定？";
@@ -169,7 +180,7 @@ const readConsole = () => fs.readFileSync("webapp/static/auth.js", "utf8") + "\n
       test.fail();
     }
     await pending;
-    assert.equal(test.get("graphQuestion").value,failure==="new-draft"?"下一条问题":test.raw,
+    assert.equal(test.get("graphQuestion").value,failure==="new-draft"?"下一条问题":failure==="stale"?"":test.raw,
       failure+": preserve the submitted draft unless the user replaces it");
   }
   {

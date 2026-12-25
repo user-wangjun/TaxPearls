@@ -991,8 +991,7 @@ async function sendGraphQuestion(reply){
   const box=$("graphMessages"),turn=el("div","ai-answer"),state=el("p","muted",rag?"正在核对问题和上下文…":"正在读取节点及关联依据…"),text=el("div","ai-text","");
   turn.append(el("p","ai-question",question),state,text);box.append(turn);box.scrollTop=box.scrollHeight;
   graphBusy=true;$("graphSend").disabled=true;$("graphStop").hidden=false;
-  // Keep the submitted question visible while retrieval runs and after it
-  // finishes. Users can edit it for a follow-up instead of losing their input.
+  if(!reply)$("graphQuestion").value="";
   const current=()=>graphCurrent(version,owner)&&nodeQuestionKey===key&&!controller.signal.aborted;
   let citationMap=new Map();
   const reviewedParts=new Map(),shownSources=new Set();
@@ -1147,7 +1146,10 @@ async function sendGraphQuestion(reply){
   }catch(err){
     if(graphCurrent(version,owner)&&nodeQuestionKey===key){
       state.textContent=controller.signal.aborted?"已停止 · 回答未完成":err.message;turn.dataset.incomplete="true";
-      if(!reply&&$("graphQuestion").value==="")$("graphQuestion").value=draft;
+      if(!reply&&!completed&&$("graphQuestion").value===""){
+        $("graphQuestion").value=draft;
+        $("graphQuestion").dispatchEvent(new Event("input"));
+      }
     }
   }finally{
     if(nodeQuestionController===controller){nodeQuestionController=null;graphBusy=false;$("graphStop").hidden=true;updateAIContext();}
