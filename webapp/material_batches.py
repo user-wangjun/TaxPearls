@@ -305,7 +305,7 @@ def read_task_summary(row, org):
     return value if compact else task_summary(value)
 
 
-def listing(store, actor, *, workflow='all', include_latest=False, summaries=False):
+def listing(store, actor, *, workflow='all', include_latest=False, summaries=False, scope_key=None):
     """Read authorized metadata and optionally the current payload in one snapshot.
 
     Listing is not an evidence-detail view: do not append view events or load
@@ -318,6 +318,11 @@ def listing(store, actor, *, workflow='all', include_latest=False, summaries=Fal
         where, args = _scope(actor)
         if workflow in {'core', 'legacy'}:
             where += (' AND EXISTS' if workflow == 'core' else ' AND NOT EXISTS') + ' (SELECT 1 FROM core_input_tasks ci WHERE ci.id=b.id)'
+        join_scope = ''
+        if scope_key:
+            join_scope = ' LEFT JOIN core_task_scopes ts ON ts.batch_id=b.id'
+            where += ' AND (ts.scope_key=? OR ts.scope_key IS NULL)'
+            args.append(scope_key)
         columns, join = 'b.id,b.revision,b.created_at', ''
         if include_latest or summaries:
             join = ' LEFT JOIN material_revisions r ON r.batch_id=b.id AND r.revision=b.revision'
@@ -327,7 +332,7 @@ def listing(store, actor, *, workflow='all', include_latest=False, summaries=Fal
             else:
                 columns += ',b.org_id,r.kind,r.payload_cipher'
         rows = [dict(r) for r in db.execute('SELECT ' + columns + ' FROM material_batches b '
-            'LEFT JOIN clients c ON c.id=b.client_id' + join + ' WHERE ' + where + ' ORDER BY b.rowid DESC LIMIT 100', args)]
+            'LEFT JOIN clients c ON c.id=b.client_id' + join_scope + join + ' WHERE ' + where + ' ORDER BY b.rowid DESC LIMIT 100', args)]
     if summaries:
         return [dict(id=row['id'], revision=row['revision'], created_at=row['created_at'], **value)
                 for row in rows if (value := read_task_summary(row, row['org_id']))]
@@ -466,6 +471,27 @@ def read_current(store, actor, batch_id, *, observe_history=True):
     """Read the current version without entering the full-history API."""
     return _read_snapshot(store, actor, batch_id, current_only=True,
                           observe_history=observe_history)
+
+
+def read_current_payload(store, actor, batch_id):
+    """Read only the current task payload for bounded cross-task lookups.
+
+    Investigation follow-ups need the task scope and saved checks, while the
+    full current snapshot also decrypts every original's metadata and job
+    record. Keeping this narrow preserves the same authorization and revision
+    checks without paying that cost for every historical candidate.
+    """
+    with store.connect() as db:
+        db.execute('BEGIN')
+        batch = dict(_authorize(db, actor, batch_id))
+        row = db.execute(
+            'SELECT kind,payload_cipher FROM material_revisions WHERE batch_id=? AND revision=?',
+            (batch_id, batch['revision']),
+        ).fetchone()
+    if row is None:
+        raise AccessDenied()
+    return json.loads(_open(row['payload_cipher'], _context(
+        batch['org_id'], batch_id, 'revision:' + row['kind'], batch['revision'])))
 
 
 def original(store, actor, batch_id, file_id, *, purpose='download'):

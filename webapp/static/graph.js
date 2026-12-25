@@ -89,8 +89,10 @@ async function ensureGraphComplete(){
 }
 function updateGraphRegions(){
   const select=$("graphRegion"),previous=select.value;select.replaceChildren();option(select,"","全部地域");
-  const regions=Array.from(graphData.filter_options?.regions||new Set(graphData.nodes.filter(n=>n.kind==="rule"&&["provincial","municipal"].includes(n.rule_level)&&n.region).map(n=>n.region))).sort((a,b)=>a.localeCompare(b,"zh-CN"));
-  for(const region of regions)option(select,region,region);
+  const rawRegions=Array.from(graphData.filter_options?.regions||new Set(graphData.nodes.filter(n=>n.kind==="rule"&&["provincial","municipal"].includes(n.rule_level)&&n.region).map(n=>n.region)));
+  const regions=[...new Set(rawRegions.map(region=>/^CN-\d{2}-/.test(region)?region.slice(0,5):region))].sort((a,b)=>a.localeCompare(b,"zh-CN"));
+  const labels={"CN-11":"北京市","CN-12":"天津市","CN-13":"河北省","CN-14":"山西省","CN-15":"内蒙古自治区","CN-21":"辽宁省","CN-22":"吉林省","CN-23":"黑龙江省","CN-31":"上海市","CN-32":"江苏省","CN-33":"浙江省","CN-34":"安徽省","CN-35":"福建省","CN-36":"江西省","CN-37":"山东省","CN-41":"河南省","CN-42":"湖北省","CN-43":"湖南省","CN-44":"广东省","CN-45":"广西壮族自治区","CN-46":"海南省","CN-50":"重庆市","CN-51":"四川省","CN-52":"贵州省","CN-53":"云南省","CN-54":"西藏自治区","CN-61":"陕西省","CN-62":"甘肃省","CN-63":"青海省","CN-64":"宁夏回族自治区","CN-65":"新疆维吾尔自治区"};
+  for(const region of regions)option(select,region,labels[region]||region.replace(/^CN-[A-Z0-9]+(?:-)?/i,"地区"));
   if(regions.includes(previous))select.value=previous;
   updateGraphRegionAvailability();
   const taxes=$("graphTaxType"),previousTax=taxes.value;taxes.replaceChildren();option(taxes,"","全部税种");
@@ -133,7 +135,7 @@ function filterGraph(initialFocus=false){
   const query=$("knowledgeSearch").value.trim().toLowerCase(),category=$("knowledgeCategory").value,level=$("graphRuleLevel").value,region=$("graphRegion").value,taxType=$("graphTaxType").value,start=$("graphPeriodStart").value,end=$("graphPeriodEnd").value;
   const inPeriod=n=>{const from=n.effective_from||n.valid_from||"",to=n.effective_to||n.valid_to||"";return(!from&&!to)||(!end||!from||from<=end)&&(!start||!to||to>=start);};
   const matchesLevel=n=>!level||(level==="local"?["provincial","municipal"].includes(n.rule_level):(n.rule_level||"unspecified")===level);
-  const matchesRegion=n=>!region||!["provincial","municipal"].includes(n.rule_level)||n.region===region;
+  const matchesRegion=n=>!region||!["provincial","municipal"].includes(n.rule_level)||n.region===region||n.region.startsWith(region+"-");
   const matchesTax=n=>!taxType||!n.tax_type||n.tax_type===taxType;
   graphAllowed=new Set(graphData.nodes.filter(n=>inPeriod(n)&&matchesTax(n)&&(!["rule","risk"].includes(n.kind)||(matchesLevel(n)&&matchesRegion(n)))).map(n=>n.id));
   const candidates=graphData.nodes.filter(n=>graphAllowed.has(n.id)&&(!level||["rule","risk"].includes(n.kind)));
@@ -989,7 +991,8 @@ async function sendGraphQuestion(reply){
   const box=$("graphMessages"),turn=el("div","ai-answer"),state=el("p","muted",rag?"正在核对问题和上下文…":"正在读取节点及关联依据…"),text=el("div","ai-text","");
   turn.append(el("p","ai-question",question),state,text);box.append(turn);box.scrollTop=box.scrollHeight;
   graphBusy=true;$("graphSend").disabled=true;$("graphStop").hidden=false;
-  if(!reply)$("graphQuestion").value="";
+  // Keep the submitted question visible while retrieval runs and after it
+  // finishes. Users can edit it for a follow-up instead of losing their input.
   const current=()=>graphCurrent(version,owner)&&nodeQuestionKey===key&&!controller.signal.aborted;
   let citationMap=new Map();
   const reviewedParts=new Map(),shownSources=new Set();
