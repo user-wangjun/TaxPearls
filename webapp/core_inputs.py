@@ -57,6 +57,7 @@ def delete_task(store, user, task_id, expected_revision):
         db.execute("DELETE FROM core_mapping_observations WHERE org_id=? AND task_id=?", (user["org_id"], task_id))
         db.execute("DELETE FROM core_business_sources WHERE batch_id=?", (task_id,))
         db.execute("DELETE FROM core_business_index_tasks WHERE batch_id=?", (task_id,))
+        db.execute("DELETE FROM core_task_scopes WHERE batch_id=?", (task_id,))
         db.execute("DELETE FROM core_business_versions WHERE NOT EXISTS (SELECT 1 FROM core_business_sources s "
                    "WHERE s.version_key=core_business_versions.version_key)")
         db.execute("DELETE FROM core_business_records WHERE NOT EXISTS (SELECT 1 FROM core_business_versions v "

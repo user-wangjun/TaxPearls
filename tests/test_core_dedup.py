@@ -293,6 +293,26 @@ class RecordIndexAPITests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT revision FROM material_batches WHERE id=?", (first["id"],)).fetchone()[0], first["revision"])
 
+    def test_task_scope_index_covers_tasks_without_business_records(self):
+        from webapp import core_record_index
+        task = self.create()
+        scope = core_record_index.keys(self.admin["org_id"], task["task"])[0]
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM core_business_sources WHERE batch_id=?", (task["id"],)).fetchone()[0], 0)
+        rows = material_batches.listing(self.store, self.admin, workflow="core", summaries=True, scope_key=scope)
+        self.assertIn(task["id"], [row["id"] for row in rows])
+        other = core_record_index.keys(self.admin["org_id"], {**task["task"], "tax_no": core.OTHER})[0]
+        rows = material_batches.listing(self.store, self.admin, workflow="core", summaries=True, scope_key=other)
+        self.assertNotIn(task["id"], [row["id"] for row in rows])
+        with self.store.connect() as db:
+            db.execute("DELETE FROM core_task_scopes WHERE batch_id=?", (task["id"],))
+        rows = material_batches.listing(self.store, self.admin, workflow="core", summaries=True, scope_key=scope)
+        self.assertIn(task["id"], [row["id"] for row in rows], "Legacy tasks without a scope row remain candidates")
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            core_record_index.backfill(db, self.admin)
+            self.assertEqual(db.execute("SELECT scope_key FROM core_task_scopes WHERE batch_id=?", (task["id"],)).fetchone()[0], scope)
+
     def test_index_and_payload_roll_back_together_on_audit_failure(self):
         first = self.upload(self.create(), "invoice_detail")
         event = material_batches._event

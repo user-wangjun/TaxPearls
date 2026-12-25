@@ -318,8 +318,10 @@ def listing(store, actor, *, workflow='all', include_latest=False, summaries=Fal
         where, args = _scope(actor)
         if workflow in {'core', 'legacy'}:
             where += (' AND EXISTS' if workflow == 'core' else ' AND NOT EXISTS') + ' (SELECT 1 FROM core_input_tasks ci WHERE ci.id=b.id)'
+        join_scope = ''
         if scope_key:
-            where += " AND EXISTS (SELECT 1 FROM core_business_sources bs JOIN core_business_records br ON br.record_key=bs.record_key WHERE bs.batch_id=b.id AND br.scope_key=?)"
+            join_scope = ' LEFT JOIN core_task_scopes ts ON ts.batch_id=b.id'
+            where += ' AND (ts.scope_key=? OR ts.scope_key IS NULL)'
             args.append(scope_key)
         columns, join = 'b.id,b.revision,b.created_at', ''
         if include_latest or summaries:
@@ -330,7 +332,7 @@ def listing(store, actor, *, workflow='all', include_latest=False, summaries=Fal
             else:
                 columns += ',b.org_id,r.kind,r.payload_cipher'
         rows = [dict(r) for r in db.execute('SELECT ' + columns + ' FROM material_batches b '
-            'LEFT JOIN clients c ON c.id=b.client_id' + join + ' WHERE ' + where + ' ORDER BY b.rowid DESC LIMIT 100', args)]
+            'LEFT JOIN clients c ON c.id=b.client_id' + join_scope + join + ' WHERE ' + where + ' ORDER BY b.rowid DESC LIMIT 100', args)]
     if summaries:
         return [dict(id=row['id'], revision=row['revision'], created_at=row['created_at'], **value)
                 for row in rows if (value := read_task_summary(row, row['org_id']))]

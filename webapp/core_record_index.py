@@ -37,6 +37,11 @@ def migrate(db):
             batch_id TEXT PRIMARY KEY REFERENCES material_batches(id), revision INTEGER NOT NULL,
             algorithm TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS core_task_scopes (
+            batch_id TEXT PRIMARY KEY REFERENCES material_batches(id) ON DELETE CASCADE,
+            scope_key TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS core_task_scope ON core_task_scopes(scope_key);
     """)
 
 
@@ -67,19 +72,22 @@ def authorized_tasks(db, actor, *, ids=None, needs_index=False):
         sql += " AND b.id IN (" + ",".join("?" for _ in ids) + ")"
         args.extend(ids)
     if needs_index:
-        sql += (" AND NOT EXISTS (SELECT 1 FROM core_business_index_tasks i "
-                "WHERE i.batch_id=b.id AND i.revision=b.revision AND i.algorithm=?)")
+        sql += (" AND (NOT EXISTS (SELECT 1 FROM core_business_index_tasks i "
+                "WHERE i.batch_id=b.id AND i.revision=b.revision AND i.algorithm=?) "
+                "OR NOT EXISTS (SELECT 1 FROM core_task_scopes ts WHERE ts.batch_id=b.id))")
         args.append(core_dedup.VERSION)
     return [dict(row) for row in db.execute(sql, args)]
 
 
 def index_payload(db, batch, payload, revision):
     """Replace only this task's current source memberships; versions stay immutable."""
+    task = payload.get("task", {})
+    scope, key_for = keys(batch["org_id"], task)
+    db.execute("INSERT INTO core_task_scopes(batch_id,scope_key) VALUES (?,?) "
+               "ON CONFLICT(batch_id) DO UPDATE SET scope_key=excluded.scope_key", (batch["id"], scope))
     indexed = db.execute("SELECT revision,algorithm FROM core_business_index_tasks WHERE batch_id=?", (batch["id"],)).fetchone()
     if indexed and indexed["revision"] == revision and indexed["algorithm"] == core_dedup.VERSION:
         return
-    task = payload.get("task", {})
-    scope, key_for = keys(batch["org_id"], task)
     originals = {r["id"] for r in db.execute("SELECT id FROM material_originals WHERE batch_id=? AND deleted_at IS NULL", (batch["id"],))}
     docs = {d["id"]: d for d in payload.get("documents", [])}
     blocked_files = {i.get("source_file_id") for i in payload.get("processing", {}).get("issues", [])

@@ -1179,9 +1179,9 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
   const businessFirst=graphCtx.loadGraph(),businessCall=graphCalls.shift();
   assert.equal(businessCall.url,'/api/knowledge/graph?initial=1&preview=1','The first response includes the next hop');
   businessCall.resolve({nodes:[],edges:[],partial:true,expandable_nodes:['root'],
-    filter_options:{regions:['浙江省'],tax_types:['企业所得税']},ai:{configured:false}});await businessFirst;
+    filter_options:{regions:['浙江省','CN-31-FTZ','CN-31-LINGANG','CN-44-SZ'],tax_types:['企业所得税']},ai:{configured:false}});await businessFirst;
   assert.deepEqual(graphCtx.$('graphTaxType').children,['','企业所得税']);
-  assert.deepEqual(graphCtx.$('graphRegion').children,['','浙江省']);
+  assert.deepEqual(graphCtx.$('graphRegion').children,['','浙江省','CN-31','CN-44']);
   assert.equal(graphTimers.length,0,'An enterprise preview must not fetch the whole catalog');
   const businessFull=graphCtx.ensureGraphComplete(),businessFullCall=graphCalls.shift();
   assert.equal(businessFullCall.url,'/api/knowledge/graph','The enterprise view completes on demand');
@@ -1232,6 +1232,10 @@ const graph = fs.readFileSync("webapp/static/graph.js", "utf8");
   graphCtx.$('graphTaxType').value='';graphCtx.$('graphRuleLevel').value='national';
   graphCtx.filterGraph();assert.equal(vm.runInContext('graphVisible.has("national")&&graphVisible.has("metric")&&!graphVisible.has("local")',graphCtx),true);
   assert.equal(vm.runInContext('neighbors(graphVisible).has("local")',graphCtx),false);
+  vm.runInContext('graphData={nodes:[{id:"sh",kind:"rule",rule_level:"provincial",region:"CN-31-FTZ"},{id:"gd",kind:"rule",rule_level:"provincial",region:"CN-44-SZ"}],edges:[]};',graphCtx);
+  graphCtx.$('graphRuleLevel').value='';graphCtx.$('graphRegion').value='CN-31';
+  graphCtx.filterGraph();assert.equal(vm.runInContext('graphVisible.has("sh")&&!graphVisible.has("gd")',graphCtx),true);
+  graphCtx.$('graphRegion').value='';
   // The full corpus stays searchable while the SVG view has a bounded size.
   for(const id of ['knowledgeSearch','knowledgeCategory','graphRuleLevel','graphRegion','graphTaxType','graphPeriodStart','graphPeriodEnd'])graphCtx.$(id).value='';
   vm.runInContext('graphData={nodes:Array.from({length:1000},(_,i)=>({id:"policy-"+i,kind:"clause",label:"条款"+i})),edges:[]};graphSelected=null;',graphCtx);
